@@ -4,7 +4,9 @@ edition = "2023";
 package sf2e.v1;
 
 import "buf/validate/validate.proto";
+import "sf2e/v1/common.proto";
 import "sf2e/v1/expr.proto";
+import "sf2e/v1/selector.proto";
 
 // What a Term tests.
 enum TermKind {
@@ -59,7 +61,21 @@ message Term {
     defined_only: true
     not_in: [0]
   }];
+  // The tested value; its format depends on `kind` (see docs/model.md,
+  // "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For
+  // TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).
   string value = 2;
+  // The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST.
+  Selector selector = 3;
+  // The minimum rank, for TERM_KIND_PROFICIENCY_AT_LEAST.
+  ProficiencyRank rank = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local
+  // slug naming a ChoiceSet in the same entity; `value` is the entity id the
+  // pick must equal.
+  string choice_id = 5 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
 }
 
 // Compares two expressions.

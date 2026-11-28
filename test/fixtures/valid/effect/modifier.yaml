@@ -5,7 +5,7 @@ value:
   modifier:
     selector:
       target: SELECTOR_TARGET_SKILL
-      key: example-skill
+      key: skill.example-skill
     bonusType: BONUS_TYPE_CIRCUMSTANCE
     value:
       constant: 1

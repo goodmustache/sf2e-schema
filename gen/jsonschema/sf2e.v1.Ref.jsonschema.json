@@ -8,6 +8,11 @@
       "description": "Used when kind is REF_KIND_CHOICE.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
+    },
+    "^(entity_id)$": {
+      "description": "The entity the ref reads, for example the condition for\n REF_KIND_CONDITION_VALUE. May be unset for other kinds.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
     }
   },
   "properties": {
@@ -38,6 +43,11 @@
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
+    "entityId": {
+      "description": "The entity the ref reads, for example the condition for\n REF_KIND_CONDITION_VALUE. May be unset for other kinds.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
     "kind": {
       "anyOf": [
         {
@@ -47,12 +57,13 @@
             "REF_KIND_CHOICE",
             "REF_KIND_ITEM_GRADE",
             "REF_KIND_ITEM_LEVEL",
-            "REF_KIND_CONDITION_VALUE"
+            "REF_KIND_CONDITION_VALUE",
+            "REF_KIND_KEY_ATTRIBUTE_MODIFIER"
           ],
           "type": "string"
         },
         {
-          "maximum": 6,
+          "maximum": 7,
           "minimum": 1,
           "type": "integer"
         }

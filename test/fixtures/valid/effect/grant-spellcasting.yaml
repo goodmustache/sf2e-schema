@@ -2,6 +2,7 @@ message: Effect
 value:
   activation: ACTIVATION_PASSIVE
   grantSpellcasting:
+    id: example-casting
     traditionId: tradition.example-arcane
     kind: SPELLCASTING_KIND_SPONTANEOUS
     attribute: ATTRIBUTE_CHARISMA
@@ -11,3 +12,5 @@ value:
           constant: 2
     spellIds:
       - spell.example-spark
+    choiceIds:
+      - repertoire

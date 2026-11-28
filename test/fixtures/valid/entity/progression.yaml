@@ -21,3 +21,5 @@ value:
     maxRankByLevel:
       - level: 1
         rank: PROFICIENCY_RANK_TRAINED
+    startingWealth:
+      credits: 150

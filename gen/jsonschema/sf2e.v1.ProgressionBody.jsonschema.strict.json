@@ -46,6 +46,10 @@
         "type": "integer"
       },
       "type": "array"
+    },
+    "startingWealth": {
+      "$ref": "sf2e.v1.Price.jsonschema.strict.json",
+      "description": "What a new level-1 character starts with."
     }
   },
   "title": "Progression Body",

@@ -55,6 +55,61 @@ enum Size {
   SIZE_GARGANTUAN = 6;
 }
 
+// The category of a feat or feat slot.
+enum FeatCategory {
+  FEAT_CATEGORY_UNSPECIFIED = 0;
+  FEAT_CATEGORY_ANCESTRY = 1;
+  FEAT_CATEGORY_CLASS = 2;
+  FEAT_CATEGORY_SKILL = 3;
+  FEAT_CATEGORY_GENERAL = 4;
+  FEAT_CATEGORY_ARCHETYPE = 5;
+}
+
+// The kind of an entity: one value per `Entity.body` member, in the same
+// order. The id prefix of an entity of kind ENTITY_KIND_<X> is the member name
+// with `_` replaced by `-`.
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_ANCESTRY = 1;
+  ENTITY_KIND_HERITAGE = 2;
+  ENTITY_KIND_BACKGROUND = 3;
+  ENTITY_KIND_CLASS = 4;
+  ENTITY_KIND_SUBCLASS = 5;
+  ENTITY_KIND_CLASS_FEATURE = 6;
+  ENTITY_KIND_FEAT = 7;
+  ENTITY_KIND_SKILL = 8;
+  ENTITY_KIND_CONDITION = 9;
+  ENTITY_KIND_TRAIT = 10;
+  ENTITY_KIND_PROGRESSION = 11;
+  ENTITY_KIND_VARIANT = 12;
+  ENTITY_KIND_SPELL = 13;
+  ENTITY_KIND_LANGUAGE = 14;
+  ENTITY_KIND_SENSE = 15;
+  ENTITY_KIND_MOVEMENT = 16;
+  ENTITY_KIND_DAMAGE_TYPE = 17;
+  ENTITY_KIND_WEAPON_GROUP = 18;
+  ENTITY_KIND_TRADITION = 19;
+  ENTITY_KIND_ITEM = 20;
+}
+
+// The proficiency category of a weapon.
+enum WeaponCategory {
+  WEAPON_CATEGORY_UNSPECIFIED = 0;
+  WEAPON_CATEGORY_UNARMED = 1;
+  WEAPON_CATEGORY_SIMPLE = 2;
+  WEAPON_CATEGORY_MARTIAL = 3;
+  WEAPON_CATEGORY_ADVANCED = 4;
+}
+
+// The proficiency category of armor.
+enum ArmorCategory {
+  ARMOR_CATEGORY_UNSPECIFIED = 0;
+  ARMOR_CATEGORY_UNARMORED = 1;
+  ARMOR_CATEGORY_LIGHT = 2;
+  ARMOR_CATEGORY_MEDIUM = 3;
+  ARMOR_CATEGORY_HEAVY = 4;
+}
+
 // The quality grade of an item.
 enum ItemGrade {
   ITEM_GRADE_UNSPECIFIED = 0;
@@ -134,7 +189,7 @@ message Provenance {
   // The `Source.id`.
   string source_id = 1;
   // The `SourceRelease.release_date` the entity was taken from, "YYYY-MM-DD".
-  string release_date = 2;
+  string release_date = 2 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
   // Page number in the source, if known.
   int32 page = 3;
 }

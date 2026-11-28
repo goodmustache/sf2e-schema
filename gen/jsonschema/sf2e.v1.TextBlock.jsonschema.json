@@ -12,7 +12,6 @@
       "anyOf": [
         {
           "enum": [
-            "TEXT_ORIGIN_UNSPECIFIED",
             "TEXT_ORIGIN_VERBATIM_ORC",
             "TEXT_ORIGIN_PARAPHRASE",
             "TEXT_ORIGIN_ORIGINAL"
@@ -20,8 +19,8 @@
           "type": "string"
         },
         {
-          "maximum": 2147483647,
-          "minimum": -2147483648,
+          "maximum": 3,
+          "minimum": 1,
           "type": "integer"
         }
       ],
@@ -42,6 +41,9 @@
       "description": "Page number in the source, if known. Explicit presence: unset means\n \"unknown\", which differs from page 0."
     }
   },
+  "required": [
+    "origin"
+  ],
   "title": "Text Block",
   "type": "object"
 }

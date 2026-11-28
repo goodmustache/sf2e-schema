@@ -2,9 +2,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { createRegistry, fromJson, toJson, type DescFile, type DescMessage, type JsonValue } from "@bufbuild/protobuf";
+import { createRegistry, fromJson, toJson, type DescEnum, type DescFile, type DescMessage, type JsonValue } from "@bufbuild/protobuf";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { createValidator, type Validator } from "@bufbuild/protovalidate";
 import { parse } from "yaml";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -78,4 +79,23 @@ export async function messageSchema(name: string): Promise<DescMessage> {
   const m = (await getRegistry()).getMessage(`sf2e.v1.${name}`);
   if (!m) throw new Error(`unknown message sf2e.v1.${name}`);
   return m;
+}
+
+/** Resolves the enum descriptor `sf2e.v1.<name>` from every generated file. */
+export async function enumSchema(name: string): Promise<DescEnum> {
+  const e = (await getRegistry()).getEnum(`sf2e.v1.${name}`);
+  if (!e) throw new Error(`unknown enum sf2e.v1.${name}`);
+  return e;
+}
+
+let pv: Validator | undefined;
+/**
+ * Runs protovalidate (the `buf.validate` annotations, including CEL rules) on a proto3 JSON value.
+ * Returns the violation strings; an empty list means valid. Throws if `fromJson` fails.
+ */
+export function protovalidateViolations(schema: DescMessage, json: unknown): string[] {
+  pv ??= createValidator();
+  const r = pv.validate(schema, fromJson(schema, json as JsonValue));
+  if (r.kind === "error") throw r.error;
+  return r.kind === "invalid" ? r.violations.map((v) => v.toString()) : [];
 }

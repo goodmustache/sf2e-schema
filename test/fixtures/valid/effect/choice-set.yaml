@@ -12,7 +12,7 @@ value:
       constant: 1
     allowLoreTopic: true
     filter:
-      bodyKind: heritage
+      kind: ENTITY_KIND_HERITAGE
       traits:
         - example-trait
       traitsMatch: TRAITS_MATCH_ANY

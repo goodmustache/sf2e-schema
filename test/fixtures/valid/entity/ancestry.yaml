@@ -12,11 +12,21 @@ value:
   ancestry:
     hp: 8
     size: SIZE_MEDIUM
-    speed: 25
-    boosts:
-      fixed:
-        - ATTRIBUTE_STRENGTH
-      freeCount: 1
-    languages:
-      fixed:
-        - language.example-tongue
+  effects:
+    - id: speed
+      activation: ACTIVATION_PASSIVE
+      setSpeed:
+        movementId: movement.example-walk
+        value:
+          constant: 25
+    - id: boosts
+      activation: ACTIVATION_PASSIVE
+      attributeBoosts:
+        fixed:
+          - ATTRIBUTE_STRENGTH
+        freeCount: 1
+    - id: languages
+      activation: ACTIVATION_PASSIVE
+      grantLanguage:
+        fixed:
+          - language.example-tongue

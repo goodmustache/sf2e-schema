@@ -1,0 +1,5 @@
+message: TextBlock
+fails: schema
+value:
+  origin: TEXT_ORIGIN_UNSPECIFIED
+  markdown: Made-up text.

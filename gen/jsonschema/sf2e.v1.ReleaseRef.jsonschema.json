@@ -6,6 +6,7 @@
   "patternProperties": {
     "^(release_date)$": {
       "description": "The `SourceRelease.release_date`, \"YYYY-MM-DD\".",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
     "^(source_id)$": {
@@ -16,6 +17,7 @@
   "properties": {
     "releaseDate": {
       "description": "The `SourceRelease.release_date`, \"YYYY-MM-DD\".",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
     "sourceId": {

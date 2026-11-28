@@ -14,7 +14,10 @@ enum RefKind {
   REF_KIND_CHOICE = 3;
   REF_KIND_ITEM_GRADE = 4;
   REF_KIND_ITEM_LEVEL = 5;
+  // The value of the condition named by `Ref.entity_id`.
   REF_KIND_CONDITION_VALUE = 6;
+  // The modifier of the character's class key attribute.
+  REF_KIND_KEY_ATTRIBUTE_MODIFIER = 7;
 }
 
 // An arithmetic operator.
@@ -54,6 +57,9 @@ message Ref {
   }];
   // Used when kind is REF_KIND_CHOICE.
   string choice_id = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // The entity the ref reads, for example the condition for
+  // REF_KIND_CONDITION_VALUE. May be unset for other kinds.
+  string entity_id = 4 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
 
 // An operator applied to argument expressions.

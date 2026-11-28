@@ -56,6 +56,20 @@
         }
       ]
     },
+    "^(strength_requirement)$": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The Strength modifier needed to avoid the check and speed penalties."
+    },
     "^(upgrade_slots)$": {
       "anyOf": [
         {
@@ -83,6 +97,25 @@
           "type": "string"
         }
       ]
+    },
+    "category": {
+      "anyOf": [
+        {
+          "enum": [
+            "ARMOR_CATEGORY_UNARMORED",
+            "ARMOR_CATEGORY_LIGHT",
+            "ARMOR_CATEGORY_MEDIUM",
+            "ARMOR_CATEGORY_HEAVY"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Armor Category"
     },
     "checkPenalty": {
       "anyOf": [
@@ -123,7 +156,7 @@
         }
       ]
     },
-    "strength": {
+    "strengthRequirement": {
       "anyOf": [
         {
           "maximum": 2147483647,
@@ -134,7 +167,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "The Strength modifier needed to avoid the check and speed penalties."
     },
     "upgradeSlots": {
       "anyOf": [

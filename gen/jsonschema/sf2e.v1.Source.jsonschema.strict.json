@@ -25,7 +25,6 @@
     },
     "kind": {
       "enum": [
-        "SOURCE_KIND_UNSPECIFIED",
         "SOURCE_KIND_RULEBOOK",
         "SOURCE_KIND_ERRATA",
         "SOURCE_KIND_FAQ",
@@ -38,7 +37,6 @@
     },
     "license": {
       "enum": [
-        "LICENSE_UNSPECIFIED",
         "LICENSE_ORC",
         "LICENSE_CUP_REFERENCE",
         "LICENSE_ORIGINAL"

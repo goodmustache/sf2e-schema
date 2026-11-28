@@ -3,7 +3,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A leaf test.",
+  "patternProperties": {
+    "^(choice_id)$": {
+      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local\n slug naming a ChoiceSet in the same entity; `value` is the entity id the\n pick must equal.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
   "properties": {
+    "choiceId": {
+      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local\n slug naming a ChoiceSet in the same entity; `value` is the entity id the\n pick must equal.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
     "kind": {
       "anyOf": [
         {
@@ -32,7 +44,33 @@
       ],
       "title": "Term Kind"
     },
+    "rank": {
+      "anyOf": [
+        {
+          "enum": [
+            "PROFICIENCY_RANK_UNTRAINED",
+            "PROFICIENCY_RANK_TRAINED",
+            "PROFICIENCY_RANK_EXPERT",
+            "PROFICIENCY_RANK_MASTER",
+            "PROFICIENCY_RANK_LEGENDARY"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "The minimum rank, for TERM_KIND_PROFICIENCY_AT_LEAST.",
+      "title": "Proficiency Rank"
+    },
+    "selector": {
+      "$ref": "sf2e.v1.Selector.jsonschema.json",
+      "description": "The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST."
+    },
     "value": {
+      "description": "The tested value; its format depends on `kind` (see docs/model.md,\n \"Reference conventions\"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For\n TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).",
       "type": "string"
     }
   },

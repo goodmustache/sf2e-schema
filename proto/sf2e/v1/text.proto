@@ -4,6 +4,8 @@ edition = "2023";
 
 package sf2e.v1;
 
+import "buf/validate/validate.proto";
+
 // Where a block of text came from.
 enum TextOrigin {
   TEXT_ORIGIN_UNSPECIFIED = 0;
@@ -17,7 +19,13 @@ enum TextOrigin {
 
 // A block of rules text in Markdown.
 message TextBlock {
-  TextOrigin origin = 1;
+  TextOrigin origin = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // CommonMark Markdown.
   string markdown = 2;
   // Page number in the source, if known. Explicit presence: unset means

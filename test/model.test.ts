@@ -1,8 +1,12 @@
 // Tests for docs/specs/data-model.md.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { getOption } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { checkBoth, loadYaml, messageSchema, strictValidator } from "./helpers/model.js";
+import { field as fieldRules } from "../gen/ts/buf/validate/validate_pb.js";
+import {
+  checkBoth, enumSchema, loadYaml, messageSchema, protovalidateViolations, strictValidator,
+} from "./helpers/model.js";
 
 const fixturesRoot = join(import.meta.dirname, "fixtures");
 
@@ -173,7 +177,7 @@ describe("override and bundles", () => {
       {
         targetId: "feat.example",
         op: "OVERRIDE_OP_PATCH",
-        fieldMask: "feat.level,traits",
+        fieldMask: "traits",
         entity: { id: "feat.example", traits: [{ name: "example" }] },
       },
       { targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" },
@@ -183,10 +187,21 @@ describe("override and bundles", () => {
       expect(r.schemaOk, `${c.op}: ${r.schemaErrors}`).toBe(true);
       expect(r.fromJsonOk, `${c.op}: ${r.fromJsonError}`).toBe(true);
       expect(r.roundTripOk, c.op).toBe(true);
+      expect(protovalidateViolations(schema, c), `${c.op}: protovalidate`).toEqual([]);
     }
     const v = strictValidator("Override");
     expect(v({ targetId: "Bad", op: "OVERRIDE_OP_REMOVE" })).toBe(false);
     expect(v({ targetId: "feat.a", op: "OVERRIDE_OP_UNSPECIFIED" })).toBe(false);
+  });
+
+  it("[MODEL-009] a PATCH entity needs no body; a REPLACE entity does (protovalidate)", async () => {
+    const schema = await messageSchema("Override");
+    const bodiless = { id: "feat.example", traits: [{ name: "example" }] };
+    expect(protovalidateViolations(schema, { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "traits", entity: bodiless })).toEqual([]);
+    expect(
+      protovalidateViolations(schema, { targetId: "feat.example", op: "OVERRIDE_OP_REPLACE", entity: bodiless }).join(),
+    ).toMatch(/body/);
+    expect(protovalidateViolations(schema, { targetId: "feat.example", op: "OVERRIDE_OP_REPLACE", entity })).toEqual([]);
   });
 
   it("[MODEL-009] PATCH fieldMask is a JSON string", async () => {
@@ -250,17 +265,42 @@ function allYaml(kind: "valid" | "invalid", dir = ""): string[] {
     );
 }
 
-const ENTITY_ID_KEYS = new Set([
-  "entityId", "targetId", "ancestryId", "classId", "featureIds", "spellIds", "traditions", "traditionId",
-  "movementId", "senseId", "damageTypeId", "groupId", "overrides",
+/**
+ * Entity-id keys in the reference closure (JSON names; `parent.key` means `key` directly under `parent`).
+ * docs/model.md publishes this list under "Reference closure", and MODEL-018 checks they match.
+ */
+const CLOSURE_KEYS = [
+  "entityId", "targetId", "ancestryId", "classId", "conditionId", "featureIds", "spellIds", "traditions",
+  "traditionId", "movementId", "senseId", "damageTypeId", "groupId", "overrides", "explicit.ids",
+  "grantLanguage.fixed",
+];
+const CLOSURE_KEY_SET = new Set(CLOSURE_KEYS);
+// Id-shaped keys that name something local to an entity (or a source), not an entity.
+const LOCAL_ID_KEYS = new Set(["choiceId", "choiceIds", "toggleId", "sourceId"]);
+// Selector targets whose key is an entity id.
+const ENTITY_KEY_TARGETS = new Set([
+  "SELECTOR_TARGET_SKILL", "SELECTOR_TARGET_SPEED", "SELECTOR_TARGET_STRIKE_ATTACK", "SELECTOR_TARGET_STRIKE_DAMAGE",
 ]);
-// Id-shaped keys that name something local to an entity, not an entity.
-const LOCAL_ID_KEYS = new Set(["choiceId", "toggleId", "sourceId"]);
+// Term kinds whose value is an entity id.
+const ENTITY_VALUE_TERMS = new Set([
+  "TERM_KIND_SELF_CONDITION", "TERM_KIND_HAS_ENTITY", "TERM_KIND_WEAPON_GROUP", "TERM_KIND_CHOICE_EQUALS",
+]);
+// Term kinds whose value is a trait name (`trait.<name>` must exist).
+const TRAIT_VALUE_TERMS = new Set([
+  "TERM_KIND_SELF_TRAIT", "TERM_KIND_EFFECT_TRAIT", "TERM_KIND_ACTION_TRAIT", "TERM_KIND_ITEM_TRAIT",
+  "TERM_KIND_TARGET_TRAIT",
+]);
 
 function collectRefs(node: unknown, parent: string, out: Set<string>, stray: string[]): void {
   const add = (v: unknown) => {
     if (typeof v === "string") out.add(v);
     else if (Array.isArray(v)) v.forEach(add);
+  };
+  const addTrait = (v: unknown) => {
+    if (typeof v === "string") out.add(`trait.${v}`);
+    else if (typeof v === "object" && v !== null && typeof (v as { name?: unknown }).name === "string") {
+      out.add(`trait.${(v as { name: string }).name}`);
+    }
   };
   if (Array.isArray(node)) {
     for (const n of node) collectRefs(n, parent, out, stray);
@@ -268,11 +308,13 @@ function collectRefs(node: unknown, parent: string, out: Set<string>, stray: str
   }
   if (typeof node !== "object" || node === null) return;
   const obj = node as Record<string, unknown>;
-  if (obj.kind === "TERM_KIND_HAS_ENTITY") add(obj.value);
+  if (typeof obj.kind === "string" && ENTITY_VALUE_TERMS.has(obj.kind)) add(obj.value);
+  if (typeof obj.kind === "string" && TRAIT_VALUE_TERMS.has(obj.kind)) addTrait(obj.value);
+  if (typeof obj.target === "string" && ENTITY_KEY_TARGETS.has(obj.target)) add(obj.key);
   for (const [k, v] of Object.entries(obj)) {
-    if (ENTITY_ID_KEYS.has(k)) add(v);
-    else if (k === "ids" && parent === "explicit") add(v);
-    else if (k === "fixed" && (parent === "grantLanguage" || parent === "languages")) add(v);
+    if (CLOSURE_KEY_SET.has(k) || CLOSURE_KEY_SET.has(`${parent}.${k}`)) add(v);
+    else if (k === "traits" && Array.isArray(v)) v.forEach(addTrait);
+    else if (k === "trait" && typeof v === "string") addTrait(v);
     else if (/Ids?$/.test(k) && !LOCAL_ID_KEYS.has(k)) stray.push(k);
     collectRefs(v, k, out, stray);
   }
@@ -293,6 +335,61 @@ function closureReport(value: BundleValue): { refs: Set<string>; stray: string[]
   collectRefs(value.entities, "", refs, stray);
   collectRefs(value.overrides, "", refs, stray);
   return { refs, stray, unresolved: [...refs].filter((r) => !ids.has(r)) };
+}
+
+/** Every object in `node` (depth first). */
+function walkObjects(node: unknown, visit: (o: Record<string, unknown>) => void): void {
+  if (Array.isArray(node)) node.forEach((n) => walkObjects(n, visit));
+  else if (typeof node === "object" && node !== null) {
+    visit(node as Record<string, unknown>);
+    Object.values(node).forEach((n) => walkObjects(n, visit));
+  }
+}
+
+type Sel = { target: string; key?: string };
+
+/** Checks every Selector against the key conventions in docs/model.md ("Reference conventions"). */
+async function selectorProblems(value: unknown): Promise<string[]> {
+  const names = async (e: string) => new Set((await enumSchema(e)).values.map((v) => v.name));
+  const weapon = await names("WeaponCategory");
+  const armor = await names("ArmorCategory");
+  const attrs = await names("Attribute");
+  const casting = new Set<string>();
+  walkObjects(value, (o) => {
+    const g = o.grantSpellcasting as { id?: string } | undefined;
+    if (g?.id) casting.add(g.id);
+  });
+  const problems: string[] = [];
+  walkObjects(value, (o) => {
+    if (typeof o.target !== "string" || !o.target.startsWith("SELECTOR_TARGET_")) return;
+    const { target, key } = o as Sel;
+    const ok = (() => {
+      switch (target) {
+        case "SELECTOR_TARGET_SAVE":
+          return key === undefined || ["fortitude", "reflex", "will"].includes(key);
+        case "SELECTOR_TARGET_SKILL":
+          return key !== undefined && /^skill\./.test(key);
+        case "SELECTOR_TARGET_SPEED":
+          return key === undefined || /^movement\./.test(key);
+        case "SELECTOR_TARGET_WEAPON_PROFICIENCY":
+          return key !== undefined && weapon.has(key);
+        case "SELECTOR_TARGET_ARMOR_PROFICIENCY":
+          return key !== undefined && armor.has(key);
+        case "SELECTOR_TARGET_ATTRIBUTE_CHECK":
+          return key === undefined || attrs.has(key);
+        case "SELECTOR_TARGET_SPELL_ATTACK":
+        case "SELECTOR_TARGET_SPELL_DC":
+          return key === undefined || casting.has(key);
+        case "SELECTOR_TARGET_STRIKE_ATTACK":
+        case "SELECTOR_TARGET_STRIKE_DAMAGE":
+          return key === undefined || /^item\./.test(key);
+        default:
+          return key === undefined;
+      }
+    })();
+    if (!ok) problems.push(`${target} key=${key}`);
+  });
+  return problems;
 }
 
 describe("level-1 caster bundle", () => {
@@ -319,13 +416,15 @@ describe("level-1 caster bundle", () => {
     for (const o of value.overrides) if (o.entity) expect(o.entity.id).toBe(o.targetId);
 
     const byId = new Map(value.entities.map((e) => [e.id, e as Record<string, unknown>]));
-    const slots = (byId.get("variant.free-archetype")!.effects as { grantFeatSlot: { level: number; category: string } }[]).map(
+    expect([...byId.keys()].filter((id) => id.includes("free-archetype")), "made-up names only").toEqual([]);
+    const slots = (byId.get("variant.example-extra-feats")!.effects as { grantFeatSlot: { level: number; category: string } }[]).map(
       (e) => e.grantFeatSlot,
     );
     expect(slots.map((s) => s.level)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
     for (const s of slots) expect(s.category).toBe("FEAT_CATEGORY_ARCHETYPE");
     const prog = byId.get("progression.standard")!.progression as { maxRankByLevel: { level: number }[] };
     expect(prog.maxRankByLevel.map((m) => m.level)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(await selectorProblems(value), "selector key conventions").toEqual([]);
   });
 });
 
@@ -333,9 +432,9 @@ describe("level-1 caster bundle closure (negative)", () => {
   it("[MODEL-011] a dangling reference is reported by the closure check", () => {
     const { value } = loadYaml("valid/l1-caster/bundle.yaml") as { value: BundleValue };
     const broken = structuredClone(value) as unknown as { entities: Record<string, unknown>[] } & BundleValue;
-    const ancestry = broken.entities.find((e) => e.id === "heritage.example-hearth");
-    expect(ancestry, "fixture has a heritage").toBeDefined();
-    (ancestry!.heritage as { ancestryId: string }).ancestryId = "ancestry.does-not-exist";
+    const heritage = broken.entities.find((e) => e.id === "heritage.example-hearth");
+    expect(heritage, "fixture has a heritage").toBeDefined();
+    (heritage!.heritage as { ancestryId: string }).ancestryId = "ancestry.does-not-exist";
     expect(closureReport(value).unresolved).toEqual([]);
     expect(closureReport(broken).unresolved).toEqual(["ancestry.does-not-exist"]);
   });
@@ -346,7 +445,10 @@ describe("fixtures (all)", () => {
     const valid = allYaml("valid");
     const invalid = allYaml("invalid");
     expect(valid.length).toBeGreaterThan(40);
-    for (const name of ["bad-id", "unknown-enum", "stray-field", "unspecified-enum", "double-oneof", "phase0-type-field"]) {
+    for (const name of [
+      "bad-id", "unknown-enum", "stray-field", "unspecified-enum", "double-oneof", "phase0-type-field",
+      "text-origin-unspecified", "source-kind-unspecified", "source-license-unspecified",
+    ]) {
       expect(invalid, name).toContain(`invalid/${name}.yaml`);
     }
     for (const f of valid) {
@@ -369,7 +471,10 @@ describe("fixtures (all)", () => {
 describe("docs", () => {
   it("[MODEL-012] docs/model.md documents the semantics", () => {
     const doc = readFileSync(join(import.meta.dirname, "..", "docs", "model.md"), "utf8");
-    for (const h of ["## Release order", "## Stacking", "## Overrides", "## Choice scope", "## Validation layers"]) {
+    for (const h of [
+      "## Release order", "## Stacking", "## Overrides", "## Choice scope", "## Reference conventions",
+      "## Core formulas", "## Validation layers",
+    ]) {
       expect(doc, h).toContain(`\n${h}\n`);
     }
     const layers = doc.slice(doc.indexOf("## Validation layers"));
@@ -398,5 +503,471 @@ describe("generated TypeScript", () => {
         expect(() => readFileSync(join(dirname(f), spec)), `${f}: ${spec}`).not.toThrow();
       }
     }
+  });
+});
+
+// --- Final-review wave (MODEL-015 … MODEL-026) ---
+
+type Obj = Record<string, unknown>;
+type L1 = Omit<BundleValue, "entities"> & { entities: (Obj & { id: string })[] };
+const l1 = () => (loadYaml("valid/l1-caster/bundle.yaml") as { value: L1 }).value;
+const effectsOf = (e: Obj) => (e.effects ?? []) as Obj[];
+const readDoc = (...p: string[]) => readFileSync(join(import.meta.dirname, "..", "docs", ...p), "utf8");
+
+describe("required enums (MODEL-015)", () => {
+  it("[MODEL-015] TextBlock.origin, Source.kind and Source.license reject *_UNSPECIFIED", () => {
+    const text = strictValidator("TextBlock");
+    expect(text({ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "x" })).toBe(true);
+    expect(text({ origin: "TEXT_ORIGIN_UNSPECIFIED", markdown: "x" })).toBe(false);
+    const src = strictValidator("Source");
+    const ok = { id: "example", title: "Example", kind: "SOURCE_KIND_RULEBOOK", license: "LICENSE_ORC" };
+    expect(src(ok)).toBe(true);
+    expect(src({ ...ok, kind: "SOURCE_KIND_UNSPECIFIED" })).toBe(false);
+    expect(src({ ...ok, license: "LICENSE_UNSPECIFIED" })).toBe(false);
+  });
+
+  it("[MODEL-015] TextBlock.origin is required", async () => {
+    expect(strictValidator("TextBlock")({ markdown: "x" })).toBe(false);
+    const origin = (await messageSchema("TextBlock")).fields.find((f) => f.name === "origin")!;
+    expect(getOption(origin, fieldRules).required).toBe(true);
+  });
+});
+
+describe("starting wealth and progression (MODEL-016)", () => {
+  it("[MODEL-016] standard progression has 150 starting credits and the rank schedule", () => {
+    expect(strictValidator("ProgressionBody")({ startingWealth: { credits: 150 } })).toBe(true);
+    const prog = l1().entities.find((e) => e.id === "progression.standard")!.progression as {
+      startingWealth: { credits: number };
+      maxRankByLevel: { level: number; rank: string }[];
+    };
+    expect(prog.startingWealth).toEqual({ credits: 150 });
+    const expected = (l: number) =>
+      l <= 2 ? "TRAINED" : l <= 6 ? "EXPERT" : l <= 14 ? "MASTER" : "LEGENDARY";
+    for (const m of prog.maxRankByLevel) expect(m.rank, `level ${m.level}`).toBe(`PROFICIENCY_RANK_${expected(m.level)}`);
+  });
+});
+
+describe("entity kinds (MODEL-017)", () => {
+  it("[MODEL-017] EntityKind mirrors Entity.body", async () => {
+    const members = (await messageSchema("Entity")).oneofs.find((o) => o.name === "body")!.fields;
+    const kinds = (await enumSchema("EntityKind")).values.filter((v) => v.number !== 0);
+    expect(kinds.map((v) => v.name)).toEqual(members.map((f) => `ENTITY_KIND_${f.name.toUpperCase()}`));
+    expect(kinds.map((v) => v.number)).toEqual(members.map((_, i) => i + 1));
+  });
+
+  it("[MODEL-017] ChoiceFilter.kind is a validated EntityKind; bodyKind is gone", async () => {
+    const v = strictValidator("ChoiceFilter");
+    expect(v({ kind: "ENTITY_KIND_SPELL" })).toBe(true);
+    expect(v({ kind: "ENTITY_KIND_UNSPECIFIED" })).toBe(false);
+    const r = checkBoth(await messageSchema("ChoiceFilter"), "ChoiceFilter", { bodyKind: "spell" });
+    expect(r.schemaOk).toBe(false);
+    expect(r.fromJsonOk).toBe(false);
+  });
+});
+
+describe("reference closure (MODEL-018)", () => {
+  it("[MODEL-018] the published closure list in docs/model.md equals the test's list", () => {
+    const line = readDoc("model.md").split("\n").find((l) => l.startsWith("Entity-id keys:"));
+    expect(line, "docs/model.md has an 'Entity-id keys:' line").toBeDefined();
+    const published = [...line!.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    expect([...published].sort()).toEqual([...CLOSURE_KEYS].sort());
+  });
+
+  it("[MODEL-018] selector keys, term values and trait names are in the closure", () => {
+    const { refs } = closureReport(l1());
+    for (const r of ["skill.example-acrobatics", "skill.lore", "condition.example-condition", "trait.example-trait"]) {
+      expect(refs.has(r), r).toBe(true);
+    }
+  });
+
+  it("[MODEL-018] a dangling selector key, term value or trait name is reported", () => {
+    type Mut = (b: L1) => void;
+    const feat = (b: L1) => b.entities.find((e) => e.id === "feat.example-focus-training")!;
+    const bg = (b: L1) => b.entities.find((e) => e.id === "background.example-scholar")!;
+    const cases: [string, Mut][] = [
+      ["skill.missing", (b) => {
+        const gp = effectsOf(bg(b)).find((e) => e.id === "skill-training")!.grantProficiency as { selector: Sel };
+        gp.selector.key = "skill.missing";
+      }],
+      ["condition.missing", (b) => {
+        walkObjects(feat(b), (o) => {
+          if (o.kind === "TERM_KIND_SELF_CONDITION") o.value = "condition.missing";
+        });
+      }],
+      ["trait.missing", (b) => {
+        feat(b).traits = [{ name: "missing" }];
+      }],
+      ["trait.missing-filter", (b) => {
+        walkObjects(feat(b), (o) => {
+          if (Array.isArray(o.traits) && typeof o.traits[0] === "string") o.traits = ["missing-filter"];
+        });
+      }],
+    ];
+    for (const [ref, mutate] of cases) {
+      const b = structuredClone(l1());
+      mutate(b);
+      expect(closureReport(b).unresolved, ref).toEqual([ref]);
+    }
+  });
+});
+
+describe("immunity (MODEL-019)", () => {
+  it("[MODEL-019] Immunity targets a damage type, condition or trait, with no value", async () => {
+    const schema = await messageSchema("Effect");
+    const eff = (immunity: unknown) => ({ activation: "ACTIVATION_PASSIVE", immunity });
+    for (const t of [{ damageTypeId: "damage-type.fire" }, { conditionId: "condition.example" }, { trait: "example" }]) {
+      const r = checkBoth(schema, "Effect", eff(t));
+      expect(r.schemaOk, r.schemaErrors).toBe(true);
+      expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+    }
+    expect(checkBoth(schema, "Effect", eff({ damageTypeId: "damage-type.fire", value: { constant: 5 } })).schemaOk).toBe(false);
+    expect(checkBoth(schema, "Effect", eff({ conditionId: "Bad" })).schemaOk).toBe(false);
+    expect(checkBoth(schema, "Effect", eff({ conditionId: "condition.a", trait: "a" })).fromJsonOk).toBe(false);
+    const msgOf = (name: string) => {
+      const f = schema.fields.find((x) => x.name === name)!;
+      return f.fieldKind === "message" ? f.message.name : undefined;
+    };
+    expect(msgOf("immunity")).toBe("Immunity");
+    expect(msgOf("resistance")).toBe("DamageAdjustment");
+    expect(msgOf("weakness")).toBe("DamageAdjustment");
+  });
+});
+
+describe("ancestry (MODEL-020)", () => {
+  it("[MODEL-020] AncestryBody keeps hp and size only; the rest are effects", async () => {
+    const schema = await messageSchema("AncestryBody");
+    expect(schema.fields.map((f) => f.name).sort()).toEqual(["hp", "size"]);
+    for (const extra of [{ speed: 25 }, { boosts: {} }, { languages: {} }]) {
+      const r = checkBoth(schema, "AncestryBody", { hp: 8, ...extra });
+      expect(r.schemaOk).toBe(false);
+      expect(r.fromJsonOk).toBe(false);
+    }
+    const anc = l1().entities.find((e) => e.id === "ancestry.example-folk")!;
+    const kinds = effectsOf(anc).flatMap((e) => Object.keys(e));
+    for (const k of ["setSpeed", "attributeBoosts", "grantLanguage"]) expect(kinds, k).toContain(k);
+  });
+});
+
+describe("item categories (MODEL-021)", () => {
+  it("[MODEL-021] weapon and armor categories; strengthRequirement replaces strength", async () => {
+    expect(strictValidator("WeaponStats")({ category: "WEAPON_CATEGORY_SIMPLE" })).toBe(true);
+    expect(strictValidator("WeaponStats")({ category: "WEAPON_CATEGORY_UNSPECIFIED" })).toBe(false);
+    const armor = strictValidator("ArmorStats");
+    expect(armor({ category: "ARMOR_CATEGORY_LIGHT", strengthRequirement: 1 })).toBe(true);
+    expect(armor({ category: "ARMOR_CATEGORY_UNSPECIFIED" })).toBe(false);
+    const r = checkBoth(await messageSchema("ArmorStats"), "ArmorStats", { strength: 1 });
+    expect(r.schemaOk).toBe(false);
+    expect(r.fromJsonOk).toBe(false);
+    const names = async (e: string) => (await enumSchema(e)).values.map((v) => v.name);
+    expect(await names("WeaponCategory")).toEqual([
+      "WEAPON_CATEGORY_UNSPECIFIED", "WEAPON_CATEGORY_UNARMED", "WEAPON_CATEGORY_SIMPLE", "WEAPON_CATEGORY_MARTIAL",
+      "WEAPON_CATEGORY_ADVANCED",
+    ]);
+    expect(await names("ArmorCategory")).toEqual([
+      "ARMOR_CATEGORY_UNSPECIFIED", "ARMOR_CATEGORY_UNARMORED", "ARMOR_CATEGORY_LIGHT", "ARMOR_CATEGORY_MEDIUM",
+      "ARMOR_CATEGORY_HEAVY",
+    ]);
+  });
+});
+
+describe("ref and term (MODEL-022)", () => {
+  it("[MODEL-022] Ref.entityId and REF_KIND_KEY_ATTRIBUTE_MODIFIER", () => {
+    const v = strictValidator("Ref");
+    expect(v({ kind: "REF_KIND_CONDITION_VALUE", entityId: "condition.example" })).toBe(true);
+    expect(v({ kind: "REF_KIND_CONDITION_VALUE", entityId: "Bad" })).toBe(false);
+    expect(v({ kind: "REF_KIND_KEY_ATTRIBUTE_MODIFIER" })).toBe(true);
+  });
+
+  it("[MODEL-022] Term carries a selector and rank for PROFICIENCY_AT_LEAST", async () => {
+    const r = checkBoth(await messageSchema("Term"), "Term", {
+      kind: "TERM_KIND_PROFICIENCY_AT_LEAST",
+      selector: { target: "SELECTOR_TARGET_SKILL", key: "skill.example" },
+      rank: "PROFICIENCY_RANK_EXPERT",
+    });
+    expect(r.schemaOk, r.schemaErrors).toBe(true);
+    expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+    expect(r.roundTripOk).toBe(true);
+    expect(strictValidator("Term")({ kind: "TERM_KIND_PROFICIENCY_AT_LEAST", rank: "PROFICIENCY_RANK_UNSPECIFIED" })).toBe(false);
+  });
+});
+
+describe("level-1 caster is computable (MODEL-023)", () => {
+  it("[MODEL-023] GrantSpellcasting id, optional attribute, choiceIds; ChoiceFilter.traditionId", () => {
+    const g = strictValidator("GrantSpellcasting");
+    expect(g({ id: "arcane", kind: "SPELLCASTING_KIND_PREPARED", choiceIds: ["cantrips"] })).toBe(true);
+    expect(g({ id: "Bad.Id", kind: "SPELLCASTING_KIND_PREPARED" })).toBe(false);
+    expect(g({ kind: "SPELLCASTING_KIND_PREPARED", choiceIds: ["Bad.Id"] })).toBe(false);
+    expect(strictValidator("ChoiceFilter")({ kind: "ENTITY_KIND_SPELL", traditionId: "tradition.example" })).toBe(true);
+    expect(strictValidator("ChoiceFilter")({ traditionId: "Bad" })).toBe(false);
+  });
+
+  it("[MODEL-023] the fixture grants the class's initial proficiencies and wires spell choices", () => {
+    const b = l1();
+    const sels: Sel[] = [];
+    const castingIds: string[] = [];
+    for (const e of b.entities) {
+      const choiceIds = new Set(effectsOf(e).flatMap((x) => (x.choiceSet ? [(x.choiceSet as { id: string }).id] : [])));
+      for (const x of effectsOf(e)) {
+        if (x.grantProficiency) sels.push((x.grantProficiency as { selector: Sel }).selector);
+        const gs = x.grantSpellcasting as { id?: string; choiceIds?: string[] } | undefined;
+        if (!gs) continue;
+        expect(gs.id, `${e.id} grantSpellcasting.id`).toBeDefined();
+        castingIds.push(gs.id!);
+        expect(gs.choiceIds?.length, `${e.id} choiceIds`).toBeGreaterThan(0);
+        for (const c of gs.choiceIds!) expect(choiceIds.has(c), `${e.id}: choice ${c}`).toBe(true);
+      }
+    }
+    const has = (target: string, key?: string) => sels.some((s) => s.target === target && s.key === key);
+    expect(has("SELECTOR_TARGET_PERCEPTION")).toBe(true);
+    for (const save of ["fortitude", "reflex", "will"]) expect(has("SELECTOR_TARGET_SAVE", save), save).toBe(true);
+    expect(sels.some((s) => s.target === "SELECTOR_TARGET_ARMOR_PROFICIENCY")).toBe(true);
+    expect(sels.some((s) => s.target === "SELECTOR_TARGET_WEAPON_PROFICIENCY")).toBe(true);
+    expect(castingIds.length).toBeGreaterThan(0);
+    for (const id of castingIds) {
+      expect(has("SELECTOR_TARGET_SPELL_ATTACK", id), id).toBe(true);
+      expect(has("SELECTOR_TARGET_SPELL_DC", id), id).toBe(true);
+    }
+  });
+});
+
+describe("choice-equals terms (MODEL-027)", () => {
+  it("[MODEL-027] Term carries a local-slug choiceId; value is the picked entity id", () => {
+    const t = strictValidator("Term");
+    expect(t({ kind: "TERM_KIND_CHOICE_EQUALS", choiceId: "chosen-spell", value: "spell.example-spark" })).toBe(true);
+    expect(t({ kind: "TERM_KIND_CHOICE_EQUALS", choiceId: "Bad.Id", value: "spell.example-spark" })).toBe(false);
+  });
+
+  it("[MODEL-027] the fixture's choice-equals term names a ChoiceSet in its entity and its value is in the closure", () => {
+    const b = l1();
+    let found = 0;
+    for (const e of b.entities) {
+      const choiceIds = new Set(effectsOf(e).flatMap((x) => (x.choiceSet ? [(x.choiceSet as { id: string }).id] : [])));
+      walkObjects(e, (o) => {
+        if (o.kind !== "TERM_KIND_CHOICE_EQUALS") return;
+        found++;
+        expect(choiceIds.has(o.choiceId as string), `${e.id}: choiceId ${String(o.choiceId)}`).toBe(true);
+        expect(o.value, `${e.id}: value is an entity id, not a compound string`).toMatch(/^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/);
+      });
+    }
+    expect(found, "fixture has a CHOICE_EQUALS term").toBeGreaterThan(0);
+    const { refs } = closureReport(b as unknown as BundleValue);
+    expect(refs.has("spell.example-spark")).toBe(true);
+    const broken = structuredClone(b) as typeof b;
+    walkObjects(broken, (o) => {
+      if (o.kind === "TERM_KIND_CHOICE_EQUALS") o.value = "spell.does-not-exist";
+    });
+    expect(closureReport(broken as unknown as BundleValue).unresolved).toEqual(["spell.does-not-exist"]);
+  });
+});
+
+describe("spellcasting id scope (MODEL-028)", () => {
+  it("[MODEL-028] GrantSpellcasting ids are unique across the bundle and SPELL_* keys resolve across entities", () => {
+    const b = l1();
+    const owner = new Map<string, string>();
+    for (const e of b.entities) {
+      for (const x of effectsOf(e)) {
+        const gs = x.grantSpellcasting as { id?: string } | undefined;
+        if (!gs?.id) continue;
+        expect(owner.has(gs.id), `duplicate GrantSpellcasting.id ${gs.id}`).toBe(false);
+        owner.set(gs.id, e.id);
+      }
+    }
+    let crossEntity = 0;
+    for (const e of b.entities) {
+      walkObjects(e, (o) => {
+        if (o.target !== "SELECTOR_TARGET_SPELL_ATTACK" && o.target !== "SELECTOR_TARGET_SPELL_DC") return;
+        if (o.key === undefined) return;
+        expect(owner.has(o.key as string), `${e.id}: ${String(o.target)} key ${String(o.key)}`).toBe(true);
+        if (owner.get(o.key as string) !== e.id) crossEntity++;
+      });
+    }
+    expect(crossEntity, "a SPELL_* key resolves to an entry granted by another entity").toBeGreaterThan(0);
+  });
+
+  it("[MODEL-028] the docs scope GrantSpellcasting.id to the character", () => {
+    const model = readDoc("model.md");
+    expect(model).toMatch(/`GrantSpellcasting\.id`[^\n]*unique across the character/);
+    const migration = readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8");
+    expect(migration).not.toMatch(/SPELL_ATTACK`\/`SPELL_DC` keys[^\n]*resolve within the entity/);
+    expect(migration).toMatch(/`GrantSpellcasting\.id`[^\n]*unique across/);
+  });
+});
+
+describe("model.md conventions (MODEL-024)", () => {
+  it("[MODEL-024] release order, reference conventions, toggles and core formulas are documented", () => {
+    const doc = readDoc("model.md");
+    const section = (h: string) => {
+      const i = doc.indexOf(`\n${h}\n`);
+      expect(i, h).toBeGreaterThan(-1);
+      const j = doc.indexOf("\n## ", i + h.length + 1);
+      return doc.slice(i, j === -1 ? undefined : j);
+    };
+    const order = section("## Release order");
+    for (const w of ["SOURCE_KIND_RULEBOOK", "SOURCE_KIND_ADVENTURE", "SOURCE_KIND_SCENARIO", "SOURCE_KIND_GUIDE",
+      "SOURCE_KIND_ERRATA", "SOURCE_KIND_FAQ", "supersedes", "source.id"]) expect(order, w).toContain(w);
+    const refs = section("## Reference conventions");
+    for (const w of ["Selector.key", "fortitude", "movement.", "WEAPON_CATEGORY_", "ARMOR_CATEGORY_", "lore:",
+      "Term.value", "TERM_KIND_SELF_CONDITION", "TERM_KIND_HAS_ENTITY", "trait.<name>", "REF_KIND_CHOICE",
+      "REF_KIND_CONDITION_VALUE", "ACTIVATION_TOGGLED", "toggleId"]) expect(refs, w).toContain(w);
+    const f = section("## Core formulas");
+    for (const w of ["max HP", "proficiency bonus", "check modifier", "DC", "additionalSkills", "key attribute",
+      "class DC"]) expect(f, w).toContain(w);
+  });
+});
+
+describe("file layout (MODEL-025)", () => {
+  it("[MODEL-025] types live in their frozen files and gen/ has no stale output", async () => {
+    const file = async (m: string) => (await messageSchema(m)).file.name;
+    expect(await file("ItemBody")).toBe("sf2e/v1/item");
+    expect(await file("ItemVariant")).toBe("sf2e/v1/item");
+    expect(await file("AncestryBody")).toBe("sf2e/v1/bodies");
+    for (const e of ["FeatCategory", "EntityKind", "WeaponCategory", "ArmorCategory"]) {
+      expect((await enumSchema(e)).file.name, e).toBe("sf2e/v1/common");
+    }
+    const root = join(import.meta.dirname, "..");
+    const protos = readdirSync(join(root, "proto", "sf2e", "v1")).filter((n) => n.endsWith(".proto")).map((n) => n.slice(0, -6));
+    const gen = readdirSync(join(root, "gen", "ts", "sf2e", "v1")).filter((n) => n.endsWith("_pb.js")).map((n) => n.slice(0, -6));
+    expect(gen.sort()).toEqual(protos.sort());
+  });
+});
+
+describe("versioning policy (MODEL-026)", () => {
+  it("[MODEL-026] docs/versioning.md describes the breaking gate and the 0.x break procedure", () => {
+    const doc = readDoc("versioning.md");
+    for (const w of ["v0.1.0", "BUF_BREAKING_AGAINST", "release notes", "that PR only"]) expect(doc, w).toContain(w);
+  });
+});
+
+describe("entity bodies in containers (MODEL-008)", () => {
+  it("[MODEL-008] every body kind satisfies the bundle and REPLACE body rules (protovalidate)", async () => {
+    const members = (await messageSchema("Entity")).oneofs.find((o) => o.name === "body")!.fields;
+    const files = fixtureFiles("valid", "entity");
+    expect(files.length, "one fixture per body member (MODEL-008)").toBe(members.length);
+    const bundle = await messageSchema("ReleaseBundle");
+    const override = await messageSchema("Override");
+    const { source, release } = l1();
+    for (const f of files) {
+      const { value } = loadYaml(f) as { value: { id: string } };
+      expect(protovalidateViolations(bundle, { source, release, entities: [value] }), `${f} in a ReleaseBundle`).toEqual([]);
+      expect(
+        protovalidateViolations(override, { targetId: value.id, op: "OVERRIDE_OP_REPLACE", entity: value }),
+        `${f} in a REPLACE override`,
+      ).toEqual([]);
+    }
+  });
+
+  it("[MODEL-008] Entity.body is not required on its own; every ReleaseBundle entity needs one (protovalidate)", async () => {
+    const entitySchema = await messageSchema("Entity");
+    expect(protovalidateViolations(entitySchema, { id: "feat.example", traits: [{ name: "example" }] })).toEqual([]);
+    const bundle = await messageSchema("ReleaseBundle");
+    const good = l1();
+    expect(protovalidateViolations(bundle, good)).toEqual([]);
+    const broken = structuredClone(good) as typeof good;
+    const first = broken.entities[0] as Record<string, unknown>;
+    for (const k of Object.keys(first)) {
+      if (!["id", "name", "rarity", "traits", "text", "effects", "provenance", "automation"].includes(k)) delete first[k];
+    }
+    expect(protovalidateViolations(bundle, broken).join()).toMatch(/body/);
+  });
+});
+
+describe("dates (MODEL-029)", () => {
+  const cases: [string, (d: string) => unknown][] = [
+    ["SourceRelease", (d) => ({ sourceId: "example", releaseDate: d })],
+    ["SourceRelease", (d) => ({ sourceId: "example", releaseDate: "2026-01-15", retrievedOn: d })],
+    ["ReleaseRef", (d) => ({ sourceId: "example", releaseDate: d })],
+    ["Provenance", (d) => ({ sourceId: "example", releaseDate: d })],
+    ["ManifestRelease", (d) => ({ releaseDate: d, path: "v1/x.json" })],
+  ];
+  it("[MODEL-029] every date field accepts YYYY-MM-DD and rejects other forms", () => {
+    for (const [message, make] of cases) {
+      const v = strictValidator(message);
+      expect(v(make("2026-01-15")), `${message} 2026-01-15`).toBe(true);
+      for (const bad of ["2026-1-15", "2026-01-5", "20260115", "15/01/2026"]) {
+        expect(v(make(bad)), `${message} ${bad}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe("review fixes: documented rules", () => {
+  it("[MODEL-024] release order makes supersedes a hard constraint", () => {
+    const doc = readDoc("model.md");
+    const order = doc.slice(doc.indexOf("## Release order"), doc.indexOf("## Stacking"));
+    for (const w of ["after every release it supersedes", "cycle", "releaseDate", "Kind rank", "source.id"]) {
+      expect(order, w).toContain(w);
+    }
+  });
+
+  it("[MODEL-012] the S2 duties cover PATCH body members and unique local ids", () => {
+    for (const doc of [readDoc("model.md"), readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8")]) {
+      expect(doc).toMatch(/fieldMask[^\n]*body member[^\n]*target/);
+      expect(doc).toMatch(/`Effect\.id`[^\n]*`ChoiceSet\.id`[^\n]*unique within/);
+    }
+  });
+
+  it("[MODEL-014] the package ships buf.yaml and buf.lock and documents the protovalidate dependency", () => {
+    const root = join(import.meta.dirname, "..");
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { files: string[] };
+    for (const f of ["proto", "gen", "buf.yaml", "buf.lock"]) expect(pkg.files, f).toContain(f);
+    const readme = readFileSync(join(root, "README.md"), "utf8");
+    for (const w of ["buf.build/bufbuild/protovalidate", "buf/validate/validate.proto", "buf export"]) {
+      expect(readme, w).toContain(w);
+    }
+  });
+
+  it("[MODEL-026] the 0.x break procedure keeps the override until the new tag exists", () => {
+    expect(readDoc("versioning.md")).toMatch(/until the new (MINOR )?tag exists/);
+  });
+});
+
+describe("official rules text (MODEL-030)", () => {
+  const quoteBlocks = (section: string) =>
+    section
+      .split(/\n\s*\n/)
+      .map((b) => b.trim())
+      .filter((b) => b.startsWith(">"));
+  const sectionOf = (doc: string, h: string) => {
+    const i = doc.indexOf(`\n${h}\n`);
+    const j = doc.indexOf("\n## ", i + h.length + 1);
+    return doc.slice(i, j === -1 ? undefined : j);
+  };
+
+  it("[MODEL-030] Stacking and Core formulas quote Starfinder Player Core with page citations", () => {
+    const doc = readDoc("model.md");
+    for (const [h, min] of [["## Stacking", 2], ["## Core formulas", 8]] as const) {
+      const blocks = quoteBlocks(sectionOf(doc, h));
+      expect(blocks.length, `${h}: quotes`).toBeGreaterThanOrEqual(min);
+      for (const b of blocks) {
+        const last = b.split("\n").at(-1)!;
+        expect(last, `${h}: citation for "${b.slice(0, 60)}…"`).toMatch(/^> — \*Starfinder Player Core\*, p\. \d+/);
+      }
+    }
+  });
+
+  it("[MODEL-030] progression.standard matches the Player Core advancement schedule", () => {
+    const prog = l1().entities.find((e) => e.id === "progression.standard")!.progression as {
+      level1FreeBoosts: number;
+      alternateAncestryFreeBoosts: number;
+      boostLevels: number[];
+      boostsPerLevel: number;
+      featSlots: { level: number; category: string }[];
+      skillIncreaseLevels: number[];
+      startingWealth: { credits: number };
+    };
+    const levels = (c: string) => prog.featSlots.filter((s) => s.category === `FEAT_CATEGORY_${c}`).map((s) => s.level);
+    const range = (from: number, step: number) => Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l >= from && (l - from) % step === 0);
+    expect(prog.level1FreeBoosts).toBe(4);
+    expect(prog.alternateAncestryFreeBoosts).toBe(2);
+    expect(prog.boostLevels).toEqual([5, 10, 15, 20]);
+    expect(prog.boostsPerLevel).toBe(4);
+    expect(levels("ANCESTRY")).toEqual([1, 5, 9, 13, 17]);
+    // Class feats start at 1st or 2nd level depending on the class, so the shared schedule starts at 2nd;
+    // a class with a 1st-level class feat grants it itself.
+    expect(levels("CLASS")).toEqual(range(2, 2));
+    expect(levels("SKILL")).toEqual(range(2, 2));
+    expect(levels("GENERAL")).toEqual(range(3, 4));
+    expect(prog.skillIncreaseLevels).toEqual(range(3, 2));
+    expect(prog.startingWealth.credits).toBe(150);
   });
 });

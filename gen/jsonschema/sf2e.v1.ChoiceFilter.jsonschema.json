@@ -4,10 +4,6 @@
   "additionalProperties": false,
   "description": "Selects the entities a choice may pick from.",
   "patternProperties": {
-    "^(body_kind)$": {
-      "description": "The Entity.body oneof member name, for example \"heritage\".",
-      "type": "string"
-    },
     "^(matches_choice)$": {
       "description": "The id of an earlier ChoiceSet this filter matches against. A local slug.",
       "pattern": "^[a-z][a-z0-9-]*$",
@@ -15,6 +11,11 @@
     },
     "^(max_level)$": {
       "$ref": "sf2e.v1.Expr.jsonschema.json"
+    },
+    "^(tradition_id)$": {
+      "description": "Matches spells whose `traditions` contain this tradition id.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
     },
     "^(traits_match)$": {
       "anyOf": [
@@ -35,9 +36,41 @@
     }
   },
   "properties": {
-    "bodyKind": {
-      "description": "The Entity.body oneof member name, for example \"heritage\".",
-      "type": "string"
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "ENTITY_KIND_ANCESTRY",
+            "ENTITY_KIND_HERITAGE",
+            "ENTITY_KIND_BACKGROUND",
+            "ENTITY_KIND_CLASS",
+            "ENTITY_KIND_SUBCLASS",
+            "ENTITY_KIND_CLASS_FEATURE",
+            "ENTITY_KIND_FEAT",
+            "ENTITY_KIND_SKILL",
+            "ENTITY_KIND_CONDITION",
+            "ENTITY_KIND_TRAIT",
+            "ENTITY_KIND_PROGRESSION",
+            "ENTITY_KIND_VARIANT",
+            "ENTITY_KIND_SPELL",
+            "ENTITY_KIND_LANGUAGE",
+            "ENTITY_KIND_SENSE",
+            "ENTITY_KIND_MOVEMENT",
+            "ENTITY_KIND_DAMAGE_TYPE",
+            "ENTITY_KIND_WEAPON_GROUP",
+            "ENTITY_KIND_TRADITION",
+            "ENTITY_KIND_ITEM"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "The kind of entity the choice picks.",
+      "title": "Entity Kind"
     },
     "matchesChoice": {
       "description": "The id of an earlier ChoiceSet this filter matches against. A local slug.",
@@ -65,6 +98,11 @@
         }
       ],
       "title": "Rarity"
+    },
+    "traditionId": {
+      "description": "Matches spells whose `traditions` contain this tradition id.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
     },
     "traits": {
       "items": {

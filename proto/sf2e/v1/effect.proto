@@ -50,16 +50,6 @@ enum SpellcastingKind {
   SPELLCASTING_KIND_FOCUS = 4;
 }
 
-// The category of a feat slot.
-enum FeatCategory {
-  FEAT_CATEGORY_UNSPECIFIED = 0;
-  FEAT_CATEGORY_ANCESTRY = 1;
-  FEAT_CATEGORY_CLASS = 2;
-  FEAT_CATEGORY_SKILL = 3;
-  FEAT_CATEGORY_GENERAL = 4;
-  FEAT_CATEGORY_ARCHETYPE = 5;
-}
-
 // One rule applied by an entity.
 message Effect {
   // A local slug, unique within the entity.
@@ -70,9 +60,10 @@ message Effect {
     defined_only: true
     not_in: [0]
   }];
-  // Used when activation is ACTIVATION_TOGGLED.
+  // Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.
   string label = 4;
-  // Used when activation is ACTIVATION_TOGGLED. A local slug.
+  // Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).
+  // A local slug.
   string toggle_id = 5 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
 
   oneof kind {
@@ -90,7 +81,7 @@ message Effect {
     Resource resource = 19;
     DamageAdjustment resistance = 20;
     DamageAdjustment weakness = 21;
-    DamageAdjustment immunity = 22;
+    Immunity immunity = 22;
     GrantSpellcasting grant_spellcasting = 23;
     GrantFeatSlot grant_feat_slot = 24;
   }
@@ -147,8 +138,9 @@ message ChoiceSet {
 
 // Selects the entities a choice may pick from.
 message ChoiceFilter {
-  // The Entity.body oneof member name, for example "heritage".
-  string body_kind = 1;
+  reserved 1;
+  reserved body_kind;
+
   repeated string traits = 2;
   TraitsMatch traits_match = 3 [(buf.validate.field).enum = {
     defined_only: true
@@ -161,6 +153,13 @@ message ChoiceFilter {
   }];
   // The id of an earlier ChoiceSet this filter matches against. A local slug.
   string matches_choice = 6 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // The kind of entity the choice picks.
+  EntityKind kind = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Matches spells whose `traditions` contain this tradition id.
+  string tradition_id = 8 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
 
 // Grants a proficiency rank in a statistic.
@@ -227,10 +226,22 @@ message Resource {
   }];
 }
 
-// A resistance, weakness or immunity to a damage type.
+// A resistance or weakness to a damage type.
 message DamageAdjustment {
   string damage_type_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   Expr value = 2;
+}
+
+// An immunity to a damage type, a condition, or effects with a trait.
+message Immunity {
+  oneof target {
+    option (buf.validate.oneof).required = true;
+
+    string damage_type_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+    string condition_id = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+    // A trait name; `trait.<name>` must exist.
+    string trait = 3;
+  }
 }
 
 // Spell slots of one rank.
@@ -241,17 +252,26 @@ message SpellSlots {
 
 // Grants a spellcasting entry.
 message GrantSpellcasting {
+  // A slug naming this entry, unique across the character's spellcasting
+  // entries (not just this entity). SPELL_ATTACK and SPELL_DC selectors in any
+  // of the character's entities use it as their key.
+  string id = 6 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   string tradition_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   SpellcastingKind kind = 2 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
   }];
+  // The spellcasting attribute. Unset means the class key attribute.
   Attribute attribute = 3 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
   }];
   repeated SpellSlots slots = 4;
+  // Fixed spells the entry always grants.
   repeated string spell_ids = 5 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // Ids of ChoiceSets in the same entity whose picks fill the entry (for
+  // example a repertoire or spellbook). Local slugs.
+  repeated string choice_ids = 7 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"];
 }
 
 // Grants a feat slot.

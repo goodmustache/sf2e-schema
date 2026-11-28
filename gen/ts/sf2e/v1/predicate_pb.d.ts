@@ -6,6 +6,8 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
+import type { Selector } from "./selector_pb.js";
+import type { ProficiencyRank } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
 
 /**
@@ -91,9 +93,36 @@ export declare type Term = Message<"sf2e.v1.Term"> & {
   kind: TermKind;
 
   /**
+   * The tested value; its format depends on `kind` (see docs/model.md,
+   * "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For
+   * TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).
+   *
    * @generated from field: string value = 2;
    */
   value: string;
+
+  /**
+   * The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST.
+   *
+   * @generated from field: sf2e.v1.Selector selector = 3;
+   */
+  selector?: Selector | undefined;
+
+  /**
+   * The minimum rank, for TERM_KIND_PROFICIENCY_AT_LEAST.
+   *
+   * @generated from field: sf2e.v1.ProficiencyRank rank = 4;
+   */
+  rank: ProficiencyRank;
+
+  /**
+   * The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local
+   * slug naming a ChoiceSet in the same entity; `value` is the entity id the
+   * pick must equal.
+   *
+   * @generated from field: string choice_id = 5;
+   */
+  choiceId: string;
 };
 
 /**

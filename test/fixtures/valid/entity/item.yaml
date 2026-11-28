@@ -28,13 +28,15 @@ value:
       magazine: 10
       expend: 1
       upgradeSlots: 2
+      category: WEAPON_CATEGORY_MARTIAL
     armor:
       acBonus: 2
       dexCap: 3
       checkPenalty: 1
       speedPenalty: 5
-      strength: 12
       upgradeSlots: 1
+      category: ARMOR_CATEGORY_LIGHT
+      strengthRequirement: 1
     shield:
       acBonus: 1
       hardness: 5

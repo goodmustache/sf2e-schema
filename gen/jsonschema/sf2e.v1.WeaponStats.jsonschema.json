@@ -23,6 +23,25 @@
     }
   },
   "properties": {
+    "category": {
+      "anyOf": [
+        {
+          "enum": [
+            "WEAPON_CATEGORY_UNARMED",
+            "WEAPON_CATEGORY_SIMPLE",
+            "WEAPON_CATEGORY_MARTIAL",
+            "WEAPON_CATEGORY_ADVANCED"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Weapon Category"
+    },
     "damage": {
       "$ref": "sf2e.v1.WeaponDamage.jsonschema.json"
     },

@@ -5,21 +5,20 @@ package sf2e.v1;
 
 import "buf/validate/validate.proto";
 import "sf2e/v1/common.proto";
-import "sf2e/v1/effect.proto";
 import "sf2e/v1/expr.proto";
-import "sf2e/v1/item.proto";
 import "sf2e/v1/predicate.proto";
 
-// An ancestry.
+// An ancestry. Speed, attribute boosts and flaws, and languages are effects
+// on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).
 message AncestryBody {
+  reserved 3, 4, 5;
+  reserved speed, boosts, languages;
+
   int32 hp = 1;
   Size size = 2 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
   }];
-  int32 speed = 3;
-  AttributeBoosts boosts = 4;
-  GrantLanguage languages = 5;
 }
 
 // A heritage. Without an ancestry it is a versatile heritage.
@@ -136,6 +135,8 @@ message ProgressionBody {
   repeated FeatSlot feat_slots = 5;
   repeated int32 skill_increase_levels = 6;
   repeated MaxRankAtLevel max_rank_by_level = 7;
+  // What a new level-1 character starts with.
+  Price starting_wealth = 8;
 }
 
 // A rules variant. Its changes are the entity's effects.
@@ -166,26 +167,3 @@ message WeaponGroupBody {}
 
 // A magical tradition.
 message TraditionBody {}
-
-// A grade variant of an item.
-message ItemVariant {
-  ItemGrade grade = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  int32 level = 2;
-  Price price = 3;
-}
-
-// An item.
-message ItemBody {
-  int32 level = 1;
-  Price price = 2;
-  Bulk bulk = 3;
-  int32 hands = 4;
-  string usage = 5;
-  WeaponStats weapon = 6;
-  ArmorStats armor = 7;
-  ShieldStats shield = 8;
-  repeated ItemVariant variants = 9;
-}

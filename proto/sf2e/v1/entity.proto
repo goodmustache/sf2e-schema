@@ -7,6 +7,7 @@ import "buf/validate/validate.proto";
 import "sf2e/v1/bodies.proto";
 import "sf2e/v1/common.proto";
 import "sf2e/v1/effect.proto";
+import "sf2e/v1/item.proto";
 import "sf2e/v1/text.proto";
 
 // How much of an entity's rules text is encoded as effects.
@@ -40,9 +41,10 @@ message Entity {
     not_in: [0]
   }];
 
+  // Not required on its own: a PATCH override carries a partial entity that
+  // may omit the body. ReleaseBundle.entities and REPLACE overrides require
+  // it (CEL rules in bundle.proto and override.proto).
   oneof body {
-    option (buf.validate.oneof).required = true;
-
     AncestryBody ancestry = 20;
     HeritageBody heritage = 21;
     BackgroundBody background = 22;

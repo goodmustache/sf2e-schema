@@ -6,11 +6,9 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { ActionCost, Attribute, Bulk, ItemGrade, Price, ProficiencyRank, Size } from "./common_pb.js";
-import type { AttributeBoosts, FeatCategory, GrantLanguage } from "./effect_pb.js";
+import type { ActionCost, Attribute, FeatCategory, Price, ProficiencyRank, Size } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
 import type { Predicate } from "./predicate_pb.js";
-import type { ArmorStats, ShieldStats, WeaponStats } from "./item_pb.js";
 
 /**
  * Describes the file sf2e/v1/bodies.proto.
@@ -18,7 +16,8 @@ import type { ArmorStats, ShieldStats, WeaponStats } from "./item_pb.js";
 export declare const file_sf2e_v1_bodies: GenFile;
 
 /**
- * An ancestry.
+ * An ancestry. Speed, attribute boosts and flaws, and languages are effects
+ * on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).
  *
  * @generated from message sf2e.v1.AncestryBody
  */
@@ -32,21 +31,6 @@ export declare type AncestryBody = Message<"sf2e.v1.AncestryBody"> & {
    * @generated from field: sf2e.v1.Size size = 2;
    */
   size: Size;
-
-  /**
-   * @generated from field: int32 speed = 3;
-   */
-  speed: number;
-
-  /**
-   * @generated from field: sf2e.v1.AttributeBoosts boosts = 4;
-   */
-  boosts?: AttributeBoosts | undefined;
-
-  /**
-   * @generated from field: sf2e.v1.GrantLanguage languages = 5;
-   */
-  languages?: GrantLanguage | undefined;
 };
 
 /**
@@ -448,6 +432,13 @@ export declare type ProgressionBody = Message<"sf2e.v1.ProgressionBody"> & {
    * @generated from field: repeated sf2e.v1.MaxRankAtLevel max_rank_by_level = 7;
    */
   maxRankByLevel: MaxRankAtLevel[];
+
+  /**
+   * What a new level-1 character starts with.
+   *
+   * @generated from field: sf2e.v1.Price starting_wealth = 8;
+   */
+  startingWealth?: Price | undefined;
 };
 
 /**
@@ -586,90 +577,4 @@ export declare type TraditionBody = Message<"sf2e.v1.TraditionBody"> & {
  * Use `create(TraditionBodySchema)` to create a new message.
  */
 export declare const TraditionBodySchema: GenMessage<TraditionBody>;
-
-/**
- * A grade variant of an item.
- *
- * @generated from message sf2e.v1.ItemVariant
- */
-export declare type ItemVariant = Message<"sf2e.v1.ItemVariant"> & {
-  /**
-   * @generated from field: sf2e.v1.ItemGrade grade = 1;
-   */
-  grade: ItemGrade;
-
-  /**
-   * @generated from field: int32 level = 2;
-   */
-  level: number;
-
-  /**
-   * @generated from field: sf2e.v1.Price price = 3;
-   */
-  price?: Price | undefined;
-};
-
-/**
- * Describes the message sf2e.v1.ItemVariant.
- * Use `create(ItemVariantSchema)` to create a new message.
- */
-export declare const ItemVariantSchema: GenMessage<ItemVariant>;
-
-/**
- * An item.
- *
- * @generated from message sf2e.v1.ItemBody
- */
-export declare type ItemBody = Message<"sf2e.v1.ItemBody"> & {
-  /**
-   * @generated from field: int32 level = 1;
-   */
-  level: number;
-
-  /**
-   * @generated from field: sf2e.v1.Price price = 2;
-   */
-  price?: Price | undefined;
-
-  /**
-   * @generated from field: sf2e.v1.Bulk bulk = 3;
-   */
-  bulk?: Bulk | undefined;
-
-  /**
-   * @generated from field: int32 hands = 4;
-   */
-  hands: number;
-
-  /**
-   * @generated from field: string usage = 5;
-   */
-  usage: string;
-
-  /**
-   * @generated from field: sf2e.v1.WeaponStats weapon = 6;
-   */
-  weapon?: WeaponStats | undefined;
-
-  /**
-   * @generated from field: sf2e.v1.ArmorStats armor = 7;
-   */
-  armor?: ArmorStats | undefined;
-
-  /**
-   * @generated from field: sf2e.v1.ShieldStats shield = 8;
-   */
-  shield?: ShieldStats | undefined;
-
-  /**
-   * @generated from field: repeated sf2e.v1.ItemVariant variants = 9;
-   */
-  variants: ItemVariant[];
-};
-
-/**
- * Describes the message sf2e.v1.ItemBody.
- * Use `create(ItemBodySchema)` to create a new message.
- */
-export declare const ItemBodySchema: GenMessage<ItemBody>;
 

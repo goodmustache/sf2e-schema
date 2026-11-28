@@ -6,12 +6,13 @@
 /* eslint-disable */
 
 import { enumDesc, fileDesc, messageDesc, tsEnum } from "@bufbuild/protobuf/codegenv2";
+import { file_buf_validate_validate } from "../../buf/validate/validate_pb.js";
 
 /**
  * Describes the file sf2e/v1/text.proto.
  */
 export const file_sf2e_v1_text = /*@__PURE__*/
-  fileDesc("ChJzZjJlL3YxL3RleHQucHJvdG8SB3NmMmUudjEiUAoJVGV4dEJsb2NrEiMKBm9yaWdpbhgBIAEoDjITLnNmMmUudjEuVGV4dE9yaWdpbhIQCghtYXJrZG93bhgCIAEoCRIMCgRwYWdlGAMgASgFKn0KClRleHRPcmlnaW4SGwoXVEVYVF9PUklHSU5fVU5TUEVDSUZJRUQQABIcChhURVhUX09SSUdJTl9WRVJCQVRJTV9PUkMQARIaChZURVhUX09SSUdJTl9QQVJBUEhSQVNFEAISGAoUVEVYVF9PUklHSU5fT1JJR0lOQUwQA2IIZWRpdGlvbnNw6Ac");
+  fileDesc("ChJzZjJlL3YxL3RleHQucHJvdG8SB3NmMmUudjEiXwoJVGV4dEJsb2NrEjIKBm9yaWdpbhgBIAEoDjITLnNmMmUudjEuVGV4dE9yaWdpbkINukgKyAEBggEEEAEgABIQCghtYXJrZG93bhgCIAEoCRIMCgRwYWdlGAMgASgFKn0KClRleHRPcmlnaW4SGwoXVEVYVF9PUklHSU5fVU5TUEVDSUZJRUQQABIcChhURVhUX09SSUdJTl9WRVJCQVRJTV9PUkMQARIaChZURVhUX09SSUdJTl9QQVJBUEhSQVNFEAISGAoUVEVYVF9PUklHSU5fT1JJR0lOQUwQA2IIZWRpdGlvbnNw6Ac", [file_buf_validate_validate]);
 
 /**
  * Describes the message sf2e.v1.TextBlock.

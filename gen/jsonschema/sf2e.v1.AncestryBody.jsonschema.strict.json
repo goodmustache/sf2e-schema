@@ -2,18 +2,12 @@
   "$id": "sf2e.v1.AncestryBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "An ancestry.",
+  "description": "An ancestry. Speed, attribute boosts and flaws, and languages are effects\n on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).",
   "properties": {
-    "boosts": {
-      "$ref": "sf2e.v1.AttributeBoosts.jsonschema.strict.json"
-    },
     "hp": {
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
-    },
-    "languages": {
-      "$ref": "sf2e.v1.GrantLanguage.jsonschema.strict.json"
     },
     "size": {
       "enum": [
@@ -26,11 +20,6 @@
       ],
       "title": "Size",
       "type": "string"
-    },
-    "speed": {
-      "maximum": 2147483647,
-      "minimum": -2147483648,
-      "type": "integer"
     }
   },
   "title": "Ancestry Body",

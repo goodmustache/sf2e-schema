@@ -1,9 +1,10 @@
-// Weapon, armor and shield statistics for items.
+// Items, and their weapon, armor and shield statistics.
 edition = "2023";
 
 package sf2e.v1;
 
 import "buf/validate/validate.proto";
+import "sf2e/v1/common.proto";
 
 // A weapon's damage: `dice` dice of `die` sides.
 message WeaponDamage {
@@ -25,16 +26,28 @@ message WeaponStats {
   // Rounds expended per attack.
   int32 expend = 6;
   int32 upgrade_slots = 7;
+  WeaponCategory category = 8 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
 }
 
 // Statistics of armor.
 message ArmorStats {
+  reserved 5;
+  reserved strength;
+
   int32 ac_bonus = 1;
   int32 dex_cap = 2;
   int32 check_penalty = 3;
   int32 speed_penalty = 4;
-  int32 strength = 5;
   int32 upgrade_slots = 6;
+  ArmorCategory category = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The Strength modifier needed to avoid the check and speed penalties.
+  int32 strength_requirement = 8;
 }
 
 // Statistics of a shield.
@@ -43,4 +56,27 @@ message ShieldStats {
   int32 hardness = 2;
   int32 hp = 3;
   int32 broken_threshold = 4;
+}
+
+// A grade variant of an item.
+message ItemVariant {
+  ItemGrade grade = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  int32 level = 2;
+  Price price = 3;
+}
+
+// An item.
+message ItemBody {
+  int32 level = 1;
+  Price price = 2;
+  Bulk bulk = 3;
+  int32 hands = 4;
+  string usage = 5;
+  WeaponStats weapon = 6;
+  ArmorStats armor = 7;
+  ShieldStats shield = 8;
+  repeated ItemVariant variants = 9;
 }

@@ -45,10 +45,10 @@
       "type": "string"
     },
     "immunity": {
-      "$ref": "sf2e.v1.DamageAdjustment.jsonschema.strict.json"
+      "$ref": "sf2e.v1.Immunity.jsonschema.strict.json"
     },
     "label": {
-      "description": "Used when activation is ACTIVATION_TOGGLED.",
+      "description": "Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.",
       "type": "string"
     },
     "modifier": {
@@ -67,7 +67,7 @@
       "$ref": "sf2e.v1.SetSpeed.jsonschema.strict.json"
     },
     "toggleId": {
-      "description": "Used when activation is ACTIVATION_TOGGLED. A local slug.",
+      "description": "Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).\n A local slug.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },

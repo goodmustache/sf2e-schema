@@ -371,6 +371,241 @@ export enum Size {
 export declare const SizeSchema: GenEnum<Size>;
 
 /**
+ * The category of a feat or feat slot.
+ *
+ * @generated from enum sf2e.v1.FeatCategory
+ */
+export enum FeatCategory {
+  /**
+   * @generated from enum value: FEAT_CATEGORY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: FEAT_CATEGORY_ANCESTRY = 1;
+   */
+  ANCESTRY = 1,
+
+  /**
+   * @generated from enum value: FEAT_CATEGORY_CLASS = 2;
+   */
+  CLASS = 2,
+
+  /**
+   * @generated from enum value: FEAT_CATEGORY_SKILL = 3;
+   */
+  SKILL = 3,
+
+  /**
+   * @generated from enum value: FEAT_CATEGORY_GENERAL = 4;
+   */
+  GENERAL = 4,
+
+  /**
+   * @generated from enum value: FEAT_CATEGORY_ARCHETYPE = 5;
+   */
+  ARCHETYPE = 5,
+}
+
+/**
+ * Describes the enum sf2e.v1.FeatCategory.
+ */
+export declare const FeatCategorySchema: GenEnum<FeatCategory>;
+
+/**
+ * The kind of an entity: one value per `Entity.body` member, in the same
+ * order. The id prefix of an entity of kind ENTITY_KIND_<X> is the member name
+ * with `_` replaced by `-`.
+ *
+ * @generated from enum sf2e.v1.EntityKind
+ */
+export enum EntityKind {
+  /**
+   * @generated from enum value: ENTITY_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_ANCESTRY = 1;
+   */
+  ANCESTRY = 1,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_HERITAGE = 2;
+   */
+  HERITAGE = 2,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_BACKGROUND = 3;
+   */
+  BACKGROUND = 3,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_CLASS = 4;
+   */
+  CLASS = 4,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_SUBCLASS = 5;
+   */
+  SUBCLASS = 5,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_CLASS_FEATURE = 6;
+   */
+  CLASS_FEATURE = 6,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_FEAT = 7;
+   */
+  FEAT = 7,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_SKILL = 8;
+   */
+  SKILL = 8,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_CONDITION = 9;
+   */
+  CONDITION = 9,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_TRAIT = 10;
+   */
+  TRAIT = 10,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_PROGRESSION = 11;
+   */
+  PROGRESSION = 11,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_VARIANT = 12;
+   */
+  VARIANT = 12,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_SPELL = 13;
+   */
+  SPELL = 13,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_LANGUAGE = 14;
+   */
+  LANGUAGE = 14,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_SENSE = 15;
+   */
+  SENSE = 15,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_MOVEMENT = 16;
+   */
+  MOVEMENT = 16,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_DAMAGE_TYPE = 17;
+   */
+  DAMAGE_TYPE = 17,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_WEAPON_GROUP = 18;
+   */
+  WEAPON_GROUP = 18,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_TRADITION = 19;
+   */
+  TRADITION = 19,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_ITEM = 20;
+   */
+  ITEM = 20,
+}
+
+/**
+ * Describes the enum sf2e.v1.EntityKind.
+ */
+export declare const EntityKindSchema: GenEnum<EntityKind>;
+
+/**
+ * The proficiency category of a weapon.
+ *
+ * @generated from enum sf2e.v1.WeaponCategory
+ */
+export enum WeaponCategory {
+  /**
+   * @generated from enum value: WEAPON_CATEGORY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: WEAPON_CATEGORY_UNARMED = 1;
+   */
+  UNARMED = 1,
+
+  /**
+   * @generated from enum value: WEAPON_CATEGORY_SIMPLE = 2;
+   */
+  SIMPLE = 2,
+
+  /**
+   * @generated from enum value: WEAPON_CATEGORY_MARTIAL = 3;
+   */
+  MARTIAL = 3,
+
+  /**
+   * @generated from enum value: WEAPON_CATEGORY_ADVANCED = 4;
+   */
+  ADVANCED = 4,
+}
+
+/**
+ * Describes the enum sf2e.v1.WeaponCategory.
+ */
+export declare const WeaponCategorySchema: GenEnum<WeaponCategory>;
+
+/**
+ * The proficiency category of armor.
+ *
+ * @generated from enum sf2e.v1.ArmorCategory
+ */
+export enum ArmorCategory {
+  /**
+   * @generated from enum value: ARMOR_CATEGORY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ARMOR_CATEGORY_UNARMORED = 1;
+   */
+  UNARMORED = 1,
+
+  /**
+   * @generated from enum value: ARMOR_CATEGORY_LIGHT = 2;
+   */
+  LIGHT = 2,
+
+  /**
+   * @generated from enum value: ARMOR_CATEGORY_MEDIUM = 3;
+   */
+  MEDIUM = 3,
+
+  /**
+   * @generated from enum value: ARMOR_CATEGORY_HEAVY = 4;
+   */
+  HEAVY = 4,
+}
+
+/**
+ * Describes the enum sf2e.v1.ArmorCategory.
+ */
+export declare const ArmorCategorySchema: GenEnum<ArmorCategory>;
+
+/**
  * The quality grade of an item.
  *
  * @generated from enum sf2e.v1.ItemGrade

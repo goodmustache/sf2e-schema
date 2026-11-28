@@ -4,6 +4,6 @@ value:
   grantProficiency:
     selector:
       target: SELECTOR_TARGET_SAVE
-      key: example-save
+      key: reflex
     rank: PROFICIENCY_RANK_EXPERT
     onRedundant: ON_REDUNDANT_CHOOSE_SKILL

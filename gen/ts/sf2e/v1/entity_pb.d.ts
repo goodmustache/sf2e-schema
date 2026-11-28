@@ -9,7 +9,8 @@ import type { Message } from "@bufbuild/protobuf";
 import type { Provenance, Rarity, Trait } from "./common_pb.js";
 import type { TextBlock } from "./text_pb.js";
 import type { Effect } from "./effect_pb.js";
-import type { AncestryBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, FeatBody, HeritageBody, ItemBody, LanguageBody, MovementBody, ProgressionBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
+import type { AncestryBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, FeatBody, HeritageBody, LanguageBody, MovementBody, ProgressionBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
+import type { ItemBody } from "./item_pb.js";
 
 /**
  * Describes the file sf2e/v1/entity.proto.
@@ -68,6 +69,10 @@ export declare type Entity = Message<"sf2e.v1.Entity"> & {
   automation: Automation;
 
   /**
+   * Not required on its own: a PATCH override carries a partial entity that
+   * may omit the body. ReleaseBundle.entities and REPLACE overrides require
+   * it (CEL rules in bundle.proto and override.proto).
+   *
    * @generated from oneof sf2e.v1.Entity.body
    */
   body: {

@@ -79,6 +79,14 @@ export declare type Ref = Message<"sf2e.v1.Ref"> & {
    * @generated from field: string choice_id = 3;
    */
   choiceId: string;
+
+  /**
+   * The entity the ref reads, for example the condition for
+   * REF_KIND_CONDITION_VALUE. May be unset for other kinds.
+   *
+   * @generated from field: string entity_id = 4;
+   */
+  entityId: string;
 };
 
 /**
@@ -188,9 +196,18 @@ export enum RefKind {
   ITEM_LEVEL = 5,
 
   /**
+   * The value of the condition named by `Ref.entity_id`.
+   *
    * @generated from enum value: REF_KIND_CONDITION_VALUE = 6;
    */
   CONDITION_VALUE = 6,
+
+  /**
+   * The modifier of the character's class key attribute.
+   *
+   * @generated from enum value: REF_KIND_KEY_ATTRIBUTE_MODIFIER = 7;
+   */
+  KEY_ATTRIBUTE_MODIFIER = 7,
 }
 
 /**

@@ -8,7 +8,7 @@ import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2"
 import type { Message } from "@bufbuild/protobuf";
 import type { Predicate } from "./predicate_pb.js";
 import type { Selector } from "./selector_pb.js";
-import type { Attribute, BonusType, ProficiencyRank, Rarity } from "./common_pb.js";
+import type { Attribute, BonusType, EntityKind, FeatCategory, ProficiencyRank, Rarity } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
 
 /**
@@ -42,14 +42,15 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
   activation: Activation;
 
   /**
-   * Used when activation is ACTIVATION_TOGGLED.
+   * Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.
    *
    * @generated from field: string label = 4;
    */
   label: string;
 
   /**
-   * Used when activation is ACTIVATION_TOGGLED. A local slug.
+   * Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).
+   * A local slug.
    *
    * @generated from field: string toggle_id = 5;
    */
@@ -132,9 +133,9 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
     case: "weakness";
   } | {
     /**
-     * @generated from field: sf2e.v1.DamageAdjustment immunity = 22;
+     * @generated from field: sf2e.v1.Immunity immunity = 22;
      */
-    value: DamageAdjustment;
+    value: Immunity;
     case: "immunity";
   } | {
     /**
@@ -322,13 +323,6 @@ export declare const ChoiceSetSchema: GenMessage<ChoiceSet>;
  */
 export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
   /**
-   * The Entity.body oneof member name, for example "heritage".
-   *
-   * @generated from field: string body_kind = 1;
-   */
-  bodyKind: string;
-
-  /**
    * @generated from field: repeated string traits = 2;
    */
   traits: string[];
@@ -354,6 +348,20 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
    * @generated from field: string matches_choice = 6;
    */
   matchesChoice: string;
+
+  /**
+   * The kind of entity the choice picks.
+   *
+   * @generated from field: sf2e.v1.EntityKind kind = 7;
+   */
+  kind: EntityKind;
+
+  /**
+   * Matches spells whose `traditions` contain this tradition id.
+   *
+   * @generated from field: string tradition_id = 8;
+   */
+  traditionId: string;
 };
 
 /**
@@ -541,7 +549,7 @@ export declare type Resource = Message<"sf2e.v1.Resource"> & {
 export declare const ResourceSchema: GenMessage<Resource>;
 
 /**
- * A resistance, weakness or immunity to a damage type.
+ * A resistance or weakness to a damage type.
  *
  * @generated from message sf2e.v1.DamageAdjustment
  */
@@ -562,6 +570,44 @@ export declare type DamageAdjustment = Message<"sf2e.v1.DamageAdjustment"> & {
  * Use `create(DamageAdjustmentSchema)` to create a new message.
  */
 export declare const DamageAdjustmentSchema: GenMessage<DamageAdjustment>;
+
+/**
+ * An immunity to a damage type, a condition, or effects with a trait.
+ *
+ * @generated from message sf2e.v1.Immunity
+ */
+export declare type Immunity = Message<"sf2e.v1.Immunity"> & {
+  /**
+   * @generated from oneof sf2e.v1.Immunity.target
+   */
+  target: {
+    /**
+     * @generated from field: string damage_type_id = 1;
+     */
+    value: string;
+    case: "damageTypeId";
+  } | {
+    /**
+     * @generated from field: string condition_id = 2;
+     */
+    value: string;
+    case: "conditionId";
+  } | {
+    /**
+     * A trait name; `trait.<name>` must exist.
+     *
+     * @generated from field: string trait = 3;
+     */
+    value: string;
+    case: "trait";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.Immunity.
+ * Use `create(ImmunitySchema)` to create a new message.
+ */
+export declare const ImmunitySchema: GenMessage<Immunity>;
 
 /**
  * Spell slots of one rank.
@@ -593,6 +639,15 @@ export declare const SpellSlotsSchema: GenMessage<SpellSlots>;
  */
 export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
   /**
+   * A slug naming this entry, unique across the character's spellcasting
+   * entries (not just this entity). SPELL_ATTACK and SPELL_DC selectors in any
+   * of the character's entities use it as their key.
+   *
+   * @generated from field: string id = 6;
+   */
+  id: string;
+
+  /**
    * @generated from field: string tradition_id = 1;
    */
   traditionId: string;
@@ -603,6 +658,8 @@ export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
   kind: SpellcastingKind;
 
   /**
+   * The spellcasting attribute. Unset means the class key attribute.
+   *
    * @generated from field: sf2e.v1.Attribute attribute = 3;
    */
   attribute: Attribute;
@@ -613,9 +670,19 @@ export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
   slots: SpellSlots[];
 
   /**
+   * Fixed spells the entry always grants.
+   *
    * @generated from field: repeated string spell_ids = 5;
    */
   spellIds: string[];
+
+  /**
+   * Ids of ChoiceSets in the same entity whose picks fill the entry (for
+   * example a repertoire or spellbook). Local slugs.
+   *
+   * @generated from field: repeated string choice_ids = 7;
+   */
+  choiceIds: string[];
 };
 
 /**
@@ -811,46 +878,4 @@ export enum SpellcastingKind {
  * Describes the enum sf2e.v1.SpellcastingKind.
  */
 export declare const SpellcastingKindSchema: GenEnum<SpellcastingKind>;
-
-/**
- * The category of a feat slot.
- *
- * @generated from enum sf2e.v1.FeatCategory
- */
-export enum FeatCategory {
-  /**
-   * @generated from enum value: FEAT_CATEGORY_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: FEAT_CATEGORY_ANCESTRY = 1;
-   */
-  ANCESTRY = 1,
-
-  /**
-   * @generated from enum value: FEAT_CATEGORY_CLASS = 2;
-   */
-  CLASS = 2,
-
-  /**
-   * @generated from enum value: FEAT_CATEGORY_SKILL = 3;
-   */
-  SKILL = 3,
-
-  /**
-   * @generated from enum value: FEAT_CATEGORY_GENERAL = 4;
-   */
-  GENERAL = 4,
-
-  /**
-   * @generated from enum value: FEAT_CATEGORY_ARCHETYPE = 5;
-   */
-  ARCHETYPE = 5,
-}
-
-/**
- * Describes the enum sf2e.v1.FeatCategory.
- */
-export declare const FeatCategorySchema: GenEnum<FeatCategory>;
 

@@ -4,7 +4,16 @@
   "additionalProperties": false,
   "description": "Grants a spellcasting entry.",
   "patternProperties": {
+    "^(choice_ids)$": {
+      "description": "Ids of ChoiceSets in the same entity whose picks fill the entry (for\n example a repertoire or spellbook). Local slugs.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
     "^(spell_ids)$": {
+      "description": "Fixed spells the entry always grants.",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"
@@ -36,7 +45,21 @@
           "type": "integer"
         }
       ],
+      "description": "The spellcasting attribute. Unset means the class key attribute.",
       "title": "Attribute"
+    },
+    "choiceIds": {
+      "description": "Ids of ChoiceSets in the same entity whose picks fill the entry (for\n example a repertoire or spellbook). Local slugs.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "id": {
+      "description": "A slug naming this entry, unique across the character's spellcasting\n entries (not just this entity). SPELL_ATTACK and SPELL_DC selectors in any\n of the character's entities use it as their key.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
     },
     "kind": {
       "anyOf": [
@@ -64,6 +87,7 @@
       "type": "array"
     },
     "spellIds": {
+      "description": "Fixed spells the entry always grants.",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"
