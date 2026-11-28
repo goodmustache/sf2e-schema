@@ -158,3 +158,11 @@ Spike findings may change the design. Any change goes back to the user before pl
 - **Adds:** a new living spec `docs/specs/data-model.md` with `MODEL-001`… (numbered in the plan). The requirements cover each verification bullet above, plus the documented semantics in `docs/model.md`.
 - **Changes:** `SCHEMA-003`, so that its message list covers the new proto files.
 - **Removes:** none.
+
+## Spike findings (2026-11-28)
+Throwaway spike with protoschema-jsonschema v0.6.0, protoc-gen-es v2.17.0, and the `buf.build/bufbuild/protovalidate` dep. None of the findings changes the design.
+
+1. **Oneofs are not enforced by the strict JSON Schema.** Members render as ordinary optional properties. protobuf-es `fromJson` rejects a double-set oneof ("oneof set multiple times"). Validation is therefore two layers, strict schema plus `fromJson`, as the Verification section already requires. `docs/model.md` must tell third parties that JSON Schema alone does not catch this.
+2. **protovalidate carries over.** `string.pattern` becomes `pattern`, and `enum {defined_only, not_in: [0]}` drops `*_UNSPECIFIED` from the strict `enum` list. For TypeScript, set `include_imports: true` on the protoc-gen-es plugin, so `gen/ts/buf/validate/validate_pb.js` is generated alongside the rest. Consumers need **no extra runtime package** beyond `@bufbuild/protobuf`. `buf.lock` must be committed.
+3. **`google.protobuf.FieldMask` renders as a plain `string`,** with no path check. The S2 validator checks mask paths against the entity's fields.
+4. **`buf breaking --against '.git#tag=vX.Y.Z'` works.** It passes on no change and fails (exit 100) on a field rename. CI already uses `fetch-depth: 0`. `buf-breaking.mjs` will compare against the latest `v*` tag and skip when no tag exists.
