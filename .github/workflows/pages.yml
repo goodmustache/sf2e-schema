@@ -1,0 +1,56 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/v1
+          cp gen/jsonschema/*.json _site/v1/
+          {
+            echo '<!doctype html>'
+            echo '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            echo '<title>sf2e-schema JSON Schemas</title></head><body>'
+            echo '<h1>sf2e-schema JSON Schemas (v1)</h1>'
+            echo '<p>JSON Schema (draft 2020-12) for the proto3 JSON mapping of <a href="https://github.com/goodmustache/sf2e-schema">sf2e-schema</a>, built from the latest <code>main</code>. Use <code>*.jsonschema.strict.json</code> to validate authored data. For a pinned version, use a tagged release.</p>'
+            echo '<ul>'
+            for f in _site/v1/*.json; do n=$(basename "$f"); echo "<li><a href=\"v1/$n\">v1/$n</a></li>"; done
+            echo '</ul>'
+            echo '<hr>'
+            echo "<p>sf2e-schema uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy (paizo.com/licenses/communityuse). We are expressly prohibited from charging you to use or access this content. sf2e-schema is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit paizo.com.</p>"
+            echo '<p>See <a href="https://github.com/goodmustache/sf2e-schema/blob/main/LEGAL.md">LEGAL.md</a> for the ORC notice and attribution.</p>'
+            echo '</body></html>'
+          } > _site/index.html
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

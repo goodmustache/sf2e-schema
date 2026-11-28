@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: 1.75.0
+          setup_only: true
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Repo guard
+        run: pnpm guard
+
+      - name: Spec traceability
+        run: pnpm spec:check
+
+      - name: Buf lint and format
+        run: pnpm lint
+
+      - name: Buf breaking (against base branch)
+        run: pnpm breaking
+        env:
+          BUF_BREAKING_AGAINST: origin/${{ github.base_ref || 'main' }}
+
+      - name: Generated code is up to date
+        run: |
+          pnpm generate
+          git add -N gen/
+          git diff --exit-code -- gen/
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
