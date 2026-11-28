@@ -1,0 +1,53 @@
+{
+  "$id": "sf2e.v1.ProgressionBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The character-advancement schedule.",
+  "properties": {
+    "alternateAncestryFreeBoosts": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "boostLevels": {
+      "items": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "type": "array"
+    },
+    "boostsPerLevel": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "featSlots": {
+      "items": {
+        "$ref": "sf2e.v1.FeatSlot.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "level1FreeBoosts": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "maxRankByLevel": {
+      "items": {
+        "$ref": "sf2e.v1.MaxRankAtLevel.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "skillIncreaseLevels": {
+      "items": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Progression Body",
+  "type": "object"
+}

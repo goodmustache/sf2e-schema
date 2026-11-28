@@ -1,0 +1,24 @@
+{
+  "$id": "sf2e.v1.WeaponDamage.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A weapon's damage: `dice` dice of `die` sides.",
+  "properties": {
+    "damageTypeId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "dice": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "die": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Weapon Damage",
+  "type": "object"
+}

@@ -1,0 +1,38 @@
+{
+  "$id": "sf2e.v1.AncestryBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An ancestry.",
+  "properties": {
+    "boosts": {
+      "$ref": "sf2e.v1.AttributeBoosts.jsonschema.strict.json"
+    },
+    "hp": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "languages": {
+      "$ref": "sf2e.v1.GrantLanguage.jsonschema.strict.json"
+    },
+    "size": {
+      "enum": [
+        "SIZE_TINY",
+        "SIZE_SMALL",
+        "SIZE_MEDIUM",
+        "SIZE_LARGE",
+        "SIZE_HUGE",
+        "SIZE_GARGANTUAN"
+      ],
+      "title": "Size",
+      "type": "string"
+    },
+    "speed": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Ancestry Body",
+  "type": "object"
+}

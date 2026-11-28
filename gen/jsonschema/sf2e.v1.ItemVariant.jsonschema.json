@@ -1,0 +1,48 @@
+{
+  "$id": "sf2e.v1.ItemVariant.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A grade variant of an item.",
+  "properties": {
+    "grade": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_GRADE_COMMERCIAL",
+            "ITEM_GRADE_TACTICAL",
+            "ITEM_GRADE_ADVANCED",
+            "ITEM_GRADE_SUPERIOR",
+            "ITEM_GRADE_ELITE",
+            "ITEM_GRADE_ULTIMATE",
+            "ITEM_GRADE_PARAGON"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Item Grade"
+    },
+    "level": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "price": {
+      "$ref": "sf2e.v1.Price.jsonschema.json"
+    }
+  },
+  "title": "Item Variant",
+  "type": "object"
+}

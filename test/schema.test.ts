@@ -96,11 +96,10 @@ describe("schema tooling", () => {
       const validate = ajv.getSchema("sf2e.v1.Entity.jsonschema.strict.json")!;
       const entity = {
         id: "feat.example",
-        type: "feat",
         name: "Example",
-        level: 1,
         traits: [{ name: "general" }],
         text: [{ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Example text.", page: 12 }],
+        feat: { level: 1, category: "FEAT_CATEGORY_GENERAL" },
         provenance: { sourceId: "player-core", releaseDate: "2025-08-01", page: 12 },
       };
       expect(validate(entity), JSON.stringify(validate.errors)).toBe(true);

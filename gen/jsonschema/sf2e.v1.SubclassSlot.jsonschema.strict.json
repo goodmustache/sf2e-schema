@@ -1,0 +1,28 @@
+{
+  "$id": "sf2e.v1.SubclassSlot.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A place where a class picks a subclass.",
+  "properties": {
+    "id": {
+      "description": "A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "level": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "subclassKind": {
+      "description": "Matches `SubclassBody.subclass_kind`. A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "title": "Subclass Slot",
+  "type": "object"
+}

@@ -4,22 +4,90 @@
   "additionalProperties": false,
   "description": "A piece of game content.",
   "properties": {
-    "id": {
-      "description": "Stable, globally unique identifier, e.g. \"feat.toughness\". Never reused.",
+    "ancestry": {
+      "$ref": "sf2e.v1.AncestryBody.jsonschema.strict.json"
+    },
+    "automation": {
+      "enum": [
+        "AUTOMATION_FULL",
+        "AUTOMATION_PARTIAL",
+        "AUTOMATION_NONE"
+      ],
+      "title": "Automation",
       "type": "string"
     },
-    "level": {
-      "description": "Level, where the entity has one. Explicit presence: unset means \"no\n level\", which differs from level 0.",
-      "maximum": 2147483647,
-      "minimum": -2147483648,
-      "type": "integer"
+    "background": {
+      "$ref": "sf2e.v1.BackgroundBody.jsonschema.strict.json"
+    },
+    "class": {
+      "$ref": "sf2e.v1.ClassBody.jsonschema.strict.json"
+    },
+    "classFeature": {
+      "$ref": "sf2e.v1.ClassFeatureBody.jsonschema.strict.json"
+    },
+    "condition": {
+      "$ref": "sf2e.v1.ConditionBody.jsonschema.strict.json"
+    },
+    "damageType": {
+      "$ref": "sf2e.v1.DamageTypeBody.jsonschema.strict.json"
+    },
+    "effects": {
+      "items": {
+        "$ref": "sf2e.v1.Effect.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "feat": {
+      "$ref": "sf2e.v1.FeatBody.jsonschema.strict.json"
+    },
+    "heritage": {
+      "$ref": "sf2e.v1.HeritageBody.jsonschema.strict.json"
+    },
+    "id": {
+      "description": "Stable, globally unique identifier, e.g. \"feat.toughness\". The prefix is\n the `body` member name with `_` replaced by `-`. Never reused.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "item": {
+      "$ref": "sf2e.v1.ItemBody.jsonschema.strict.json"
+    },
+    "language": {
+      "$ref": "sf2e.v1.LanguageBody.jsonschema.strict.json"
+    },
+    "movement": {
+      "$ref": "sf2e.v1.MovementBody.jsonschema.strict.json"
     },
     "name": {
       "description": "Display name.",
       "type": "string"
     },
+    "progression": {
+      "$ref": "sf2e.v1.ProgressionBody.jsonschema.strict.json"
+    },
     "provenance": {
       "$ref": "sf2e.v1.Provenance.jsonschema.strict.json"
+    },
+    "rarity": {
+      "enum": [
+        "RARITY_COMMON",
+        "RARITY_UNCOMMON",
+        "RARITY_RARE",
+        "RARITY_UNIQUE"
+      ],
+      "title": "Rarity",
+      "type": "string"
+    },
+    "sense": {
+      "$ref": "sf2e.v1.SenseBody.jsonschema.strict.json"
+    },
+    "skill": {
+      "$ref": "sf2e.v1.SkillBody.jsonschema.strict.json"
+    },
+    "spell": {
+      "$ref": "sf2e.v1.SpellBody.jsonschema.strict.json"
+    },
+    "subclass": {
+      "$ref": "sf2e.v1.SubclassBody.jsonschema.strict.json"
     },
     "text": {
       "items": {
@@ -27,15 +95,23 @@
       },
       "type": "array"
     },
+    "tradition": {
+      "$ref": "sf2e.v1.TraditionBody.jsonschema.strict.json"
+    },
+    "trait": {
+      "$ref": "sf2e.v1.TraitBody.jsonschema.strict.json"
+    },
     "traits": {
       "items": {
         "$ref": "sf2e.v1.Trait.jsonschema.strict.json"
       },
       "type": "array"
     },
-    "type": {
-      "description": "Entity type, e.g. \"feat\". A free-form string until S1 replaces it with\n a typed body.",
-      "type": "string"
+    "variant": {
+      "$ref": "sf2e.v1.VariantBody.jsonschema.strict.json"
+    },
+    "weaponGroup": {
+      "$ref": "sf2e.v1.WeaponGroupBody.jsonschema.strict.json"
     }
   },
   "title": "Entity",

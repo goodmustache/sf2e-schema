@@ -19,6 +19,7 @@
     },
     "choiceId": {
       "description": "Used when kind is REF_KIND_CHOICE.",
+      "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
     "kind": {

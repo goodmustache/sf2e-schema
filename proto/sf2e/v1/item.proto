@@ -1,0 +1,46 @@
+// Weapon, armor and shield statistics for items.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+
+// A weapon's damage: `dice` dice of `die` sides.
+message WeaponDamage {
+  int32 dice = 1;
+  int32 die = 2;
+  string damage_type_id = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+}
+
+// Statistics of a weapon.
+message WeaponStats {
+  WeaponDamage damage = 1;
+  string group_id = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // Range increment in feet; unset for melee weapons.
+  int32 range = 3;
+  // Actions to reload.
+  int32 reload = 4;
+  // Rounds the magazine holds.
+  int32 magazine = 5;
+  // Rounds expended per attack.
+  int32 expend = 6;
+  int32 upgrade_slots = 7;
+}
+
+// Statistics of armor.
+message ArmorStats {
+  int32 ac_bonus = 1;
+  int32 dex_cap = 2;
+  int32 check_penalty = 3;
+  int32 speed_penalty = 4;
+  int32 strength = 5;
+  int32 upgrade_slots = 6;
+}
+
+// Statistics of a shield.
+message ShieldStats {
+  int32 ac_bonus = 1;
+  int32 hardness = 2;
+  int32 hp = 3;
+  int32 broken_threshold = 4;
+}

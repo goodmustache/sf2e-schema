@@ -1,0 +1,22 @@
+message: Entity
+value:
+  id: ancestry.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  ancestry:
+    hp: 8
+    size: SIZE_MEDIUM
+    speed: 25
+    boosts:
+      fixed:
+        - ATTRIBUTE_STRENGTH
+      freeCount: 1
+    languages:
+      fixed:
+        - language.example-tongue

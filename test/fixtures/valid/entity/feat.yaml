@@ -1,0 +1,22 @@
+message: Entity
+value:
+  id: feat.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  feat:
+    level: 1
+    category: FEAT_CATEGORY_GENERAL
+    actionCost:
+      kind: ACTION_KIND_ACTIONS
+      actions: 1
+    prerequisitesText: Trained in a skill
+    frequency: once per day
+    trigger: You are hit
+    requirements: You wield a weapon
+    repeatable: true

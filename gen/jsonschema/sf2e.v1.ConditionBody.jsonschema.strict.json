@@ -1,0 +1,26 @@
+{
+  "$id": "sf2e.v1.ConditionBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A condition.",
+  "properties": {
+    "hasValue": {
+      "type": "boolean"
+    },
+    "maxValue": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "overrides": {
+      "description": "Ids of the conditions this one overrides.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Condition Body",
+  "type": "object"
+}

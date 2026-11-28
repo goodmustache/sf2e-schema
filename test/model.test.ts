@@ -121,3 +121,53 @@ describe("min_items (R5)", () => {
     expect(strictValidator("PredicateList")({ items: [] })).toBe(false);
   });
 });
+
+describe("entity", () => {
+  it("[MODEL-008] one valid fixture per body kind", async () => {
+    const entity = await messageSchema("Entity");
+    const members = entity.oneofs.find((o) => o.name === "body")!.fields;
+    const byFile = new Map(members.map((f) => [`valid/entity/${f.name}.yaml`, f.jsonName]));
+    const files = fixtureFiles("valid", "entity");
+    expect([...files].sort()).toEqual([...byFile.keys()].sort());
+    for (const f of files) {
+      const r = await runFixture(f);
+      const msg = `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`;
+      expect(r.schemaOk, msg).toBe(true);
+      expect(r.fromJsonOk, msg).toBe(true);
+      expect(r.roundTripOk, msg).toBe(true);
+      const { value } = loadYaml(f) as { value: Record<string, unknown> };
+      expect(Object.keys(value), f).toContain(byFile.get(f));
+    }
+  });
+
+  it("[MODEL-008] Phase-0 type and level fields are rejected", async () => {
+    const schema = await messageSchema("Entity");
+    const base = { id: "feat.a", name: "A", feat: {} };
+    expect(checkBoth(schema, "Entity", base).schemaOk).toBe(true);
+    for (const extra of [{ type: "feat" }, { level: 1 }]) {
+      const r = checkBoth(schema, "Entity", { ...base, ...extra });
+      expect(r.schemaOk).toBe(false);
+      expect(r.fromJsonOk).toBe(false);
+    }
+  });
+
+  it("[MODEL-008] versatile heritage (no ancestryId) validates", async () => {
+    const schema = await messageSchema("Entity");
+    const r = checkBoth(schema, "Entity", { id: "heritage.versatile-x", name: "X", heritage: {} });
+    expect(r.schemaOk).toBe(true);
+    expect(r.fromJsonOk).toBe(true);
+    expect(checkBoth(schema, "Entity", { id: "heritage.x", name: "X", heritage: { ancestryId: "Bad" } }).schemaOk).toBe(false);
+  });
+
+  it("[MODEL-001] Entity.id pattern", () => {
+    const v = strictValidator("Entity");
+    for (const id of ["feat.a", "class-feature.x.y", "ancestry.a-b"]) expect(v({ id, feat: {} }), id).toBe(true);
+    for (const id of ["feat", "Feat.a", "feat.", "feat..a", "1feat.a"]) expect(v({ id, feat: {} }), id).toBe(false);
+  });
+
+  it("[MODEL-001] Ref.choice_id must be a local slug", () => {
+    const v = strictValidator("Ref");
+    expect(v({ kind: "REF_KIND_CHOICE", choiceId: "pick-one" })).toBe(true);
+    expect(v({ kind: "REF_KIND_CHOICE", choiceId: "Bad.Id" })).toBe(false);
+  });
+});

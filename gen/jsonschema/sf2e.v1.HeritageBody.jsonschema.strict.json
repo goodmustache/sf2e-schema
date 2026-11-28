@@ -1,0 +1,14 @@
+{
+  "$id": "sf2e.v1.HeritageBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A heritage. Without an ancestry it is a versatile heritage.",
+  "properties": {
+    "ancestryId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "title": "Heritage Body",
+  "type": "object"
+}

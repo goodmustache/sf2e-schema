@@ -1,0 +1,41 @@
+{
+  "$id": "sf2e.v1.SkillBody.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A skill.",
+  "patternProperties": {
+    "^(is_lore_template)$": {
+      "description": "True for the template a Lore skill is made from.",
+      "type": "boolean"
+    }
+  },
+  "properties": {
+    "attribute": {
+      "anyOf": [
+        {
+          "enum": [
+            "ATTRIBUTE_STRENGTH",
+            "ATTRIBUTE_DEXTERITY",
+            "ATTRIBUTE_CONSTITUTION",
+            "ATTRIBUTE_INTELLIGENCE",
+            "ATTRIBUTE_WISDOM",
+            "ATTRIBUTE_CHARISMA"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Attribute"
+    },
+    "isLoreTemplate": {
+      "description": "True for the template a Lore skill is made from.",
+      "type": "boolean"
+    }
+  },
+  "title": "Skill Body",
+  "type": "object"
+}

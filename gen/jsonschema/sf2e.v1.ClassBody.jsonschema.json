@@ -1,0 +1,110 @@
+{
+  "$id": "sf2e.v1.ClassBody.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A class.",
+  "patternProperties": {
+    "^(additional_skills)$": {
+      "$ref": "sf2e.v1.Expr.jsonschema.json"
+    },
+    "^(hp_per_level)$": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "^(key_attributes)$": {
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
+    "^(subclass_slots)$": {
+      "items": {
+        "$ref": "sf2e.v1.SubclassSlot.jsonschema.json"
+      },
+      "type": "array"
+    }
+  },
+  "properties": {
+    "additionalSkills": {
+      "$ref": "sf2e.v1.Expr.jsonschema.json"
+    },
+    "advancement": {
+      "items": {
+        "$ref": "sf2e.v1.ClassAdvancement.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "hpPerLevel": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "keyAttributes": {
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
+    "subclassSlots": {
+      "items": {
+        "$ref": "sf2e.v1.SubclassSlot.jsonschema.json"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Class Body",
+  "type": "object"
+}

@@ -53,7 +53,7 @@ message Ref {
     not_in: [0]
   }];
   // Used when kind is REF_KIND_CHOICE.
-  string choice_id = 3;
+  string choice_id = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
 }
 
 // An operator applied to argument expressions.
