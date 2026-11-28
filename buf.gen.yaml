@@ -1,0 +1,19 @@
+# Code generation. Output under gen/ is committed; CI checks it is current.
+# Run via `pnpm generate` so the local protoc-gen-es from node_modules is on PATH.
+version: v2
+clean: true
+plugins:
+  # TypeScript (protobuf-es v2): ESM .js + .d.ts, so consumers can import from
+  # node_modules without a TS loader (Node will not type-strip node_modules).
+  - local: protoc-gen-es
+    out: gen/ts
+    opt:
+      - target=js+dts
+      - import_extension=js
+  # JSON Schema (draft 2020-12) for the proto3 JSON mapping (lowerCamelCase).
+  #   json        -> sf2e.v1.<Message>.jsonschema.json         (lenient: also accepts proto names, numeric enums, ...)
+  #   json-strict -> sf2e.v1.<Message>.jsonschema.strict.json  (canonical JSON only; use for authored data)
+  - remote: buf.build/bufbuild/protoschema-jsonschema:v0.6.0
+    out: gen/jsonschema
+    opt:
+      - target=json+json-strict

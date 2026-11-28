@@ -21,7 +21,6 @@ build/
 coverage/
 test-results/
 playwright-report/
-gen/
 .venv/
 __pycache__/
 
