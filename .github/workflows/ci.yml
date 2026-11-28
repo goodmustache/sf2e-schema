@@ -39,10 +39,8 @@ jobs:
       - name: Buf lint and format
         run: pnpm lint
 
-      - name: Buf breaking (against base branch)
+      - name: Buf breaking (against latest release tag)
         run: pnpm breaking
-        env:
-          BUF_BREAKING_AGAINST: origin/${{ github.base_ref || 'main' }}
 
       - name: Generated code is up to date
         run: |

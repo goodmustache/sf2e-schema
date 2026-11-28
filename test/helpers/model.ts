@@ -1,0 +1,80 @@
+// Shared helpers for model fixture tests.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { createRegistry, fromJson, toJson, type DescFile, type DescMessage, type JsonValue } from "@bufbuild/protobuf";
+import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+import { parse } from "yaml";
+
+const root = join(import.meta.dirname, "..", "..");
+const fixturesDir = join(root, "test", "fixtures");
+const jsonSchemaDir = join(root, "gen", "jsonschema");
+const tsDir = join(root, "gen", "ts", "sf2e", "v1");
+
+/** Reads and parses a YAML file under test/fixtures/. */
+export function loadYaml(relPath: string): unknown {
+  return parse(readFileSync(join(fixturesDir, relPath), "utf8"));
+}
+
+let ajv: Ajv2020 | undefined;
+function getAjv(): Ajv2020 {
+  if (!ajv) {
+    ajv = new Ajv2020({ strict: false, allErrors: true });
+    addFormats.default(ajv);
+    for (const f of readdirSync(jsonSchemaDir).filter((n) => n.endsWith(".json"))) {
+      ajv.addSchema(JSON.parse(readFileSync(join(jsonSchemaDir, f), "utf8")));
+    }
+  }
+  return ajv;
+}
+
+/** Strict (canonical proto3 JSON) validator for `sf2e.v1.<message>`. */
+export function strictValidator(message: string): ValidateFunction {
+  const v = getAjv().getSchema(`sf2e.v1.${message}.jsonschema.strict.json`);
+  if (!v) throw new Error(`no strict JSON Schema for ${message}`);
+  return v;
+}
+
+/** Runs the strict JSON Schema, `fromJson` and a `toJson(fromJson(json))` round trip. */
+export function checkBoth(
+  schema: DescMessage,
+  message: string,
+  json: unknown,
+): { schemaOk: boolean; schemaErrors: string; fromJsonOk: boolean; roundTripOk: boolean } {
+  const validate = strictValidator(message);
+  const schemaOk = validate(json) === true;
+  const schemaErrors = schemaOk ? "" : getAjv().errorsText(validate.errors);
+  let fromJsonOk = false;
+  let roundTripOk = false;
+  try {
+    const msg = fromJson(schema, json as JsonValue);
+    fromJsonOk = true;
+    roundTripOk = isDeepStrictEqual(toJson(schema, msg), json);
+  } catch {
+    // fromJsonOk stays false
+  }
+  return { schemaOk, schemaErrors, fromJsonOk, roundTripOk };
+}
+
+let registry: Promise<ReturnType<typeof createRegistry>> | undefined;
+function getRegistry() {
+  registry ??= (async () => {
+    const files: DescFile[] = [];
+    for (const name of readdirSync(tsDir).filter((n) => n.endsWith("_pb.js")).sort()) {
+      const mod = (await import(join(tsDir, name))) as Record<string, unknown>;
+      for (const v of Object.values(mod)) {
+        if (typeof v === "object" && v !== null && (v as { kind?: string }).kind === "file") files.push(v as DescFile);
+      }
+    }
+    return createRegistry(...files);
+  })();
+  return registry;
+}
+
+/** Resolves the message descriptor `sf2e.v1.<name>` from every generated file. */
+export async function messageSchema(name: string): Promise<DescMessage> {
+  const m = (await getRegistry()).getMessage(`sf2e.v1.${name}`);
+  if (!m) throw new Error(`unknown message sf2e.v1.${name}`);
+  return m;
+}

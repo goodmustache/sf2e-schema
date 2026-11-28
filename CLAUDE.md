@@ -18,7 +18,7 @@ sf2e-schema is the versioned, tool-neutral data model for Starfinder Second Edit
 pnpm install
 pnpm generate     # buf generate -> gen/ (commit the result)
 pnpm lint         # buf lint + buf format --diff --exit-code (fix with: buf format -w)
-pnpm breaking     # buf breaking against main (skips if main has no protos yet)
+pnpm breaking     # buf breaking against the latest v* tag (skips if none)
 pnpm typecheck    # tsc (TypeScript 7 native compiler)
 pnpm test         # vitest
 pnpm spec:check   # spec <-> test traceability
