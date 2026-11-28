@@ -1,0 +1,80 @@
+{
+  "$id": "sf2e.v1.GrantSpellcasting.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants a spellcasting entry.",
+  "patternProperties": {
+    "^(spell_ids)$": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "^(tradition_id)$": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "attribute": {
+      "anyOf": [
+        {
+          "enum": [
+            "ATTRIBUTE_STRENGTH",
+            "ATTRIBUTE_DEXTERITY",
+            "ATTRIBUTE_CONSTITUTION",
+            "ATTRIBUTE_INTELLIGENCE",
+            "ATTRIBUTE_WISDOM",
+            "ATTRIBUTE_CHARISMA"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Attribute"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "SPELLCASTING_KIND_PREPARED",
+            "SPELLCASTING_KIND_SPONTANEOUS",
+            "SPELLCASTING_KIND_INNATE",
+            "SPELLCASTING_KIND_FOCUS"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Spellcasting Kind"
+    },
+    "slots": {
+      "items": {
+        "$ref": "sf2e.v1.SpellSlots.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "spellIds": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "traditionId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "title": "Grant Spellcasting",
+  "type": "object"
+}

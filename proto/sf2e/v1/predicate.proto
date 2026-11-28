@@ -38,6 +38,8 @@ enum CompareOp {
 // A boolean condition.
 message Predicate {
   oneof test {
+    option (buf.validate.oneof).required = true;
+
     PredicateList all = 1;
     PredicateList any = 2;
     Predicate not = 3;
@@ -48,7 +50,7 @@ message Predicate {
 
 // A list of predicates.
 message PredicateList {
-  repeated Predicate items = 1;
+  repeated Predicate items = 1 [(buf.validate.field).repeated.min_items = 1];
 }
 
 // A leaf test.

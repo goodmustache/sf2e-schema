@@ -1,0 +1,69 @@
+{
+  "$id": "sf2e.v1.GrantProficiency.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants a proficiency rank in a statistic.",
+  "patternProperties": {
+    "^(on_redundant)$": {
+      "anyOf": [
+        {
+          "enum": [
+            "ON_REDUNDANT_NONE",
+            "ON_REDUNDANT_CHOOSE_SKILL"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 2,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "On Redundant"
+    }
+  },
+  "properties": {
+    "onRedundant": {
+      "anyOf": [
+        {
+          "enum": [
+            "ON_REDUNDANT_NONE",
+            "ON_REDUNDANT_CHOOSE_SKILL"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 2,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "On Redundant"
+    },
+    "rank": {
+      "anyOf": [
+        {
+          "enum": [
+            "PROFICIENCY_RANK_UNTRAINED",
+            "PROFICIENCY_RANK_TRAINED",
+            "PROFICIENCY_RANK_EXPERT",
+            "PROFICIENCY_RANK_MASTER",
+            "PROFICIENCY_RANK_LEGENDARY"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Proficiency Rank"
+    },
+    "selector": {
+      "$ref": "sf2e.v1.Selector.jsonschema.json"
+    }
+  },
+  "title": "Grant Proficiency",
+  "type": "object"
+}

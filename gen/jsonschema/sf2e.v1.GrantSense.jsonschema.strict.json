@@ -1,0 +1,19 @@
+{
+  "$id": "sf2e.v1.GrantSense.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants a sense.",
+  "properties": {
+    "range": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "senseId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "title": "Grant Sense",
+  "type": "object"
+}

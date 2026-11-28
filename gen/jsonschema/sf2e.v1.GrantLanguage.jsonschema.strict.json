@@ -1,0 +1,20 @@
+{
+  "$id": "sf2e.v1.GrantLanguage.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants languages.",
+  "properties": {
+    "choiceCount": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    },
+    "fixed": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Grant Language",
+  "type": "object"
+}

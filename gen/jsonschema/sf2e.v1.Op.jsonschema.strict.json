@@ -8,6 +8,7 @@
       "items": {
         "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
       },
+      "minItems": 1,
       "type": "array"
     },
     "operator": {

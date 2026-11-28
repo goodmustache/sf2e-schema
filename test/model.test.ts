@@ -76,3 +76,48 @@ describe("expr, predicate, selector", () => {
     expect(r.schemaOk).toBe(true);
   });
 });
+
+describe("effect", () => {
+  it("[MODEL-007] every effect kind validates", async () => {
+    const files = fixtureFiles("valid", "effect");
+    const effect = await messageSchema("Effect");
+    const members = new Set(effect.oneofs.find((o) => o.name === "kind")!.fields.map((f) => f.jsonName));
+    const seen = new Set<string>();
+    for (const f of files) {
+      const r = await runFixture(f);
+      const msg = `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`;
+      expect(r.schemaOk, msg).toBe(true);
+      expect(r.fromJsonOk, msg).toBe(true);
+      expect(r.roundTripOk, msg).toBe(true);
+      const { value } = loadYaml(f) as { value: Record<string, unknown> };
+      for (const k of Object.keys(value)) if (members.has(k)) seen.add(k);
+    }
+    expect([...seen].sort()).toEqual([...members].sort());
+  });
+
+  it("[MODEL-001] bad entity id in grant_entity rejected", async () => {
+    const r = checkBoth(await messageSchema("Effect"), "Effect", {
+      activation: "ACTIVATION_PASSIVE",
+      grantEntity: { entityId: "Feat.Bad" },
+    });
+    expect(r.schemaOk).toBe(false);
+  });
+
+  it("[MODEL-001] bad local slug in Effect.id rejected", async () => {
+    const r = checkBoth(await messageSchema("Effect"), "Effect", {
+      id: "Bad.Slug",
+      activation: "ACTIVATION_PASSIVE",
+      note: {},
+    });
+    expect(r.schemaOk).toBe(false);
+  });
+});
+
+describe("min_items (R5)", () => {
+  it("[MODEL-006] strict schema rejects explicitly empty Op.args, LevelTable.entries, PredicateList.items", () => {
+    expect(strictValidator("Op")({ operator: "OPERATOR_ADD", args: [] })).toBe(false);
+    expect(strictValidator("Op")({ operator: "OPERATOR_ADD", args: [{ constant: 1 }] })).toBe(true);
+    expect(strictValidator("LevelTable")({ entries: [] })).toBe(false);
+    expect(strictValidator("PredicateList")({ items: [] })).toBe(false);
+  });
+});

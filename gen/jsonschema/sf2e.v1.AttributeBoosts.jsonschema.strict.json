@@ -1,0 +1,51 @@
+{
+  "$id": "sf2e.v1.AttributeBoosts.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Attribute boosts and flaws.",
+  "properties": {
+    "chooseOneOf": {
+      "items": {
+        "$ref": "sf2e.v1.AttributeChoice.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "fixed": {
+      "items": {
+        "enum": [
+          "ATTRIBUTE_STRENGTH",
+          "ATTRIBUTE_DEXTERITY",
+          "ATTRIBUTE_CONSTITUTION",
+          "ATTRIBUTE_INTELLIGENCE",
+          "ATTRIBUTE_WISDOM",
+          "ATTRIBUTE_CHARISMA"
+        ],
+        "title": "Attribute",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "flaws": {
+      "items": {
+        "enum": [
+          "ATTRIBUTE_STRENGTH",
+          "ATTRIBUTE_DEXTERITY",
+          "ATTRIBUTE_CONSTITUTION",
+          "ATTRIBUTE_INTELLIGENCE",
+          "ATTRIBUTE_WISDOM",
+          "ATTRIBUTE_CHARISMA"
+        ],
+        "title": "Attribute",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "freeCount": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Attribute Boosts",
+  "type": "object"
+}

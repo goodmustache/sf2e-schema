@@ -1,0 +1,27 @@
+{
+  "$id": "sf2e.v1.Resource.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A tracked resource.",
+  "properties": {
+    "id": {
+      "description": "A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "max": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    },
+    "recharge": {
+      "enum": [
+        "RECHARGE_DAILY",
+        "RECHARGE_TEN_MINUTES",
+        "RECHARGE_NEVER"
+      ],
+      "title": "Recharge",
+      "type": "string"
+    }
+  },
+  "title": "Resource",
+  "type": "object"
+}

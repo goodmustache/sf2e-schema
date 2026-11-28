@@ -1,0 +1,264 @@
+// Effects: the structured rules an entity applies to a character.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+import "sf2e/v1/common.proto";
+import "sf2e/v1/expr.proto";
+import "sf2e/v1/predicate.proto";
+import "sf2e/v1/selector.proto";
+
+// When an effect is in force.
+enum Activation {
+  ACTIVATION_UNSPECIFIED = 0;
+  ACTIVATION_PASSIVE = 1;
+  ACTIVATION_TOGGLED = 2;
+  ACTIVATION_WHILE_EQUIPPED = 3;
+  ACTIVATION_WHILE_INVESTED = 4;
+  ACTIVATION_WHILE_WIELDED = 5;
+}
+
+// How a ChoiceFilter combines its traits.
+enum TraitsMatch {
+  TRAITS_MATCH_UNSPECIFIED = 0;
+  TRAITS_MATCH_ANY = 1;
+  TRAITS_MATCH_ALL = 2;
+}
+
+// What happens when a granted proficiency is already held.
+enum OnRedundant {
+  ON_REDUNDANT_UNSPECIFIED = 0;
+  ON_REDUNDANT_NONE = 1;
+  ON_REDUNDANT_CHOOSE_SKILL = 2;
+}
+
+// How often a resource recharges.
+enum Recharge {
+  RECHARGE_UNSPECIFIED = 0;
+  RECHARGE_DAILY = 1;
+  RECHARGE_TEN_MINUTES = 2;
+  RECHARGE_NEVER = 3;
+}
+
+// How a spellcasting entry prepares spells.
+enum SpellcastingKind {
+  SPELLCASTING_KIND_UNSPECIFIED = 0;
+  SPELLCASTING_KIND_PREPARED = 1;
+  SPELLCASTING_KIND_SPONTANEOUS = 2;
+  SPELLCASTING_KIND_INNATE = 3;
+  SPELLCASTING_KIND_FOCUS = 4;
+}
+
+// The category of a feat slot.
+enum FeatCategory {
+  FEAT_CATEGORY_UNSPECIFIED = 0;
+  FEAT_CATEGORY_ANCESTRY = 1;
+  FEAT_CATEGORY_CLASS = 2;
+  FEAT_CATEGORY_SKILL = 3;
+  FEAT_CATEGORY_GENERAL = 4;
+  FEAT_CATEGORY_ARCHETYPE = 5;
+}
+
+// One rule applied by an entity.
+message Effect {
+  // A local slug, unique within the entity.
+  string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // The effect applies only while this holds.
+  Predicate when = 2;
+  Activation activation = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Used when activation is ACTIVATION_TOGGLED.
+  string label = 4;
+  // Used when activation is ACTIVATION_TOGGLED. A local slug.
+  string toggle_id = 5 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+
+  oneof kind {
+    option (buf.validate.oneof).required = true;
+
+    Modifier modifier = 10;
+    Note note = 11;
+    GrantEntity grant_entity = 12;
+    ChoiceSet choice_set = 13;
+    GrantProficiency grant_proficiency = 14;
+    AttributeBoosts attribute_boosts = 15;
+    SetSpeed set_speed = 16;
+    GrantSense grant_sense = 17;
+    GrantLanguage grant_language = 18;
+    Resource resource = 19;
+    DamageAdjustment resistance = 20;
+    DamageAdjustment weakness = 21;
+    DamageAdjustment immunity = 22;
+    GrantSpellcasting grant_spellcasting = 23;
+    GrantFeatSlot grant_feat_slot = 24;
+  }
+}
+
+// A typed bonus or penalty to a statistic.
+message Modifier {
+  Selector selector = 1;
+  BonusType bonus_type = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  Expr value = 3;
+  string label = 4;
+}
+
+// A note attached to a statistic.
+message Note {
+  Selector selector = 1;
+  string markdown = 2;
+}
+
+// Grants another entity.
+message GrantEntity {
+  oneof source {
+    option (buf.validate.oneof).required = true;
+
+    string entity_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+    // The id of a ChoiceSet whose pick is granted. A local slug.
+    string choice_id = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  }
+}
+
+// A list of entity ids.
+message EntityIdList {
+  repeated string ids = 1 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+}
+
+// A choice the player makes.
+message ChoiceSet {
+  // A local slug.
+  string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  string prompt = 2;
+  Expr count = 3;
+  bool allow_lore_topic = 4;
+
+  oneof options {
+    option (buf.validate.oneof).required = true;
+
+    EntityIdList explicit = 10;
+    ChoiceFilter filter = 11;
+  }
+}
+
+// Selects the entities a choice may pick from.
+message ChoiceFilter {
+  // The Entity.body oneof member name, for example "heritage".
+  string body_kind = 1;
+  repeated string traits = 2;
+  TraitsMatch traits_match = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  Expr max_level = 4;
+  Rarity rarity = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The id of an earlier ChoiceSet this filter matches against. A local slug.
+  string matches_choice = 6 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+}
+
+// Grants a proficiency rank in a statistic.
+message GrantProficiency {
+  Selector selector = 1;
+  ProficiencyRank rank = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  OnRedundant on_redundant = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// A choice among attributes.
+message AttributeChoice {
+  repeated Attribute attributes = 1 [(buf.validate.field).repeated.items.enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// Attribute boosts and flaws.
+message AttributeBoosts {
+  repeated Attribute fixed = 1 [(buf.validate.field).repeated.items.enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  int32 free_count = 2;
+  repeated AttributeChoice choose_one_of = 3;
+  repeated Attribute flaws = 4 [(buf.validate.field).repeated.items.enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// Sets a movement speed.
+message SetSpeed {
+  string movement_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  Expr value = 2;
+}
+
+// Grants a sense.
+message GrantSense {
+  string sense_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  int32 range = 2;
+}
+
+// Grants languages.
+message GrantLanguage {
+  repeated string fixed = 1 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  Expr choice_count = 2;
+}
+
+// A tracked resource.
+message Resource {
+  // A local slug.
+  string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  Expr max = 2;
+  Recharge recharge = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// A resistance, weakness or immunity to a damage type.
+message DamageAdjustment {
+  string damage_type_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  Expr value = 2;
+}
+
+// Spell slots of one rank.
+message SpellSlots {
+  int32 rank = 1;
+  Expr count = 2;
+}
+
+// Grants a spellcasting entry.
+message GrantSpellcasting {
+  string tradition_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  SpellcastingKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  Attribute attribute = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  repeated SpellSlots slots = 4;
+  repeated string spell_ids = 5 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+}
+
+// Grants a feat slot.
+message GrantFeatSlot {
+  int32 level = 1;
+  FeatCategory category = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}

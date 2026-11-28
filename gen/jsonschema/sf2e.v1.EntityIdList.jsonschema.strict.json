@@ -1,0 +1,17 @@
+{
+  "$id": "sf2e.v1.EntityIdList.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A list of entity ids.",
+  "properties": {
+    "ids": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Entity Id List",
+  "type": "object"
+}

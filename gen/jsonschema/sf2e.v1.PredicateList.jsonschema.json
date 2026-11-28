@@ -8,6 +8,7 @@
       "items": {
         "$ref": "sf2e.v1.Predicate.jsonschema.json"
       },
+      "minItems": 1,
       "type": "array"
     }
   },

@@ -1,0 +1,9 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-choice
+    explicit:
+      ids:
+        - feat.example-one
+        - feat.example-two

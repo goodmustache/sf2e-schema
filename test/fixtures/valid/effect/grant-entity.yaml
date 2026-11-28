@@ -1,0 +1,5 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: feat.example-feat

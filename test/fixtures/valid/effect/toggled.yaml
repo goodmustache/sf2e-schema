@@ -1,0 +1,10 @@
+message: Effect
+value:
+  id: example-stance
+  activation: ACTIVATION_TOGGLED
+  label: Example stance
+  toggleId: example-stance
+  note:
+    selector:
+      target: SELECTOR_TARGET_AC
+    markdown: While in the stance.

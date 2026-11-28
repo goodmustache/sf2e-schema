@@ -1,0 +1,127 @@
+{
+  "$id": "sf2e.v1.Effect.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One rule applied by an entity.",
+  "patternProperties": {
+    "^(attribute_boosts)$": {
+      "$ref": "sf2e.v1.AttributeBoosts.jsonschema.json"
+    },
+    "^(choice_set)$": {
+      "$ref": "sf2e.v1.ChoiceSet.jsonschema.json"
+    },
+    "^(grant_entity)$": {
+      "$ref": "sf2e.v1.GrantEntity.jsonschema.json"
+    },
+    "^(grant_feat_slot)$": {
+      "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.json"
+    },
+    "^(grant_language)$": {
+      "$ref": "sf2e.v1.GrantLanguage.jsonschema.json"
+    },
+    "^(grant_proficiency)$": {
+      "$ref": "sf2e.v1.GrantProficiency.jsonschema.json"
+    },
+    "^(grant_sense)$": {
+      "$ref": "sf2e.v1.GrantSense.jsonschema.json"
+    },
+    "^(grant_spellcasting)$": {
+      "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.json"
+    },
+    "^(set_speed)$": {
+      "$ref": "sf2e.v1.SetSpeed.jsonschema.json"
+    },
+    "^(toggle_id)$": {
+      "description": "Used when activation is ACTIVATION_TOGGLED. A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "activation": {
+      "anyOf": [
+        {
+          "enum": [
+            "ACTIVATION_PASSIVE",
+            "ACTIVATION_TOGGLED",
+            "ACTIVATION_WHILE_EQUIPPED",
+            "ACTIVATION_WHILE_INVESTED",
+            "ACTIVATION_WHILE_WIELDED"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Activation"
+    },
+    "attributeBoosts": {
+      "$ref": "sf2e.v1.AttributeBoosts.jsonschema.json"
+    },
+    "choiceSet": {
+      "$ref": "sf2e.v1.ChoiceSet.jsonschema.json"
+    },
+    "grantEntity": {
+      "$ref": "sf2e.v1.GrantEntity.jsonschema.json"
+    },
+    "grantFeatSlot": {
+      "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.json"
+    },
+    "grantLanguage": {
+      "$ref": "sf2e.v1.GrantLanguage.jsonschema.json"
+    },
+    "grantProficiency": {
+      "$ref": "sf2e.v1.GrantProficiency.jsonschema.json"
+    },
+    "grantSense": {
+      "$ref": "sf2e.v1.GrantSense.jsonschema.json"
+    },
+    "grantSpellcasting": {
+      "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.json"
+    },
+    "id": {
+      "description": "A local slug, unique within the entity.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "immunity": {
+      "$ref": "sf2e.v1.DamageAdjustment.jsonschema.json"
+    },
+    "label": {
+      "description": "Used when activation is ACTIVATION_TOGGLED.",
+      "type": "string"
+    },
+    "modifier": {
+      "$ref": "sf2e.v1.Modifier.jsonschema.json"
+    },
+    "note": {
+      "$ref": "sf2e.v1.Note.jsonschema.json"
+    },
+    "resistance": {
+      "$ref": "sf2e.v1.DamageAdjustment.jsonschema.json"
+    },
+    "resource": {
+      "$ref": "sf2e.v1.Resource.jsonschema.json"
+    },
+    "setSpeed": {
+      "$ref": "sf2e.v1.SetSpeed.jsonschema.json"
+    },
+    "toggleId": {
+      "description": "Used when activation is ACTIVATION_TOGGLED. A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "weakness": {
+      "$ref": "sf2e.v1.DamageAdjustment.jsonschema.json"
+    },
+    "when": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.json",
+      "description": "The effect applies only while this holds."
+    }
+  },
+  "title": "Effect",
+  "type": "object"
+}

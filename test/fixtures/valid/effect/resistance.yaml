@@ -1,0 +1,7 @@
+message: Effect
+value:
+  activation: ACTIVATION_WHILE_INVESTED
+  resistance:
+    damageTypeId: damage-type.example-fire
+    value:
+      constant: 5

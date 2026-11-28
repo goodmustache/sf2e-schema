@@ -1,0 +1,29 @@
+{
+  "$id": "sf2e.v1.Modifier.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A typed bonus or penalty to a statistic.",
+  "properties": {
+    "bonusType": {
+      "enum": [
+        "BONUS_TYPE_CIRCUMSTANCE",
+        "BONUS_TYPE_ITEM",
+        "BONUS_TYPE_STATUS",
+        "BONUS_TYPE_UNTYPED"
+      ],
+      "title": "Bonus Type",
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "selector": {
+      "$ref": "sf2e.v1.Selector.jsonschema.strict.json"
+    },
+    "value": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    }
+  },
+  "title": "Modifier",
+  "type": "object"
+}

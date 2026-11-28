@@ -1,0 +1,26 @@
+{
+  "$id": "sf2e.v1.GrantFeatSlot.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants a feat slot.",
+  "properties": {
+    "category": {
+      "enum": [
+        "FEAT_CATEGORY_ANCESTRY",
+        "FEAT_CATEGORY_CLASS",
+        "FEAT_CATEGORY_SKILL",
+        "FEAT_CATEGORY_GENERAL",
+        "FEAT_CATEGORY_ARCHETYPE"
+      ],
+      "title": "Feat Category",
+      "type": "string"
+    },
+    "level": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Grant Feat Slot",
+  "type": "object"
+}

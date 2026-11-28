@@ -1,0 +1,6 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantFeatSlot:
+    level: 3
+    category: FEAT_CATEGORY_SKILL

@@ -1,0 +1,98 @@
+{
+  "$id": "sf2e.v1.AttributeBoosts.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Attribute boosts and flaws.",
+  "patternProperties": {
+    "^(choose_one_of)$": {
+      "items": {
+        "$ref": "sf2e.v1.AttributeChoice.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "^(free_count)$": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "properties": {
+    "chooseOneOf": {
+      "items": {
+        "$ref": "sf2e.v1.AttributeChoice.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "fixed": {
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
+    "flaws": {
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
+    "freeCount": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "title": "Attribute Boosts",
+  "type": "object"
+}

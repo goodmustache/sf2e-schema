@@ -1,0 +1,23 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  when:
+    term:
+      kind: TERM_KIND_SELF_TRAIT
+      value: example-trait
+  choiceSet:
+    id: example-choice
+    prompt: Pick one.
+    count:
+      constant: 1
+    allowLoreTopic: true
+    filter:
+      bodyKind: heritage
+      traits:
+        - example-trait
+      traitsMatch: TRAITS_MATCH_ANY
+      maxLevel:
+        ref:
+          kind: REF_KIND_LEVEL
+      rarity: RARITY_COMMON
+      matchesChoice: other-choice

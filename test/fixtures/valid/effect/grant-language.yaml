@@ -1,0 +1,8 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantLanguage:
+    fixed:
+      - language.example-tongue
+    choiceCount:
+      constant: 1

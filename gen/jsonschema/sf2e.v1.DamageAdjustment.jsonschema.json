@@ -1,0 +1,23 @@
+{
+  "$id": "sf2e.v1.DamageAdjustment.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A resistance, weakness or immunity to a damage type.",
+  "patternProperties": {
+    "^(damage_type_id)$": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "damageTypeId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "value": {
+      "$ref": "sf2e.v1.Expr.jsonschema.json"
+    }
+  },
+  "title": "Damage Adjustment",
+  "type": "object"
+}

@@ -1,0 +1,49 @@
+{
+  "$id": "sf2e.v1.GrantSpellcasting.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants a spellcasting entry.",
+  "properties": {
+    "attribute": {
+      "enum": [
+        "ATTRIBUTE_STRENGTH",
+        "ATTRIBUTE_DEXTERITY",
+        "ATTRIBUTE_CONSTITUTION",
+        "ATTRIBUTE_INTELLIGENCE",
+        "ATTRIBUTE_WISDOM",
+        "ATTRIBUTE_CHARISMA"
+      ],
+      "title": "Attribute",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "SPELLCASTING_KIND_PREPARED",
+        "SPELLCASTING_KIND_SPONTANEOUS",
+        "SPELLCASTING_KIND_INNATE",
+        "SPELLCASTING_KIND_FOCUS"
+      ],
+      "title": "Spellcasting Kind",
+      "type": "string"
+    },
+    "slots": {
+      "items": {
+        "$ref": "sf2e.v1.SpellSlots.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "spellIds": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "traditionId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "title": "Grant Spellcasting",
+  "type": "object"
+}

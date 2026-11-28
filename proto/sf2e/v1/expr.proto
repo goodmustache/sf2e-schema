@@ -32,6 +32,8 @@ enum Operator {
 // An integer expression.
 message Expr {
   oneof value {
+    option (buf.validate.oneof).required = true;
+
     int32 constant = 1;
     Ref ref = 2;
     Op op = 3;
@@ -60,12 +62,12 @@ message Op {
     defined_only: true
     not_in: [0]
   }];
-  repeated Expr args = 2;
+  repeated Expr args = 2 [(buf.validate.field).repeated.min_items = 1];
 }
 
 // A value that steps up with level.
 message LevelTable {
-  repeated LevelTableEntry entries = 1;
+  repeated LevelTableEntry entries = 1 [(buf.validate.field).repeated.min_items = 1];
 }
 
 // One step of a LevelTable.

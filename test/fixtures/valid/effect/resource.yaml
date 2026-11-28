@@ -1,0 +1,8 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  resource:
+    id: example-points
+    max:
+      constant: 3
+    recharge: RECHARGE_DAILY

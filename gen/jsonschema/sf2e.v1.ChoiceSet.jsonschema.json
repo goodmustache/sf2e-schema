@@ -1,0 +1,35 @@
+{
+  "$id": "sf2e.v1.ChoiceSet.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A choice the player makes.",
+  "patternProperties": {
+    "^(allow_lore_topic)$": {
+      "type": "boolean"
+    }
+  },
+  "properties": {
+    "allowLoreTopic": {
+      "type": "boolean"
+    },
+    "count": {
+      "$ref": "sf2e.v1.Expr.jsonschema.json"
+    },
+    "explicit": {
+      "$ref": "sf2e.v1.EntityIdList.jsonschema.json"
+    },
+    "filter": {
+      "$ref": "sf2e.v1.ChoiceFilter.jsonschema.json"
+    },
+    "id": {
+      "description": "A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string"
+    }
+  },
+  "title": "Choice Set",
+  "type": "object"
+}
