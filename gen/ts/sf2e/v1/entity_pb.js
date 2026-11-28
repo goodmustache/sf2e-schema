@@ -9,13 +9,14 @@
 /* eslint-disable */
 
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import { file_sf2e_v1_common } from "./common_pb.js";
 import { file_sf2e_v1_text } from "./text_pb.js";
 
 /**
  * Describes the file sf2e/v1/entity.proto.
  */
 export const file_sf2e_v1_entity = /*@__PURE__*/
-  fileDesc("ChRzZjJlL3YxL2VudGl0eS5wcm90bxIHc2YyZS52MSKqAQoGRW50aXR5EgoKAmlkGAEgASgJEgwKBHR5cGUYAiABKAkSDAoEbmFtZRgDIAEoCRINCgVsZXZlbBgEIAEoBRIeCgZ0cmFpdHMYBSADKAsyDi5zZjJlLnYxLlRyYWl0EiAKBHRleHQYBiADKAsyEi5zZjJlLnYxLlRleHRCbG9jaxInCgpwcm92ZW5hbmNlGAcgASgLMhMuc2YyZS52MS5Qcm92ZW5hbmNlIiQKBVRyYWl0EgwKBG5hbWUYASABKAkSDQoFdmFsdWUYAiABKAkiQwoKUHJvdmVuYW5jZRIRCglzb3VyY2VfaWQYASABKAkSFAoMcmVsZWFzZV9kYXRlGAIgASgJEgwKBHBhZ2UYAyABKAViCGVkaXRpb25zcOgH", [file_sf2e_v1_text]);
+  fileDesc("ChRzZjJlL3YxL2VudGl0eS5wcm90bxIHc2YyZS52MSKqAQoGRW50aXR5EgoKAmlkGAEgASgJEgwKBHR5cGUYAiABKAkSDAoEbmFtZRgDIAEoCRINCgVsZXZlbBgEIAEoBRIeCgZ0cmFpdHMYBSADKAsyDi5zZjJlLnYxLlRyYWl0EiAKBHRleHQYBiADKAsyEi5zZjJlLnYxLlRleHRCbG9jaxInCgpwcm92ZW5hbmNlGAcgASgLMhMuc2YyZS52MS5Qcm92ZW5hbmNlYghlZGl0aW9uc3DoBw", [file_sf2e_v1_common, file_sf2e_v1_text]);
 
 /**
  * Describes the message sf2e.v1.Entity.
@@ -23,18 +24,4 @@ export const file_sf2e_v1_entity = /*@__PURE__*/
  */
 export const EntitySchema = /*@__PURE__*/
   messageDesc(file_sf2e_v1_entity, 0);
-
-/**
- * Describes the message sf2e.v1.Trait.
- * Use `create(TraitSchema)` to create a new message.
- */
-export const TraitSchema = /*@__PURE__*/
-  messageDesc(file_sf2e_v1_entity, 1);
-
-/**
- * Describes the message sf2e.v1.Provenance.
- * Use `create(ProvenanceSchema)` to create a new message.
- */
-export const ProvenanceSchema = /*@__PURE__*/
-  messageDesc(file_sf2e_v1_entity, 2);
 

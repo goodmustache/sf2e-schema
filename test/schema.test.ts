@@ -6,6 +6,7 @@ import { join, relative } from "node:path";
 import { create, fromJson, toJson, equals } from "@bufbuild/protobuf";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { afterAll, describe, expect, it } from "vitest";
+import { file_sf2e_v1_common } from "../gen/ts/sf2e/v1/common_pb.js";
 import { file_sf2e_v1_entity } from "../gen/ts/sf2e/v1/entity_pb.js";
 import { License, SourceKind, SourceSchema, file_sf2e_v1_source } from "../gen/ts/sf2e/v1/source_pb.js";
 import { file_sf2e_v1_text } from "../gen/ts/sf2e/v1/text_pb.js";
@@ -69,7 +70,7 @@ describe("schema tooling", () => {
     const strictSource = () => ajv.getSchema("sf2e.v1.Source.jsonschema.strict.json")!;
 
     it("[SCHEMA-003] emits lenient and strict schemas for every top-level message", () => {
-      const messages = [file_sf2e_v1_source, file_sf2e_v1_text, file_sf2e_v1_entity].flatMap((f) =>
+      const messages = [file_sf2e_v1_source, file_sf2e_v1_text, file_sf2e_v1_entity, file_sf2e_v1_common].flatMap((f) =>
         f.messages.map((m) => m.typeName),
       );
       expect(messages.length).toBeGreaterThan(0);

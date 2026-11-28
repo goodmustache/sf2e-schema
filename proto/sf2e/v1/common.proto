@@ -1,0 +1,140 @@
+// Enums and small value types shared across the model.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+
+// One of the six ability scores.
+enum Attribute {
+  ATTRIBUTE_UNSPECIFIED = 0;
+  ATTRIBUTE_STRENGTH = 1;
+  ATTRIBUTE_DEXTERITY = 2;
+  ATTRIBUTE_CONSTITUTION = 3;
+  ATTRIBUTE_INTELLIGENCE = 4;
+  ATTRIBUTE_WISDOM = 5;
+  ATTRIBUTE_CHARISMA = 6;
+}
+
+// A proficiency rank.
+enum ProficiencyRank {
+  PROFICIENCY_RANK_UNSPECIFIED = 0;
+  PROFICIENCY_RANK_UNTRAINED = 1;
+  PROFICIENCY_RANK_TRAINED = 2;
+  PROFICIENCY_RANK_EXPERT = 3;
+  PROFICIENCY_RANK_MASTER = 4;
+  PROFICIENCY_RANK_LEGENDARY = 5;
+}
+
+// The type of a bonus or penalty.
+enum BonusType {
+  BONUS_TYPE_UNSPECIFIED = 0;
+  BONUS_TYPE_CIRCUMSTANCE = 1;
+  BONUS_TYPE_ITEM = 2;
+  BONUS_TYPE_STATUS = 3;
+  BONUS_TYPE_UNTYPED = 4;
+}
+
+// How common an entity is.
+enum Rarity {
+  RARITY_UNSPECIFIED = 0;
+  RARITY_COMMON = 1;
+  RARITY_UNCOMMON = 2;
+  RARITY_RARE = 3;
+  RARITY_UNIQUE = 4;
+}
+
+// A creature or object size category.
+enum Size {
+  SIZE_UNSPECIFIED = 0;
+  SIZE_TINY = 1;
+  SIZE_SMALL = 2;
+  SIZE_MEDIUM = 3;
+  SIZE_LARGE = 4;
+  SIZE_HUGE = 5;
+  SIZE_GARGANTUAN = 6;
+}
+
+// The quality grade of an item.
+enum ItemGrade {
+  ITEM_GRADE_UNSPECIFIED = 0;
+  ITEM_GRADE_COMMERCIAL = 1;
+  ITEM_GRADE_TACTICAL = 2;
+  ITEM_GRADE_ADVANCED = 3;
+  ITEM_GRADE_SUPERIOR = 4;
+  ITEM_GRADE_ELITE = 5;
+  ITEM_GRADE_ULTIMATE = 6;
+  ITEM_GRADE_PARAGON = 7;
+}
+
+// What an action costs to use.
+enum ActionKind {
+  ACTION_KIND_UNSPECIFIED = 0;
+  // A number of actions (see `ActionCost.actions`).
+  ACTION_KIND_ACTIONS = 1;
+  ACTION_KIND_REACTION = 2;
+  ACTION_KIND_FREE = 3;
+  // A range of actions, `actions` to `max_actions`.
+  ACTION_KIND_RANGE = 4;
+  // A longer activity described by `activity_text`.
+  ACTION_KIND_ACTIVITY = 5;
+}
+
+// The cost, in actions, of using something.
+message ActionCost {
+  ActionKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Number of actions (or the minimum, for `ACTION_KIND_RANGE`).
+  int32 actions = 2;
+  // The maximum number of actions, for `ACTION_KIND_RANGE`.
+  int32 max_actions = 3;
+  // Free text for `ACTION_KIND_ACTIVITY`, e.g. "1 minute".
+  string activity_text = 4;
+}
+
+// A price.
+message Price {
+  // Price in credits.
+  int32 credits = 1;
+  // Price in Universal Polymer Bonds.
+  int32 upb = 2;
+}
+
+// How an item's bulk is expressed.
+enum BulkKind {
+  BULK_KIND_UNSPECIFIED = 0;
+  // A whole number of bulk (see `Bulk.value`).
+  BULK_KIND_VALUE = 1;
+  // Light bulk ("L").
+  BULK_KIND_LIGHT = 2;
+  // Negligible bulk ("-").
+  BULK_KIND_NEGLIGIBLE = 3;
+}
+
+// The bulk of an item.
+message Bulk {
+  BulkKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The amount, when `kind` is `BULK_KIND_VALUE`.
+  int32 value = 2;
+}
+
+// A trait tag, optionally with a value (e.g. "range" with "30 feet").
+message Trait {
+  string name = 1;
+  string value = 2;
+}
+
+// Where an entity was published.
+message Provenance {
+  // The `Source.id`.
+  string source_id = 1;
+  // The `SourceRelease.release_date` the entity was taken from, "YYYY-MM-DD".
+  string release_date = 2;
+  // Page number in the source, if known.
+  int32 page = 3;
+}

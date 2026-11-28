@@ -10,6 +10,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
+import type { Provenance, Trait } from "./common_pb.js";
 import type { TextBlock } from "./text_pb.js";
 
 /**
@@ -74,61 +75,4 @@ export declare type Entity = Message<"sf2e.v1.Entity"> & {
  * Use `create(EntitySchema)` to create a new message.
  */
 export declare const EntitySchema: GenMessage<Entity>;
-
-/**
- * A trait tag, optionally with a value (e.g. "range" with "30 feet").
- *
- * @generated from message sf2e.v1.Trait
- */
-export declare type Trait = Message<"sf2e.v1.Trait"> & {
-  /**
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * @generated from field: string value = 2;
-   */
-  value: string;
-};
-
-/**
- * Describes the message sf2e.v1.Trait.
- * Use `create(TraitSchema)` to create a new message.
- */
-export declare const TraitSchema: GenMessage<Trait>;
-
-/**
- * Where an entity was published.
- *
- * @generated from message sf2e.v1.Provenance
- */
-export declare type Provenance = Message<"sf2e.v1.Provenance"> & {
-  /**
-   * The `Source.id`.
-   *
-   * @generated from field: string source_id = 1;
-   */
-  sourceId: string;
-
-  /**
-   * The `SourceRelease.release_date` the entity was taken from, "YYYY-MM-DD".
-   *
-   * @generated from field: string release_date = 2;
-   */
-  releaseDate: string;
-
-  /**
-   * Page number in the source, if known.
-   *
-   * @generated from field: int32 page = 3;
-   */
-  page: number;
-};
-
-/**
- * Describes the message sf2e.v1.Provenance.
- * Use `create(ProvenanceSchema)` to create a new message.
- */
-export declare const ProvenanceSchema: GenMessage<Provenance>;
 

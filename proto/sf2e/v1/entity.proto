@@ -7,6 +7,7 @@ edition = "2023";
 
 package sf2e.v1;
 
+import "sf2e/v1/common.proto";
 import "sf2e/v1/text.proto";
 
 // A piece of game content.
@@ -24,20 +25,4 @@ message Entity {
   repeated Trait traits = 5;
   repeated TextBlock text = 6;
   Provenance provenance = 7;
-}
-
-// A trait tag, optionally with a value (e.g. "range" with "30 feet").
-message Trait {
-  string name = 1;
-  string value = 2;
-}
-
-// Where an entity was published.
-message Provenance {
-  // The `Source.id`.
-  string source_id = 1;
-  // The `SourceRelease.release_date` the entity was taken from, "YYYY-MM-DD".
-  string release_date = 2;
-  // Page number in the source, if known.
-  int32 page = 3;
 }

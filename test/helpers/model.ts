@@ -41,20 +41,21 @@ export function checkBoth(
   schema: DescMessage,
   message: string,
   json: unknown,
-): { schemaOk: boolean; schemaErrors: string; fromJsonOk: boolean; roundTripOk: boolean } {
+): { schemaOk: boolean; schemaErrors: string; fromJsonOk: boolean; fromJsonError?: string; roundTripOk: boolean } {
   const validate = strictValidator(message);
   const schemaOk = validate(json) === true;
   const schemaErrors = schemaOk ? "" : getAjv().errorsText(validate.errors);
   let fromJsonOk = false;
   let roundTripOk = false;
+  let fromJsonError: string | undefined;
   try {
     const msg = fromJson(schema, json as JsonValue);
     fromJsonOk = true;
     roundTripOk = isDeepStrictEqual(toJson(schema, msg), json);
-  } catch {
-    // fromJsonOk stays false
+  } catch (e) {
+    fromJsonError = e instanceof Error ? e.message : String(e);
   }
-  return { schemaOk, schemaErrors, fromJsonOk, roundTripOk };
+  return { schemaOk, schemaErrors, fromJsonOk, fromJsonError, roundTripOk };
 }
 
 let registry: Promise<ReturnType<typeof createRegistry>> | undefined;

@@ -1,0 +1,4 @@
+message: Bulk
+value:
+  kind: BULK_KIND_VALUE
+  value: 2
