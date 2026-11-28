@@ -1,0 +1,129 @@
+// Tests for docs/specs/schema-tooling.md.
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { create, fromJson, toJson, equals } from "@bufbuild/protobuf";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { afterAll, describe, expect, it } from "vitest";
+import { file_sf2e_v1_entity } from "../gen/ts/sf2e/v1/entity_pb.js";
+import { License, SourceKind, SourceSchema, file_sf2e_v1_source } from "../gen/ts/sf2e/v1/source_pb.js";
+import { file_sf2e_v1_text } from "../gen/ts/sf2e/v1/text_pb.js";
+
+const root = join(import.meta.dirname, "..");
+const jsonSchemaDir = join(root, "gen", "jsonschema");
+
+function listFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...listFiles(p));
+    else out.push(p);
+  }
+  return out;
+}
+
+const sampleSourceJson = {
+  id: "player-core",
+  title: "Starfinder Player Core",
+  kind: "SOURCE_KIND_RULEBOOK",
+  publisher: "Paizo Inc.",
+  license: "LICENSE_ORC",
+  attribution: "Starfinder Player Core © 2025 Paizo Inc.",
+  authors: ["Jessica Catalan", "Thurston Hillman"],
+  homepageUrl: "https://paizo.com/",
+};
+
+describe("schema tooling", () => {
+  it("[SCHEMA-001] protos pass buf lint and buf format", () => {
+    const lint = spawnSync("buf", ["lint"], { cwd: root, encoding: "utf8" });
+    expect(lint.stdout + lint.stderr).toBe("");
+    expect(lint.status).toBe(0);
+    const fmt = spawnSync("buf", ["format", "--diff", "--exit-code"], { cwd: root, encoding: "utf8" });
+    expect(fmt.stdout + fmt.stderr).toBe("");
+    expect(fmt.status).toBe(0);
+  });
+
+  it("[SCHEMA-002] generated TypeScript round-trips a Source through proto3 JSON", () => {
+    const source = create(SourceSchema, {
+      id: "player-core",
+      title: "Starfinder Player Core",
+      kind: SourceKind.RULEBOOK,
+      publisher: "Paizo Inc.",
+      license: License.ORC,
+      attribution: "Starfinder Player Core © 2025 Paizo Inc.",
+      authors: ["Jessica Catalan", "Thurston Hillman"],
+      homepageUrl: "https://paizo.com/",
+    });
+    const json = toJson(SourceSchema, source);
+    expect(json).toEqual(sampleSourceJson);
+    const back = fromJson(SourceSchema, json);
+    expect(equals(SourceSchema, source, back)).toBe(true);
+  });
+
+  describe("[SCHEMA-003] JSON Schema", () => {
+    const ajv = new Ajv2020({ strict: false });
+    for (const f of readdirSync(jsonSchemaDir).filter((n) => n.endsWith(".json"))) {
+      ajv.addSchema(JSON.parse(readFileSync(join(jsonSchemaDir, f), "utf8")));
+    }
+    const strictSource = () => ajv.getSchema("sf2e.v1.Source.jsonschema.strict.json")!;
+
+    it("[SCHEMA-003] emits lenient and strict schemas for every top-level message", () => {
+      const messages = [file_sf2e_v1_source, file_sf2e_v1_text, file_sf2e_v1_entity].flatMap((f) =>
+        f.messages.map((m) => m.typeName),
+      );
+      expect(messages.length).toBeGreaterThan(0);
+      for (const name of messages) {
+        expect(ajv.getSchema(`${name}.jsonschema.json`), name).toBeDefined();
+        expect(ajv.getSchema(`${name}.jsonschema.strict.json`), name).toBeDefined();
+      }
+    });
+
+    it("[SCHEMA-003] accepts a valid Source in the proto3 JSON mapping", () => {
+      const validate = strictSource();
+      expect(validate(sampleSourceJson), JSON.stringify(validate.errors)).toBe(true);
+    });
+
+    it("[SCHEMA-003] rejects an unknown enum value, a wrong type and an unknown field", () => {
+      const validate = strictSource();
+      expect(validate({ ...sampleSourceJson, kind: "SOURCE_KIND_NOVEL" })).toBe(false);
+      expect(validate({ ...sampleSourceJson, authors: "Jessica Catalan" })).toBe(false);
+      expect(validate({ ...sampleSourceJson, homepage_url: "https://paizo.com/" })).toBe(false);
+    });
+
+    it("[SCHEMA-003] validates nested messages through $ref", () => {
+      const validate = ajv.getSchema("sf2e.v1.Entity.jsonschema.strict.json")!;
+      const entity = {
+        id: "feat.example",
+        type: "feat",
+        name: "Example",
+        level: 1,
+        traits: [{ name: "general" }],
+        text: [{ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Example text.", page: 12 }],
+        provenance: { sourceId: "player-core", releaseDate: "2025-08-01", page: 12 },
+      };
+      expect(validate(entity), JSON.stringify(validate.errors)).toBe(true);
+      expect(validate({ ...entity, text: [{ origin: "VERBATIM" }] })).toBe(false);
+    });
+  });
+
+  describe("[SCHEMA-004] committed gen/ output", () => {
+    const out = mkdtempSync(join(tmpdir(), "sf2e-schema-gen-"));
+    afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+    it("[SCHEMA-004] matches a fresh buf generate", () => {
+      execFileSync("buf", ["generate", "--output", out], {
+        cwd: root,
+        stdio: "pipe",
+        env: { ...process.env, PATH: `${join(root, "node_modules", ".bin")}:${process.env.PATH}` },
+      });
+      const committed = join(root, "gen");
+      const fresh = join(out, "gen");
+      const rel = (base: string) => listFiles(base).map((f) => relative(base, f)).sort();
+      expect(rel(fresh)).toEqual(rel(committed));
+      for (const f of rel(committed)) {
+        expect(readFileSync(join(fresh, f), "utf8"), f).toBe(readFileSync(join(committed, f), "utf8"));
+      }
+    }, 60_000);
+  });
+});
