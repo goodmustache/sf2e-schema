@@ -1,0 +1,24 @@
+{
+  "$id": "sf2e.v1.Provenance.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Where an entity was published.",
+  "properties": {
+    "page": {
+      "description": "Page number in the source, if known.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "releaseDate": {
+      "description": "The `SourceRelease.release_date` the entity was taken from, \"YYYY-MM-DD\".",
+      "type": "string"
+    },
+    "sourceId": {
+      "description": "The `Source.id`.",
+      "type": "string"
+    }
+  },
+  "title": "Provenance",
+  "type": "object"
+}

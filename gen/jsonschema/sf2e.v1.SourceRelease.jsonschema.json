@@ -1,0 +1,47 @@
+{
+  "$id": "sf2e.v1.SourceRelease.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Dates are ISO-8601 calendar dates (\"YYYY-MM-DD\") stored as strings rather\n than google.type.Date so that YAML data stays readable and the proto3 JSON\n mapping is a plain string.",
+  "patternProperties": {
+    "^(release_date)$": {
+      "description": "Publication date of this release, \"YYYY-MM-DD\".",
+      "type": "string"
+    },
+    "^(retrieved_on)$": {
+      "description": "Date the release was retrieved/checked for this project, \"YYYY-MM-DD\".",
+      "type": "string"
+    },
+    "^(source_id)$": {
+      "description": "The `Source.id` this release belongs to.",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "label": {
+      "description": "Optional label, e.g. \"First printing\" or \"Errata 2026-03\".",
+      "type": "string"
+    },
+    "releaseDate": {
+      "description": "Publication date of this release, \"YYYY-MM-DD\".",
+      "type": "string"
+    },
+    "retrievedOn": {
+      "description": "Date the release was retrieved/checked for this project, \"YYYY-MM-DD\".",
+      "type": "string"
+    },
+    "sourceId": {
+      "description": "The `Source.id` this release belongs to.",
+      "type": "string"
+    },
+    "supersedes": {
+      "description": "Earlier releases that this release supersedes.",
+      "items": {
+        "$ref": "sf2e.v1.ReleaseRef.jsonschema.json"
+      },
+      "type": "array"
+    }
+  },
+  "title": "A dated release (printing, errata drop, FAQ update) of a source.",
+  "type": "object"
+}

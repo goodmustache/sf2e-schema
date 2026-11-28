@@ -1,0 +1,26 @@
+// Rules text attached to entities, tagged with its origin so consumers and
+// legal checks know whether it may be reproduced verbatim.
+edition = "2023";
+
+package sf2e.v1;
+
+// Where a block of text came from.
+enum TextOrigin {
+  TEXT_ORIGIN_UNSPECIFIED = 0;
+  // Game mechanics text reproduced verbatim under the ORC License.
+  TEXT_ORIGIN_VERBATIM_ORC = 1;
+  // A paraphrase or summary written for this project.
+  TEXT_ORIGIN_PARAPHRASE = 2;
+  // Original text written for this project.
+  TEXT_ORIGIN_ORIGINAL = 3;
+}
+
+// A block of rules text in Markdown.
+message TextBlock {
+  TextOrigin origin = 1;
+  // CommonMark Markdown.
+  string markdown = 2;
+  // Page number in the source, if known. Explicit presence: unset means
+  // "unknown", which differs from page 0.
+  int32 page = 3;
+}

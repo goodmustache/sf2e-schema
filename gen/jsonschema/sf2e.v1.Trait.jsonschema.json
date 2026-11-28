@@ -1,0 +1,16 @@
+{
+  "$id": "sf2e.v1.Trait.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A trait tag, optionally with a value (e.g. \"range\" with \"30 feet\").",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    }
+  },
+  "title": "Trait",
+  "type": "object"
+}

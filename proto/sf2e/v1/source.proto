@@ -1,0 +1,83 @@
+// Sources: the published products (rulebooks, errata, scenarios, ...) that
+// game content comes from, and the dated releases of each source.
+edition = "2023";
+
+package sf2e.v1;
+
+// The kind of product a source is.
+enum SourceKind {
+  SOURCE_KIND_UNSPECIFIED = 0;
+  // A core or supplementary rulebook.
+  SOURCE_KIND_RULEBOOK = 1;
+  // An errata document that amends one or more other sources.
+  SOURCE_KIND_ERRATA = 2;
+  // An official FAQ or rules clarification.
+  SOURCE_KIND_FAQ = 3;
+  // An organized-play guide (for example, the Society guide).
+  SOURCE_KIND_GUIDE = 4;
+  // An organized-play scenario.
+  SOURCE_KIND_SCENARIO = 5;
+  // An adventure or adventure path volume.
+  SOURCE_KIND_ADVENTURE = 6;
+}
+
+// The license under which content from a source is used.
+enum License {
+  LICENSE_UNSPECIFIED = 0;
+  // Game mechanics used under the ORC License (Paizo or third-party).
+  LICENSE_ORC = 1;
+  // Referenced only (names and descriptive references) under Paizo's
+  // Community Use Policy; no text is reproduced.
+  LICENSE_CUP_REFERENCE = 2;
+  // Original content written for this project.
+  LICENSE_ORIGINAL = 3;
+}
+
+// A published product that game content is drawn from.
+message Source {
+  // Stable, URL-safe identifier, e.g. "player-core". Never reused.
+  string id = 1;
+  // Human-readable title, e.g. "Starfinder Player Core".
+  string title = 2;
+  SourceKind kind = 3;
+  // Publisher product code, if any.
+  string product_code = 4;
+  // Publisher name, e.g. "Paizo Inc.".
+  string publisher = 5;
+  License license = 6;
+  // Verbatim credit line required by the license (e.g. the ORC attribution
+  // line). Reproduced exactly; never paraphrased.
+  string attribution = 7;
+  // Verbatim trademark/copyright notice for the source, if any.
+  string trademark_notice = 8;
+  // Authors in the order credited.
+  repeated string authors = 9;
+  // Publisher's product page.
+  string homepage_url = 10;
+}
+
+// A dated release (printing, errata drop, FAQ update) of a source.
+//
+// Dates are ISO-8601 calendar dates ("YYYY-MM-DD") stored as strings rather
+// than google.type.Date so that YAML data stays readable and the proto3 JSON
+// mapping is a plain string.
+message SourceRelease {
+  // The `Source.id` this release belongs to.
+  string source_id = 1;
+  // Publication date of this release, "YYYY-MM-DD".
+  string release_date = 2;
+  // Optional label, e.g. "First printing" or "Errata 2026-03".
+  string label = 3;
+  // Date the release was retrieved/checked for this project, "YYYY-MM-DD".
+  string retrieved_on = 4;
+  // Earlier releases that this release supersedes.
+  repeated ReleaseRef supersedes = 5;
+}
+
+// A reference to a specific release of a source.
+message ReleaseRef {
+  // The `Source.id`.
+  string source_id = 1;
+  // The `SourceRelease.release_date`, "YYYY-MM-DD".
+  string release_date = 2;
+}

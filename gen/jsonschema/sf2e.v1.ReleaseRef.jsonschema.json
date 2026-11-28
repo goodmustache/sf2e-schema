@@ -1,0 +1,28 @@
+{
+  "$id": "sf2e.v1.ReleaseRef.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A reference to a specific release of a source.",
+  "patternProperties": {
+    "^(release_date)$": {
+      "description": "The `SourceRelease.release_date`, \"YYYY-MM-DD\".",
+      "type": "string"
+    },
+    "^(source_id)$": {
+      "description": "The `Source.id`.",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "releaseDate": {
+      "description": "The `SourceRelease.release_date`, \"YYYY-MM-DD\".",
+      "type": "string"
+    },
+    "sourceId": {
+      "description": "The `Source.id`.",
+      "type": "string"
+    }
+  },
+  "title": "Release Ref",
+  "type": "object"
+}

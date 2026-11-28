@@ -1,0 +1,43 @@
+{
+  "$id": "sf2e.v1.Entity.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A piece of game content.",
+  "properties": {
+    "id": {
+      "description": "Stable, globally unique identifier, e.g. \"feat.toughness\". Never reused.",
+      "type": "string"
+    },
+    "level": {
+      "description": "Level, where the entity has one. Explicit presence: unset means \"no\n level\", which differs from level 0.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "name": {
+      "description": "Display name.",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "sf2e.v1.Provenance.jsonschema.strict.json"
+    },
+    "text": {
+      "items": {
+        "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "traits": {
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "type": {
+      "description": "Entity type, e.g. \"feat\". A free-form string until S1 replaces it with\n a typed body.",
+      "type": "string"
+    }
+  },
+  "title": "Entity",
+  "type": "object"
+}

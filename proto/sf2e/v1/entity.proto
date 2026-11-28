@@ -1,0 +1,43 @@
+// The common envelope for every piece of game content (feats, items, spells,
+// ancestries, ...).
+//
+// This is a Phase-0 skeleton. The per-type body (a oneof), effects,
+// overrides/errata and Society chronicles are designed in roadmap item S1.
+edition = "2023";
+
+package sf2e.v1;
+
+import "sf2e/v1/text.proto";
+
+// A piece of game content.
+message Entity {
+  // Stable, globally unique identifier, e.g. "feat.toughness". Never reused.
+  string id = 1;
+  // Entity type, e.g. "feat". A free-form string until S1 replaces it with
+  // a typed body.
+  string type = 2;
+  // Display name.
+  string name = 3;
+  // Level, where the entity has one. Explicit presence: unset means "no
+  // level", which differs from level 0.
+  int32 level = 4;
+  repeated Trait traits = 5;
+  repeated TextBlock text = 6;
+  Provenance provenance = 7;
+}
+
+// A trait tag, optionally with a value (e.g. "range" with "30 feet").
+message Trait {
+  string name = 1;
+  string value = 2;
+}
+
+// Where an entity was published.
+message Provenance {
+  // The `Source.id`.
+  string source_id = 1;
+  // The `SourceRelease.release_date` the entity was taken from, "YYYY-MM-DD".
+  string release_date = 2;
+  // Page number in the source, if known.
+  int32 page = 3;
+}

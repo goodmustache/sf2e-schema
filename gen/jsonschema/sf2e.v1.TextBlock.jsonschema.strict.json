@@ -1,0 +1,30 @@
+{
+  "$id": "sf2e.v1.TextBlock.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A block of rules text in Markdown.",
+  "properties": {
+    "markdown": {
+      "description": "CommonMark Markdown.",
+      "type": "string"
+    },
+    "origin": {
+      "enum": [
+        "TEXT_ORIGIN_UNSPECIFIED",
+        "TEXT_ORIGIN_VERBATIM_ORC",
+        "TEXT_ORIGIN_PARAPHRASE",
+        "TEXT_ORIGIN_ORIGINAL"
+      ],
+      "title": "Text Origin",
+      "type": "string"
+    },
+    "page": {
+      "description": "Page number in the source, if known. Explicit presence: unset means\n \"unknown\", which differs from page 0.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Text Block",
+  "type": "object"
+}

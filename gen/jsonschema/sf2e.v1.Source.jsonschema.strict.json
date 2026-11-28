@@ -1,0 +1,68 @@
+{
+  "$id": "sf2e.v1.Source.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A published product that game content is drawn from.",
+  "properties": {
+    "attribution": {
+      "description": "Verbatim credit line required by the license (e.g. the ORC attribution\n line). Reproduced exactly; never paraphrased.",
+      "type": "string"
+    },
+    "authors": {
+      "description": "Authors in the order credited.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "homepageUrl": {
+      "description": "Publisher's product page.",
+      "type": "string"
+    },
+    "id": {
+      "description": "Stable, URL-safe identifier, e.g. \"player-core\". Never reused.",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "SOURCE_KIND_UNSPECIFIED",
+        "SOURCE_KIND_RULEBOOK",
+        "SOURCE_KIND_ERRATA",
+        "SOURCE_KIND_FAQ",
+        "SOURCE_KIND_GUIDE",
+        "SOURCE_KIND_SCENARIO",
+        "SOURCE_KIND_ADVENTURE"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "license": {
+      "enum": [
+        "LICENSE_UNSPECIFIED",
+        "LICENSE_ORC",
+        "LICENSE_CUP_REFERENCE",
+        "LICENSE_ORIGINAL"
+      ],
+      "title": "License",
+      "type": "string"
+    },
+    "productCode": {
+      "description": "Publisher product code, if any.",
+      "type": "string"
+    },
+    "publisher": {
+      "description": "Publisher name, e.g. \"Paizo Inc.\".",
+      "type": "string"
+    },
+    "title": {
+      "description": "Human-readable title, e.g. \"Starfinder Player Core\".",
+      "type": "string"
+    },
+    "trademarkNotice": {
+      "description": "Verbatim trademark/copyright notice for the source, if any.",
+      "type": "string"
+    }
+  },
+  "title": "Source",
+  "type": "object"
+}
