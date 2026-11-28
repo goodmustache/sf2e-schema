@@ -171,3 +171,81 @@ describe("entity", () => {
     expect(v({ kind: "REF_KIND_CHOICE", choiceId: "Bad.Id" })).toBe(false);
   });
 });
+
+describe("override and bundles", () => {
+  const entity = { id: "feat.example", name: "Example", feat: {} };
+
+  it("[MODEL-009] override ops validate", async () => {
+    const schema = await messageSchema("Override");
+    const cases = [
+      { targetId: "feat.example", op: "OVERRIDE_OP_REPLACE", entity, reason: "errata", errataRef: "errata-1" },
+      {
+        targetId: "feat.example",
+        op: "OVERRIDE_OP_PATCH",
+        fieldMask: "feat.level,traits",
+        entity: { id: "feat.example", traits: [{ name: "example" }] },
+      },
+      { targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" },
+    ];
+    for (const c of cases) {
+      const r = checkBoth(schema, "Override", c);
+      expect(r.schemaOk, `${c.op}: ${r.schemaErrors}`).toBe(true);
+      expect(r.fromJsonOk, `${c.op}: ${r.fromJsonError}`).toBe(true);
+      expect(r.roundTripOk, c.op).toBe(true);
+    }
+    const v = strictValidator("Override");
+    expect(v({ targetId: "Bad", op: "OVERRIDE_OP_REMOVE" })).toBe(false);
+    expect(v({ targetId: "feat.a", op: "OVERRIDE_OP_UNSPECIFIED" })).toBe(false);
+  });
+
+  it("[MODEL-009] PATCH fieldMask is a JSON string", async () => {
+    const schema = await messageSchema("Override");
+    const r = checkBoth(schema, "Override", { targetId: "feat.a", op: "OVERRIDE_OP_PATCH", fieldMask: ["feat.level"] });
+    expect(r.schemaOk).toBe(false);
+  });
+
+  it("[MODEL-010] manifest matches sf2e-data's grouped shape", async () => {
+    const schema = await messageSchema("Manifest");
+    const rel = (date: string) => ({
+      releaseDate: date,
+      label: "Release",
+      path: `v1/example/${date}.json`,
+      sha256: "a".repeat(64),
+      entityCount: 3,
+      overrideCount: 1,
+    });
+    const r = checkBoth(schema, "Manifest", {
+      schemaVersion: "0.1.0",
+      sources: [
+        {
+          id: "example",
+          title: "Example",
+          kind: "SOURCE_KIND_RULEBOOK",
+          license: "LICENSE_ORC",
+          releases: [rel("2026-01-01"), rel("2026-06-01")],
+        },
+      ],
+    });
+    expect(r.schemaOk, r.schemaErrors?.toString()).toBe(true);
+    expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+    expect(r.roundTripOk).toBe(true);
+  });
+
+  it("[MODEL-010] empty manifest validates", async () => {
+    const r = checkBoth(await messageSchema("Manifest"), "Manifest", { schemaVersion: "0.1.0", sources: [] });
+    expect(r.schemaOk).toBe(true);
+    expect(r.fromJsonOk).toBe(true);
+  });
+
+  it("[MODEL-010] release bundle validates", async () => {
+    const r = checkBoth(await messageSchema("ReleaseBundle"), "ReleaseBundle", {
+      schemaVersion: "0.1.0",
+      source: { id: "example", title: "Example", kind: "SOURCE_KIND_RULEBOOK", license: "LICENSE_ORC" },
+      release: { sourceId: "example", releaseDate: "2026-01-01" },
+      entities: [entity],
+      overrides: [{ targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" }],
+    });
+    expect(r.schemaOk, r.schemaErrors?.toString()).toBe(true);
+    expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+  });
+});

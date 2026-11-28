@@ -14,8 +14,8 @@ function tempRepo(tags: string[]): string {
   dirs.push(dir);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, stdio: "pipe" });
   git("init", "-q");
-  git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "init");
-  for (const t of tags) git("tag", t);
+  git("-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "init");
+  for (const t of tags) git("-c", "tag.gpgsign=false", "-c", "commit.gpgsign=false", "tag", t);
   return dir;
 }
 

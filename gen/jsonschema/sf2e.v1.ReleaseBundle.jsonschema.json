@@ -1,0 +1,36 @@
+{
+  "$id": "sf2e.v1.ReleaseBundle.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Everything one release of one source contributes.",
+  "patternProperties": {
+    "^(schema_version)$": {
+      "type": "string"
+    }
+  },
+  "properties": {
+    "entities": {
+      "items": {
+        "$ref": "sf2e.v1.Entity.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "overrides": {
+      "items": {
+        "$ref": "sf2e.v1.Override.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "release": {
+      "$ref": "sf2e.v1.SourceRelease.jsonschema.json"
+    },
+    "schemaVersion": {
+      "type": "string"
+    },
+    "source": {
+      "$ref": "sf2e.v1.Source.jsonschema.json"
+    }
+  },
+  "title": "Release Bundle",
+  "type": "object"
+}
