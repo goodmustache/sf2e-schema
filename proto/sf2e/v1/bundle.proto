@@ -1,49 +1,25 @@
-// Overrides (errata applied on top of earlier content), release bundles and
-// the manifest that indexes them.
+// Release bundles and the manifest that indexes them.
 edition = "2023";
 
 package sf2e.v1;
 
 import "buf/validate/validate.proto";
-import "google/protobuf/field_mask.proto";
 import "sf2e/v1/entity.proto";
+import "sf2e/v1/override.proto";
 import "sf2e/v1/source.proto";
-
-// What an override does to its target entity.
-enum OverrideOp {
-  OVERRIDE_OP_UNSPECIFIED = 0;
-  // Replace the target with `entity` wholesale.
-  OVERRIDE_OP_REPLACE = 1;
-  // Replace only the fields named by `field_mask`, taking them from `entity`.
-  OVERRIDE_OP_PATCH = 2;
-  // Remove the target.
-  OVERRIDE_OP_REMOVE = 3;
-}
-
-// A change to an entity defined in an earlier release.
-message Override {
-  // The `Entity.id` being changed.
-  string target_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
-  OverrideOp op = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  // Replacement (REPLACE) or partial entity (PATCH); unused for REMOVE.
-  Entity entity = 3;
-  // Fields of `entity` to apply, for PATCH. A comma-separated string in JSON.
-  google.protobuf.FieldMask field_mask = 4;
-  // Why the change was made.
-  string reason = 5;
-  // Reference to the errata entry that motivated the change.
-  string errata_ref = 6;
-}
 
 // Everything one release of one source contributes.
 message ReleaseBundle {
   string schema_version = 1;
   Source source = 2;
   SourceRelease release = 3;
-  repeated Entity entities = 4;
+  // Every entity must set a body (a partial, bodiless entity is only valid
+  // inside a PATCH override).
+  repeated Entity entities = 4 [(buf.validate.field).repeated.items.cel = {
+    id: "release_bundle.entity_body"
+    message: "every entity in a release bundle must set a body"
+    expression: "has(this.ancestry) || has(this.heritage) || has(this.background) || has(this.class) || has(this.subclass) || has(this.class_feature) || has(this.feat) || has(this.skill) || has(this.condition) || has(this.trait) || has(this.progression) || has(this.variant) || has(this.spell) || has(this.language) || has(this.sense) || has(this.movement) || has(this.damage_type) || has(this.weapon_group) || has(this.tradition) || has(this.item)"
+  }];
   repeated Override overrides = 5;
 }
 
@@ -69,7 +45,7 @@ message ManifestSource {
 
 message ManifestRelease {
   // "YYYY-MM-DD".
-  string release_date = 1;
+  string release_date = 1 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
   string label = 2;
   // Path of the bundle file, relative to the manifest.
   string path = 3;

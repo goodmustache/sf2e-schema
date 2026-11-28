@@ -1,0 +1,43 @@
+// Overrides: changes applied on top of entities from earlier releases.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/field_mask.proto";
+import "sf2e/v1/entity.proto";
+
+// What an override does to its target entity.
+enum OverrideOp {
+  OVERRIDE_OP_UNSPECIFIED = 0;
+  // Replace the target with `entity` wholesale.
+  OVERRIDE_OP_REPLACE = 1;
+  // Replace only the fields named by `field_mask`, taking them from `entity`.
+  OVERRIDE_OP_PATCH = 2;
+  // Remove the target.
+  OVERRIDE_OP_REMOVE = 3;
+}
+
+// A change to an entity defined in an earlier release.
+message Override {
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_body"
+    message: "a REPLACE override's entity must set a body"
+    expression: "this.op != 1 || (has(this.entity) && (has(this.entity.ancestry) || has(this.entity.heritage) || has(this.entity.background) || has(this.entity.class) || has(this.entity.subclass) || has(this.entity.class_feature) || has(this.entity.feat) || has(this.entity.skill) || has(this.entity.condition) || has(this.entity.trait) || has(this.entity.progression) || has(this.entity.variant) || has(this.entity.spell) || has(this.entity.language) || has(this.entity.sense) || has(this.entity.movement) || has(this.entity.damage_type) || has(this.entity.weapon_group) || has(this.entity.tradition) || has(this.entity.item)))"
+  };
+
+  // The `Entity.id` being changed.
+  string target_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  OverrideOp op = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Replacement (REPLACE) or partial entity (PATCH); unused for REMOVE.
+  Entity entity = 3;
+  // Fields of `entity` to apply, for PATCH. A comma-separated string in JSON.
+  google.protobuf.FieldMask field_mask = 4;
+  // Why the change was made.
+  string reason = 5;
+  // Reference to the errata entry that motivated the change.
+  string errata_ref = 6;
+}
