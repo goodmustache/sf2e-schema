@@ -1,0 +1,84 @@
+# CLAUDE.md — sf2e-schema
+
+sf2e-schema is the versioned, tool-neutral data model for Starfinder Second Edition game content. Protobuf is the source of truth. TypeScript and JSON Schema are generated from it and **committed**, so consumers (Telescope, sf2e-data, third parties) can depend on a git tag. This repo holds no game data; that lives in sf2e-data, written as YAML in the proto3 JSON mapping and validated against the JSON Schema.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `proto/sf2e/v1/` | Protobuf sources, package `sf2e.v1` (the buf module root is `proto/`) |
+| `gen/ts/` | Generated protobuf-es v2 code: ESM `*_pb.js` with `*_pb.d.ts` types. Do not edit. |
+| `gen/jsonschema/` | Generated JSON Schema (draft 2020-12): `sf2e.v1.<Message>.jsonschema.json` (lenient) and `sf2e.v1.<Message>.jsonschema.strict.json` (canonical proto3 JSON, use for authored data). Do not edit. |
+| `test/` | Vitest tests citing `docs/specs/` requirement IDs |
+| `docs/specs/` | Living specs; `docs/versioning.md` is the semver policy |
+
+## Commands
+
+```sh
+pnpm install
+pnpm generate     # buf generate -> gen/ (commit the result)
+pnpm lint         # buf lint + buf format --diff --exit-code (fix with: buf format -w)
+pnpm breaking     # buf breaking against main (skips if main has no protos yet)
+pnpm typecheck    # tsc (TypeScript 7 native compiler)
+pnpm test         # vitest
+pnpm spec:check   # spec <-> test traceability
+pnpm guard        # repo hygiene and legal notices
+```
+
+`pnpm generate` uses the remote Buf plugin `buf.build/bufbuild/protoschema-jsonschema` (needs network) and the local `protoc-gen-es` from `node_modules`.
+
+## Schema rules
+
+- **Protobuf Editions 2023** (`edition = "2023";`). The protoschema JSON Schema plugin handles editions. Keep the editions default of **explicit field presence**; don't set `features.field_presence = IMPLICIT`. In TypeScript, use `isFieldSet` to tell "unset" from a zero value.
+- **buf lint STANDARD** must pass, and files must be `buf format`ted. Enum values are prefixed with the enum name, and zero is `<ENUM>_UNSPECIFIED`.
+- **Never break wire or JSON compatibility within `v1`.** The `buf breaking` (FILE) gate runs in CI. Breaking changes require a new package (`sf2e.v2`).
+- **Never reuse field numbers or enum values, and never rename fields** (JSON uses the names). When you remove something, add its number and name to `reserved`. Deprecate first with `[deprecated = true]`.
+- **Semver tags `vX.Y.Z`.** MAJOR is a new proto package, MINOR is additive, PATCH is docs or comments. See `docs/versioning.md`.
+- Dates are ISO-8601 strings (`YYYY-MM-DD`), not `google.type.Date`, so YAML stays readable.
+- After every proto change, run `pnpm generate` and commit `gen/` in the same commit. CI fails if `gen/` is stale.
+- Phase 0 is a skeleton. The full game model (typed entity bodies, effects, overrides, chronicles) is roadmap item S1.
+
+## Project family
+
+| Repo | Role |
+|---|---|
+| [telescope](https://github.com/goodmustache/telescope) | The SvelteKit SPA, plus pure-TypeScript engines (`ruleset`, `character`, `society`) |
+| [sf2e-schema](https://github.com/goodmustache/sf2e-schema) | The data model: Protobuf as source of truth, plus generated TypeScript and JSON Schema |
+| [sf2e-data](https://github.com/goodmustache/sf2e-data) | Versioned game data (YAML), grouped by source and release date, licensed under ORC |
+
+The cross-repo roadmap is in `telescope/docs/roadmap.md`.
+
+## How work is done: Spec-Driven Development (mandatory)
+
+Every feature and every bug fix follows this loop, using the **Superpowers** plugin:
+
+1. **Brainstorm** with the `superpowers:brainstorming` skill. The design doc goes in `docs/superpowers/specs/` and must name the requirement IDs it adds, changes or removes.
+2. **Update the living spec first.** Edit `docs/specs/<capability>.md` (conventions are in `docs/specs/README.md`) before writing any code.
+3. **Plan** with `superpowers:writing-plans`. The plan goes in `docs/superpowers/plans/`. The last task of every plan is "update living specs and run spec-gap-audit".
+4. **Implement with TDD** (`superpowers:test-driven-development`, `superpowers:subagent-driven-development`). Tests cite requirement IDs as `[AREA-NNN]`.
+5. **Verify.** Run `node scripts/spec-check.mjs`, the `spec-gap-audit` skill (or the `spec-auditor` agent), and `node scripts/repo-guard.mjs`. Run `legal-check` when game data, UI text, branding, network calls or dependencies change.
+
+**Bugs.** Classify each bug before fixing it: *spec missing*, *spec wrong* or *code violates spec*. Fix the spec where needed, then add a regression test that cites the ID.
+
+**Cross-repo changes.** A schema change starts as an sf2e-schema spec and gets a semver tag. Consumers pin schema versions, and each consumer repo treats a version bump as its own spec.
+
+## Hard rules
+
+- **Never commit source PDFs** or raw extraction output (`*.pdf`, `raw/`). The user's books live outside the repos, at `~/Downloads/Starfinder PDFs`. A hook and CI both enforce this.
+- **Legal.**
+  - Keep the Paizo Community Use Policy (CUP) notice verbatim, along with the ORC notice and attribution in `LEGAL.md`. In telescope, the app's footer and `/legal` page also carry them.
+  - Game *mechanics* text may be reproduced verbatim under ORC, with attribution.
+  - Reserved Material can't be copied. That covers proper nouns, lore, flavor, story, dialogue, art and trade dress.
+  - Proper nouns may appear only as names and descriptive references.
+  - Don't use Paizo art, logos or trade dress.
+- **Free, with no tracking.** No analytics, telemetry, ads, accounts, gates, third-party fonts or CDNs. Don't add network origins beyond `'self'` and `goodmustache.github.io`.
+- **Companion, not a game engine.**
+  - Telescope fully calculates the character's numbers. It applies every bonus and penalty from equipment, boons, feats, spell effects, conditions and so on, follows the stacking rules, and shows breakdowns.
+  - It tracks state the player enters.
+  - It doesn't adjudicate outcomes against the GM's numbers, and it doesn't run encounters or NPCs.
+  - An optional dice roller is planned for later.
+- **No force-pushes**, and only push when the user asks you to.
+
+## Tooling
+- Node 26+, pnpm, TypeScript 7 (`tsgo`), and buf for the schema.
+- Run `scripts/setup-claude.sh` once per clone to install the Claude Code plugins enabled in `.claude/settings.json` (Superpowers and the TypeScript LSP).
