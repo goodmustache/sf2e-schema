@@ -36,7 +36,7 @@ Validation has three layers, and each one catches things the others do not.
 
 1. **Strict JSON Schema** (`gen/jsonschema/sf2e.v1.<Message>.jsonschema.strict.json`). It enforces field names, enum names, id patterns, and rejects `*_UNSPECIFIED`. `repeated.min_items` shows up as `minItems`, so it rejects an explicit `[]`.
 2. **`fromJson`** (protobuf-es). It rejects a message that sets more than one member of a oneof, and unknown fields.
-3. **protovalidate** annotations (`buf.validate`). The constraints that survive into the JSON Schema are the ones listed above.
+3. **protovalidate** annotations (`buf.validate`). Some of these constraints (id patterns, enum rules, `min_items`) are carried into the strict JSON Schema; others (required oneofs) are not. A consumer or the S2 validator must either run protovalidate against the annotations or implement the protovalidate-only checks itself. Those checks are listed under "Required oneofs" and in the S2 duties below.
 
 Rules for consumers:
 
@@ -275,7 +275,7 @@ setSpeed:
     constant: 25
 ```
 
-### `note` (toggled)
+### `note` (toggled activation)
 
 From `test/fixtures/valid/effect/toggled.yaml`.
 

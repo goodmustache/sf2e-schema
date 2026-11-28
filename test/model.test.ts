@@ -278,16 +278,28 @@ function collectRefs(node: unknown, parent: string, out: Set<string>, stray: str
   }
 }
 
+interface BundleValue {
+  source: { id: string };
+  release: { sourceId: string };
+  entities: { id: string; provenance?: { sourceId: string } }[];
+  overrides: { targetId: string; entity?: { id: string } }[];
+}
+
+/** Closure check: collects every entity reference in the bundle and returns the ones that do not resolve. */
+function closureReport(value: BundleValue): { refs: Set<string>; stray: string[]; unresolved: string[] } {
+  const ids = new Set(value.entities.map((e) => e.id));
+  const refs = new Set<string>();
+  const stray: string[] = [];
+  collectRefs(value.entities, "", refs, stray);
+  collectRefs(value.overrides, "", refs, stray);
+  return { refs, stray, unresolved: [...refs].filter((r) => !ids.has(r)) };
+}
+
 describe("level-1 caster bundle", () => {
   it("[MODEL-011] l1 caster bundle validates and is closed", async () => {
     const { message, value } = loadYaml("valid/l1-caster/bundle.yaml") as {
       message: string;
-      value: {
-        source: { id: string };
-        release: { sourceId: string };
-        entities: { id: string; provenance?: { sourceId: string } }[];
-        overrides: { targetId: string; entity?: { id: string } }[];
-      };
+      value: BundleValue;
     };
     expect(message).toBe("ReleaseBundle");
     const r = checkBoth(await messageSchema(message), message, value);
@@ -300,13 +312,10 @@ describe("level-1 caster bundle", () => {
     for (const e of value.entities) expect(e.provenance?.sourceId, e.id).toBe(value.source.id);
     expect(value.release.sourceId).toBe(value.source.id);
 
-    const refs = new Set<string>();
-    const stray: string[] = [];
-    collectRefs(value.entities, "", refs, stray);
-    collectRefs(value.overrides, "", refs, stray);
+    const { refs, stray, unresolved } = closureReport(value);
     expect(stray, "id-shaped keys missing from the allowlist").toEqual([]);
     expect(refs.size).toBeGreaterThan(10);
-    for (const ref of refs) expect(ids.has(ref), `unresolved reference ${ref}`).toBe(true);
+    expect(unresolved, "unresolved references").toEqual([]);
     for (const o of value.overrides) if (o.entity) expect(o.entity.id).toBe(o.targetId);
 
     const byId = new Map(value.entities.map((e) => [e.id, e as Record<string, unknown>]));
@@ -317,6 +326,18 @@ describe("level-1 caster bundle", () => {
     for (const s of slots) expect(s.category).toBe("FEAT_CATEGORY_ARCHETYPE");
     const prog = byId.get("progression.standard")!.progression as { maxRankByLevel: { level: number }[] };
     expect(prog.maxRankByLevel.map((m) => m.level)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  });
+});
+
+describe("level-1 caster bundle closure (negative)", () => {
+  it("[MODEL-011] a dangling reference is reported by the closure check", () => {
+    const { value } = loadYaml("valid/l1-caster/bundle.yaml") as { value: BundleValue };
+    const broken = structuredClone(value) as unknown as { entities: Record<string, unknown>[] } & BundleValue;
+    const ancestry = broken.entities.find((e) => e.id === "heritage.example-hearth");
+    expect(ancestry, "fixture has a heritage").toBeDefined();
+    (ancestry!.heritage as { ancestryId: string }).ancestryId = "ancestry.does-not-exist";
+    expect(closureReport(value).unresolved).toEqual([]);
+    expect(closureReport(broken).unresolved).toEqual(["ancestry.does-not-exist"]);
   });
 });
 

@@ -350,12 +350,6 @@ value:
       traits:
         - name: example-trait
       effects:
-        - id: walk
-          activation: ACTIVATION_PASSIVE
-          setSpeed:
-            movementId: movement.example-walk
-            value:
-              constant: 25
         - id: dim-sight
           activation: ACTIVATION_PASSIVE
           grantSense:
