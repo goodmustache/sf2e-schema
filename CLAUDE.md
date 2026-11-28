@@ -36,7 +36,7 @@ pnpm guard        # repo hygiene and legal notices
 - **Semver tags `vX.Y.Z`.** MAJOR is a new proto package, MINOR is additive, PATCH is docs or comments. See `docs/versioning.md`.
 - Dates are ISO-8601 strings (`YYYY-MM-DD`), not `google.type.Date`, so YAML stays readable.
 - After every proto change, run `pnpm generate` and commit `gen/` in the same commit. CI fails if `gen/` is stale.
-- Phase 0 is a skeleton. The full game model (typed entity bodies, effects, overrides, chronicles) is roadmap item S1.
+- The S1 core model (typed entity bodies, effects, overrides, release bundles) is described in `docs/model.md`: release order, stacking, overrides, choice scope and the validation layers. Fixtures are in `test/fixtures/`. `docs/migration/s2-sf2e-data.md` covers moving sf2e-data onto it.
 
 ## Project family
 

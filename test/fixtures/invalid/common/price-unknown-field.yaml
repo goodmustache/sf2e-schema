@@ -1,3 +1,4 @@
+fails: schema
 message: Price
 value:
   credits: 5

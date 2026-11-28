@@ -1,3 +1,4 @@
+fails: schema
 message: Bulk
 value:
   kind: BULK_KIND_HEAVY

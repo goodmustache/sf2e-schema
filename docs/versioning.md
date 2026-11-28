@@ -14,7 +14,7 @@ While the version is `0.x`, the model is still being designed (roadmap item S1) 
 
 ## Compatibility rules within `sf2e.v1`
 
-- Never break wire or JSON compatibility. CI runs `buf breaking` (FILE rules) against `main`.
+- Never break wire or JSON compatibility. CI runs `buf breaking` (FILE rules) against the latest `v*` tag, and skips while no tag exists. Set `BUF_BREAKING_AGAINST` to compare against something else.
 - Never reuse or renumber a field number or enum value.
 - Never rename a field or enum value. The proto3 JSON mapping uses the names, so a rename breaks data.
 

@@ -1,6 +1,6 @@
 // Tests for docs/specs/data-model.md.
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkBoth, loadYaml, messageSchema, strictValidator } from "./helpers/model.js";
 
@@ -41,15 +41,6 @@ describe("common", () => {
       expect(r.schemaOk, msg).toBe(true);
       expect(r.fromJsonOk, msg).toBe(true);
       expect(r.roundTripOk, msg).toBe(true);
-    }
-  });
-
-  it("[MODEL-004] invalid common fixtures fail at least one layer", async () => {
-    const files = fixtureFiles("invalid", "common");
-    expect(files.length).toBeGreaterThan(0);
-    for (const f of files) {
-      const r = await runFixture(f);
-      expect(r.schemaOk && r.fromJsonOk && r.roundTripOk, `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`).toBe(false);
     }
   });
 });
@@ -247,5 +238,144 @@ describe("override and bundles", () => {
     });
     expect(r.schemaOk, r.schemaErrors?.toString()).toBe(true);
     expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+  });
+});
+
+function allYaml(kind: "valid" | "invalid", dir = ""): string[] {
+  const base = join(fixturesRoot, kind, dir);
+  return readdirSync(base, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((e) =>
+      e.isDirectory() ? allYaml(kind, join(dir, e.name)) : e.name.endsWith(".yaml") ? [join(kind, dir, e.name)] : [],
+    );
+}
+
+const ENTITY_ID_KEYS = new Set([
+  "entityId", "targetId", "ancestryId", "classId", "featureIds", "spellIds", "traditions", "traditionId",
+  "movementId", "senseId", "damageTypeId", "groupId", "overrides",
+]);
+// Id-shaped keys that name something local to an entity, not an entity.
+const LOCAL_ID_KEYS = new Set(["choiceId", "toggleId", "sourceId"]);
+
+function collectRefs(node: unknown, parent: string, out: Set<string>, stray: string[]): void {
+  const add = (v: unknown) => {
+    if (typeof v === "string") out.add(v);
+    else if (Array.isArray(v)) v.forEach(add);
+  };
+  if (Array.isArray(node)) {
+    for (const n of node) collectRefs(n, parent, out, stray);
+    return;
+  }
+  if (typeof node !== "object" || node === null) return;
+  const obj = node as Record<string, unknown>;
+  if (obj.kind === "TERM_KIND_HAS_ENTITY") add(obj.value);
+  for (const [k, v] of Object.entries(obj)) {
+    if (ENTITY_ID_KEYS.has(k)) add(v);
+    else if (k === "ids" && parent === "explicit") add(v);
+    else if (k === "fixed" && (parent === "grantLanguage" || parent === "languages")) add(v);
+    else if (/Ids?$/.test(k) && !LOCAL_ID_KEYS.has(k)) stray.push(k);
+    collectRefs(v, k, out, stray);
+  }
+}
+
+describe("level-1 caster bundle", () => {
+  it("[MODEL-011] l1 caster bundle validates and is closed", async () => {
+    const { message, value } = loadYaml("valid/l1-caster/bundle.yaml") as {
+      message: string;
+      value: {
+        source: { id: string };
+        release: { sourceId: string };
+        entities: { id: string; provenance?: { sourceId: string } }[];
+        overrides: { targetId: string; entity?: { id: string } }[];
+      };
+    };
+    expect(message).toBe("ReleaseBundle");
+    const r = checkBoth(await messageSchema(message), message, value);
+    expect(r.schemaOk, r.schemaErrors).toBe(true);
+    expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+    expect(r.roundTripOk).toBe(true);
+
+    const ids = new Set(value.entities.map((e) => e.id));
+    expect(ids.size).toBe(value.entities.length);
+    for (const e of value.entities) expect(e.provenance?.sourceId, e.id).toBe(value.source.id);
+    expect(value.release.sourceId).toBe(value.source.id);
+
+    const refs = new Set<string>();
+    const stray: string[] = [];
+    collectRefs(value.entities, "", refs, stray);
+    collectRefs(value.overrides, "", refs, stray);
+    expect(stray, "id-shaped keys missing from the allowlist").toEqual([]);
+    expect(refs.size).toBeGreaterThan(10);
+    for (const ref of refs) expect(ids.has(ref), `unresolved reference ${ref}`).toBe(true);
+    for (const o of value.overrides) if (o.entity) expect(o.entity.id).toBe(o.targetId);
+
+    const byId = new Map(value.entities.map((e) => [e.id, e as Record<string, unknown>]));
+    const slots = (byId.get("variant.free-archetype")!.effects as { grantFeatSlot: { level: number; category: string } }[]).map(
+      (e) => e.grantFeatSlot,
+    );
+    expect(slots.map((s) => s.level)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
+    for (const s of slots) expect(s.category).toBe("FEAT_CATEGORY_ARCHETYPE");
+    const prog = byId.get("progression.standard")!.progression as { maxRankByLevel: { level: number }[] };
+    expect(prog.maxRankByLevel.map((m) => m.level)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  });
+});
+
+describe("fixtures (all)", () => {
+  it("[MODEL-004] every valid fixture passes both layers; every invalid fixture fails the named layer", async () => {
+    const valid = allYaml("valid");
+    const invalid = allYaml("invalid");
+    expect(valid.length).toBeGreaterThan(40);
+    for (const name of ["bad-id", "unknown-enum", "stray-field", "unspecified-enum", "double-oneof", "phase0-type-field"]) {
+      expect(invalid, name).toContain(`invalid/${name}.yaml`);
+    }
+    for (const f of valid) {
+      const r = await runFixture(f);
+      const msg = `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`;
+      expect(r.schemaOk, msg).toBe(true);
+      expect(r.fromJsonOk, msg).toBe(true);
+      expect(r.roundTripOk, msg).toBe(true);
+    }
+    for (const f of invalid) {
+      const { fails } = loadYaml(f) as { fails?: string };
+      expect(["schema", "fromJson"], `${f} needs fails: schema | fromJson`).toContain(fails);
+      const r = await runFixture(f);
+      const msg = `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`;
+      expect(fails === "schema" ? r.schemaOk : r.fromJsonOk, msg).toBe(false);
+    }
+  });
+});
+
+describe("docs", () => {
+  it("[MODEL-012] docs/model.md documents the semantics", () => {
+    const doc = readFileSync(join(import.meta.dirname, "..", "docs", "model.md"), "utf8");
+    for (const h of ["## Release order", "## Stacking", "## Overrides", "## Choice scope", "## Validation layers"]) {
+      expect(doc, h).toContain(`\n${h}\n`);
+    }
+    const layers = doc.slice(doc.indexOf("## Validation layers"));
+    for (const w of ["fromJson", "fieldMask", "minItems", "oneof"]) expect(layers, w).toContain(w);
+  });
+});
+
+describe("generated TypeScript", () => {
+  it("[MODEL-014] imports resolve inside the package", () => {
+    const genTs = join(import.meta.dirname, "..", "gen", "ts");
+    const files: string[] = [];
+    const walk = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        if (e.isDirectory()) walk(join(d, e.name));
+        else if (e.name.endsWith("_pb.js")) files.push(join(d, e.name));
+      }
+    };
+    walk(genTs);
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      for (const m of src.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) {
+        const spec = m[1]!;
+        if (spec.startsWith("@bufbuild/protobuf")) continue;
+        expect(spec.startsWith("."), `${f}: ${spec}`).toBe(true);
+        expect(() => readFileSync(join(dirname(f), spec)), `${f}: ${spec}`).not.toThrow();
+      }
+    }
   });
 });

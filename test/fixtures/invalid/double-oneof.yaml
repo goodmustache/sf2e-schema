@@ -1,0 +1,7 @@
+message: Entity
+fails: fromJson
+value:
+  id: feat.example
+  name: Example
+  feat: {}
+  spell: {}
