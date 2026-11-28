@@ -49,7 +49,7 @@ describe("common", () => {
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) {
       const r = await runFixture(f);
-      expect(r.schemaOk && r.fromJsonOk && r.roundTripOk, f).toBe(false);
+      expect(r.schemaOk && r.fromJsonOk && r.roundTripOk, `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`).toBe(false);
     }
   });
 });
