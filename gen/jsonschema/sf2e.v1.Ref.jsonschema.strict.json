@@ -1,0 +1,39 @@
+{
+  "$id": "sf2e.v1.Ref.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A reference to a value known at evaluation time.",
+  "properties": {
+    "attribute": {
+      "description": "Used when kind is REF_KIND_ATTRIBUTE_MODIFIER.",
+      "enum": [
+        "ATTRIBUTE_STRENGTH",
+        "ATTRIBUTE_DEXTERITY",
+        "ATTRIBUTE_CONSTITUTION",
+        "ATTRIBUTE_INTELLIGENCE",
+        "ATTRIBUTE_WISDOM",
+        "ATTRIBUTE_CHARISMA"
+      ],
+      "title": "Attribute",
+      "type": "string"
+    },
+    "choiceId": {
+      "description": "Used when kind is REF_KIND_CHOICE.",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "REF_KIND_LEVEL",
+        "REF_KIND_ATTRIBUTE_MODIFIER",
+        "REF_KIND_CHOICE",
+        "REF_KIND_ITEM_GRADE",
+        "REF_KIND_ITEM_LEVEL",
+        "REF_KIND_CONDITION_VALUE"
+      ],
+      "title": "Ref Kind",
+      "type": "string"
+    }
+  },
+  "title": "Ref",
+  "type": "object"
+}

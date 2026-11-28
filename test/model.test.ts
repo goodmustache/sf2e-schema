@@ -53,3 +53,26 @@ describe("common", () => {
     }
   });
 });
+
+describe("expr, predicate, selector", () => {
+  it("[MODEL-006] deeply nested Predicate and Expr validate", async () => {
+    const files = fixtureFiles("valid", "expr");
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const r = await runFixture(f);
+      const msg = `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`;
+      expect(r.schemaOk, msg).toBe(true);
+      expect(r.fromJsonOk, msg).toBe(true);
+      expect(r.roundTripOk, msg).toBe(true);
+    }
+  });
+
+  it("[MODEL-003] fromJson rejects a double-set oneof", async () => {
+    const r = checkBoth(await messageSchema("Expr"), "Expr", {
+      constant: 1,
+      op: { operator: "OPERATOR_ADD" },
+    });
+    expect(r.fromJsonOk).toBe(false);
+    expect(r.schemaOk).toBe(true);
+  });
+});

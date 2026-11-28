@@ -1,0 +1,41 @@
+{
+  "$id": "sf2e.v1.Term.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A leaf test.",
+  "properties": {
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "TERM_KIND_SELF_TRAIT",
+            "TERM_KIND_SELF_CONDITION",
+            "TERM_KIND_HAS_ENTITY",
+            "TERM_KIND_PROFICIENCY_AT_LEAST",
+            "TERM_KIND_EFFECT_TRAIT",
+            "TERM_KIND_ACTION_TRAIT",
+            "TERM_KIND_ITEM_TRAIT",
+            "TERM_KIND_WEAPON_GROUP",
+            "TERM_KIND_WEAPON_CATEGORY",
+            "TERM_KIND_ARMOR_CATEGORY",
+            "TERM_KIND_TARGET_TRAIT",
+            "TERM_KIND_CHOICE_EQUALS",
+            "TERM_KIND_TOGGLE_ACTIVE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 13,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Term Kind"
+    },
+    "value": {
+      "type": "string"
+    }
+  },
+  "title": "Term",
+  "type": "object"
+}

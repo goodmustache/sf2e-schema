@@ -1,0 +1,71 @@
+// Structured boolean predicates. No string expressions are allowed.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+import "sf2e/v1/expr.proto";
+
+// What a Term tests.
+enum TermKind {
+  TERM_KIND_UNSPECIFIED = 0;
+  TERM_KIND_SELF_TRAIT = 1;
+  TERM_KIND_SELF_CONDITION = 2;
+  TERM_KIND_HAS_ENTITY = 3;
+  TERM_KIND_PROFICIENCY_AT_LEAST = 4;
+  TERM_KIND_EFFECT_TRAIT = 5;
+  TERM_KIND_ACTION_TRAIT = 6;
+  TERM_KIND_ITEM_TRAIT = 7;
+  TERM_KIND_WEAPON_GROUP = 8;
+  TERM_KIND_WEAPON_CATEGORY = 9;
+  TERM_KIND_ARMOR_CATEGORY = 10;
+  TERM_KIND_TARGET_TRAIT = 11;
+  TERM_KIND_CHOICE_EQUALS = 12;
+  TERM_KIND_TOGGLE_ACTIVE = 13;
+}
+
+// A comparison operator.
+enum CompareOp {
+  COMPARE_OP_UNSPECIFIED = 0;
+  COMPARE_OP_EQ = 1;
+  COMPARE_OP_NE = 2;
+  COMPARE_OP_LT = 3;
+  COMPARE_OP_LE = 4;
+  COMPARE_OP_GT = 5;
+  COMPARE_OP_GE = 6;
+}
+
+// A boolean condition.
+message Predicate {
+  oneof test {
+    PredicateList all = 1;
+    PredicateList any = 2;
+    Predicate not = 3;
+    Term term = 4;
+    Compare compare = 5;
+  }
+}
+
+// A list of predicates.
+message PredicateList {
+  repeated Predicate items = 1;
+}
+
+// A leaf test.
+message Term {
+  TermKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string value = 2;
+}
+
+// Compares two expressions.
+message Compare {
+  Expr lhs = 1;
+  CompareOp op = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  Expr rhs = 3;
+}

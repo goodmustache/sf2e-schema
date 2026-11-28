@@ -1,0 +1,38 @@
+{
+  "$id": "sf2e.v1.Op.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An operator applied to argument expressions.",
+  "properties": {
+    "args": {
+      "items": {
+        "$ref": "sf2e.v1.Expr.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "operator": {
+      "anyOf": [
+        {
+          "enum": [
+            "OPERATOR_ADD",
+            "OPERATOR_SUB",
+            "OPERATOR_MUL",
+            "OPERATOR_DIV_FLOOR",
+            "OPERATOR_DIV_CEIL",
+            "OPERATOR_MIN",
+            "OPERATOR_MAX"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Operator"
+    }
+  },
+  "title": "Op",
+  "type": "object"
+}
