@@ -33,10 +33,11 @@ pnpm guard        # repo hygiene and legal notices
 - **buf lint STANDARD** must pass, and files must be `buf format`ted. Enum values are prefixed with the enum name, and zero is `<ENUM>_UNSPECIFIED`.
 - **Never break wire or JSON compatibility within `v1`.** The `buf breaking` (FILE) gate runs in CI. Breaking changes require a new package (`sf2e.v2`).
 - **Never reuse field numbers or enum values, and never rename fields** (JSON uses the names). When you remove something, add its number and name to `reserved`. Deprecate first with `[deprecated = true]`.
+- **`0.x` exception (see `docs/versioning.md`).** Before the first tag (`v0.1.0`) nothing is released, so the model may be restructured: removed fields go straight into `reserved` without a deprecation cycle. After it and before `1.0.0`, an intentional break follows the procedure in `docs/versioning.md` ("The breaking gate"). From `1.0.0` the two rules above are strict.
 - **Semver tags `vX.Y.Z`.** MAJOR is a new proto package, MINOR is additive, PATCH is docs or comments. See `docs/versioning.md`.
 - Dates are ISO-8601 strings (`YYYY-MM-DD`), not `google.type.Date`, so YAML stays readable.
 - After every proto change, run `pnpm generate` and commit `gen/` in the same commit. CI fails if `gen/` is stale.
-- The S1 core model (typed entity bodies, effects, overrides, release bundles) is described in `docs/model.md`: release order, stacking, overrides, choice scope and the validation layers. Fixtures are in `test/fixtures/`. `docs/migration/s2-sf2e-data.md` covers moving sf2e-data onto it.
+- The S1 core model (typed entity bodies, effects, overrides, release bundles) is described in `docs/model.md`: release order, stacking, overrides, choice scope, reference conventions, core formulas and the validation layers. Fixtures are in `test/fixtures/`. `docs/migration/s2-sf2e-data.md` covers moving sf2e-data onto it.
 
 ## Project family
 

@@ -11,23 +11,36 @@ sf2e-data was written against the Phase-0 schema. S1 restructures the model befo
 - **`type` becomes the body member.** An entity sets exactly one of `ancestry`, `heritage`, `background`, `class`, `subclass`, `classFeature`, `feat`, `skill`, `condition`, `trait`, `progression`, `variant`, `spell`, `language`, `sense`, `movement`, `damageType`, `weaponGroup`, `tradition` or `item`. The folder `entities/<type>/` stays keyed by the member name, and the id prefix is the member name with `_` changed to `-`. The Phase-0 `type` and `level` fields are rejected; `level` now lives in the body that has one.
 - **Vocabulary entities are added.** Traditions, languages, senses, movement types, damage types, weapon groups, traits and skills are entities, and other entities reference them by id (for example `traditionId`, `damageTypeId`, `groupId`).
 - **Manifest `kind` and `license` values use prefixed enum names** (`SOURCE_KIND_RULEBOOK`, `LICENSE_ORC`).
+- **`Source.kind`, `Source.license` and `TextBlock.origin` must be set** to a real value; `*_UNSPECIFIED` is rejected, and `origin` is required.
+- **Ancestries express speed, boosts and languages as effects** (`setSpeed` with a `movementId`, `attributeBoosts`, `grantLanguage`), the same way backgrounds do. `AncestryBody` keeps only `hp` and `size`.
+- **References in string fields follow the conventions in [../model.md](../model.md#reference-conventions)**: skill selector keys are skill ids (`skill.<x>`), save keys are `fortitude`, `reflex` or `will`, `TERM_KIND_SELF_CONDITION` and `TERM_KIND_HAS_ENTITY` values are entity ids, and trait names must have a matching `trait.<name>` entity.
 - **Validate with the strict JSON Schema and `fromJson`.** The JSON Schema does not enforce oneofs.
 
 ## Authoring layout and bundling
 
 - **The per-file layout stays as authoring input**: `source.yaml`, `release.yaml`, `entities/<type>/<id>.yaml` and `overrides/*.yaml`. The bundler assembles one `ReleaseBundle` per release from those files, and the bundle is what the schema validates.
-- **`Source` and `SourceRelease` fields are unchanged** apart from the prefixed enum names above and `supersedes` becoming `ReleaseRef[]`. Every field `tools/load.ts` reads today (`id`, `title`, `kind`, `productCode`, `publisher`, `license`, `attribution`, `trademarkNotice`, `authors`; `sourceId`, `releaseDate`, `label`, `retrievedOn`, `supersedes`) keeps its name. `Source.homepageUrl` is a new optional field.
+- **`Source` and `SourceRelease` fields are unchanged** apart from the prefixed enum names above and `supersedes` becoming `ReleaseRef[]`. Every field `tools/load.ts` reads today (`id`, `title`, `kind`, `productCode`, `publisher`, `license`, `attribution`, `trademarkNotice`, `authors`; `sourceId`, `releaseDate`, `label`, `retrievedOn`, `supersedes`) keeps its name. `Source.homepageUrl` exists in the schema but is new to sf2e-data's types, so add it there as an optional field.
 - **`validate.ts` `ID_RE` must change.** It allows only two segments (`^[a-z][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$`). Replace it with the schema's id pattern, `^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$`, which allows more segments.
 - **The "id starts with `e.type`" check is replaced.** The new rule is that the id prefix equals the body member name, with `_` changed to `-` (`class_feature` gives `class-feature.<slug>`).
+
+## Authoring notes
+
+- **Quote every date.** Write `releaseDate: "2026-01-01"`, not `releaseDate: 2026-01-01`. Dates are strings in the schema, and a YAML 1.1 parser (or a schema-aware one) may turn an unquoted date into a timestamp, which then fails validation or round-trips differently. The same goes for `retrievedOn` and `provenance.releaseDate`.
 
 ## S2 validator duties
 
 The generated layers do not check these, so the sf2e-data validator must:
 
-- check `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON;
-- require the `Entity` fields on non-PATCH entities;
+- check `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON, and that a PATCH `fieldMask` path naming a body member (such as `feat.level`) names the target's body member, the same oneof case as the target (otherwise the patch clears the target's body and switches its kind);
+- require the `Entity` fields on non-PATCH entities, including the body (protovalidate enforces the body for bundle entities and REPLACE overrides through CEL rules; a PATCH entity may omit it);
 - check the id prefix equals the body member (`_` to `-`);
 - check REPLACE and PATCH carry `entity`, PATCH carries `fieldMask`, and REMOVE carries neither;
 - check `entity.id` equals `targetId`;
-- reject an empty oneof (`buf.validate.oneof.required` is enforced only by protovalidate);
+- reject an empty oneof (`buf.validate.oneof.required` is enforced only by protovalidate), and require `TextBlock.origin`;
+- check `Effect.id` and `ChoiceSet.id` are unique within an entity, so choice references are unambiguous;
+- check `supersedes` has no cycle, and order releases as "Release order" in [../model.md](../model.md) describes (superseded releases first);
+- check `toggleId` is set exactly when `activation` is `ACTIVATION_TOGGLED`;
+- check `Selector.key`, `Term.value` and `Ref.entityId` follow the reference conventions, and that `GrantSpellcasting.choiceIds` and `Term.choiceId` resolve within the entity;
+- check that `GrantSpellcasting.id`s are unique across the bundle (they are character-scoped), and that every `SPELL_ATTACK`/`SPELL_DC` selector key names one of them, wherever it was granted;
+- for `TERM_KIND_CHOICE_EQUALS`, check `Term.choiceId` names a `ChoiceSet` in the same entity and `Term.value` is an entity id (no `<choice>=<id>` strings);
 - check every referenced entity id resolves (see "Validation layers" in [../model.md](../model.md)).
