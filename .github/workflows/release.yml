@@ -16,7 +16,7 @@ jobs:
       - name: Build tarball
         run: |
           name="sf2e-schema-${GITHUB_REF_NAME}"
-          tar -czf "${name}.tar.gz" --transform "s,^,${name}/," proto gen/jsonschema LICENSE NOTICE LEGAL.md
+          tar -czf "${name}.tar.gz" --transform "s,^,${name}/," proto gen/jsonschema buf.yaml buf.lock LICENSE NOTICE LEGAL.md
 
       - name: Create GitHub Release
         env:

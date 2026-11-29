@@ -1,6 +1,6 @@
 # Versioning
 
-sf2e-schema uses [Semantic Versioning](https://semver.org/). A release is a git tag `vX.Y.Z` on `main`. Each tag includes the protos and the committed generated output (`gen/ts`, `gen/jsonschema`), and the release workflow attaches a tarball of `proto/` and `gen/jsonschema/` to a GitHub Release.
+sf2e-schema uses [Semantic Versioning](https://semver.org/). A release is a git tag `vX.Y.Z` on `main`. Each tag includes the protos and the committed generated output (`gen/ts`, `gen/jsonschema`), and the release workflow attaches a tarball of `proto/`, `gen/jsonschema/`, `buf.yaml` and `buf.lock` (plus the license and legal files) to a GitHub Release. Before tagging, set `version` in `package.json` to the release version in a PR to `main`, then tag that PR's merge commit.
 
 ## What each part of the version means
 
