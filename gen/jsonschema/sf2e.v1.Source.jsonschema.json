@@ -41,7 +41,6 @@
       "anyOf": [
         {
           "enum": [
-            "SOURCE_KIND_UNSPECIFIED",
             "SOURCE_KIND_RULEBOOK",
             "SOURCE_KIND_ERRATA",
             "SOURCE_KIND_FAQ",
@@ -52,8 +51,8 @@
           "type": "string"
         },
         {
-          "maximum": 2147483647,
-          "minimum": -2147483648,
+          "maximum": 6,
+          "minimum": 1,
           "type": "integer"
         }
       ],
@@ -63,7 +62,6 @@
       "anyOf": [
         {
           "enum": [
-            "LICENSE_UNSPECIFIED",
             "LICENSE_ORC",
             "LICENSE_CUP_REFERENCE",
             "LICENSE_ORIGINAL"
@@ -71,8 +69,8 @@
           "type": "string"
         },
         {
-          "maximum": 2147483647,
-          "minimum": -2147483648,
+          "maximum": 3,
+          "minimum": 1,
           "type": "integer"
         }
       ],

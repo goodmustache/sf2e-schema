@@ -1,0 +1,60 @@
+{
+  "$id": "sf2e.v1.ItemBody.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An item.",
+  "properties": {
+    "armor": {
+      "$ref": "sf2e.v1.ArmorStats.jsonschema.json"
+    },
+    "bulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.json"
+    },
+    "hands": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "level": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "price": {
+      "$ref": "sf2e.v1.Price.jsonschema.json"
+    },
+    "shield": {
+      "$ref": "sf2e.v1.ShieldStats.jsonschema.json"
+    },
+    "usage": {
+      "type": "string"
+    },
+    "variants": {
+      "items": {
+        "$ref": "sf2e.v1.ItemVariant.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "weapon": {
+      "$ref": "sf2e.v1.WeaponStats.jsonschema.json"
+    }
+  },
+  "title": "Item Body",
+  "type": "object"
+}

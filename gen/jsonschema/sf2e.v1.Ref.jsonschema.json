@@ -1,0 +1,76 @@
+{
+  "$id": "sf2e.v1.Ref.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A reference to a value known at evaluation time.",
+  "patternProperties": {
+    "^(choice_id)$": {
+      "description": "Used when kind is REF_KIND_CHOICE.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "^(entity_id)$": {
+      "description": "The entity the ref reads, for example the condition for\n REF_KIND_CONDITION_VALUE. May be unset for other kinds.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "attribute": {
+      "anyOf": [
+        {
+          "enum": [
+            "ATTRIBUTE_STRENGTH",
+            "ATTRIBUTE_DEXTERITY",
+            "ATTRIBUTE_CONSTITUTION",
+            "ATTRIBUTE_INTELLIGENCE",
+            "ATTRIBUTE_WISDOM",
+            "ATTRIBUTE_CHARISMA"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Used when kind is REF_KIND_ATTRIBUTE_MODIFIER.",
+      "title": "Attribute"
+    },
+    "choiceId": {
+      "description": "Used when kind is REF_KIND_CHOICE.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "entityId": {
+      "description": "The entity the ref reads, for example the condition for\n REF_KIND_CONDITION_VALUE. May be unset for other kinds.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "REF_KIND_LEVEL",
+            "REF_KIND_ATTRIBUTE_MODIFIER",
+            "REF_KIND_CHOICE",
+            "REF_KIND_ITEM_GRADE",
+            "REF_KIND_ITEM_LEVEL",
+            "REF_KIND_CONDITION_VALUE",
+            "REF_KIND_KEY_ATTRIBUTE_MODIFIER"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Ref Kind"
+    }
+  },
+  "title": "Ref",
+  "type": "object"
+}

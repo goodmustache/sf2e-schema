@@ -1,0 +1,19 @@
+{
+  "$id": "sf2e.v1.GrantEntity.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants another entity.",
+  "properties": {
+    "choiceId": {
+      "description": "The id of a ChoiceSet whose pick is granted. A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "entityId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "title": "Grant Entity",
+  "type": "object"
+}

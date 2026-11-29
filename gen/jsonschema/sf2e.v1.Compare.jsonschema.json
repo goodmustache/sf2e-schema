@@ -1,0 +1,37 @@
+{
+  "$id": "sf2e.v1.Compare.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Compares two expressions.",
+  "properties": {
+    "lhs": {
+      "$ref": "sf2e.v1.Expr.jsonschema.json"
+    },
+    "op": {
+      "anyOf": [
+        {
+          "enum": [
+            "COMPARE_OP_EQ",
+            "COMPARE_OP_NE",
+            "COMPARE_OP_LT",
+            "COMPARE_OP_LE",
+            "COMPARE_OP_GT",
+            "COMPARE_OP_GE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Compare Op"
+    },
+    "rhs": {
+      "$ref": "sf2e.v1.Expr.jsonschema.json"
+    }
+  },
+  "title": "Compare",
+  "type": "object"
+}

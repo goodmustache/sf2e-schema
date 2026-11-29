@@ -1,0 +1,74 @@
+{
+  "$id": "sf2e.v1.ChoiceFilter.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Selects the entities a choice may pick from.",
+  "properties": {
+    "kind": {
+      "description": "The kind of entity the choice picks.",
+      "enum": [
+        "ENTITY_KIND_ANCESTRY",
+        "ENTITY_KIND_HERITAGE",
+        "ENTITY_KIND_BACKGROUND",
+        "ENTITY_KIND_CLASS",
+        "ENTITY_KIND_SUBCLASS",
+        "ENTITY_KIND_CLASS_FEATURE",
+        "ENTITY_KIND_FEAT",
+        "ENTITY_KIND_SKILL",
+        "ENTITY_KIND_CONDITION",
+        "ENTITY_KIND_TRAIT",
+        "ENTITY_KIND_PROGRESSION",
+        "ENTITY_KIND_VARIANT",
+        "ENTITY_KIND_SPELL",
+        "ENTITY_KIND_LANGUAGE",
+        "ENTITY_KIND_SENSE",
+        "ENTITY_KIND_MOVEMENT",
+        "ENTITY_KIND_DAMAGE_TYPE",
+        "ENTITY_KIND_WEAPON_GROUP",
+        "ENTITY_KIND_TRADITION",
+        "ENTITY_KIND_ITEM"
+      ],
+      "title": "Entity Kind",
+      "type": "string"
+    },
+    "matchesChoice": {
+      "description": "The id of an earlier ChoiceSet this filter matches against. A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "maxLevel": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    },
+    "rarity": {
+      "enum": [
+        "RARITY_COMMON",
+        "RARITY_UNCOMMON",
+        "RARITY_RARE",
+        "RARITY_UNIQUE"
+      ],
+      "title": "Rarity",
+      "type": "string"
+    },
+    "traditionId": {
+      "description": "Matches spells whose `traditions` contain this tradition id.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "traits": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "traitsMatch": {
+      "enum": [
+        "TRAITS_MATCH_ANY",
+        "TRAITS_MATCH_ALL"
+      ],
+      "title": "Traits Match",
+      "type": "string"
+    }
+  },
+  "title": "Choice Filter",
+  "type": "object"
+}

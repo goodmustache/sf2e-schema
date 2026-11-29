@@ -1,0 +1,19 @@
+{
+  "$id": "sf2e.v1.Manifest.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Index of all published bundles, grouped by source.",
+  "properties": {
+    "schemaVersion": {
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "sf2e.v1.ManifestSource.jsonschema.strict.json"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Manifest",
+  "type": "object"
+}

@@ -6,10 +6,12 @@
   "patternProperties": {
     "^(release_date)$": {
       "description": "Publication date of this release, \"YYYY-MM-DD\".",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
     "^(retrieved_on)$": {
       "description": "Date the release was retrieved/checked for this project, \"YYYY-MM-DD\".",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
     "^(source_id)$": {
@@ -24,10 +26,12 @@
     },
     "releaseDate": {
       "description": "Publication date of this release, \"YYYY-MM-DD\".",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
     "retrievedOn": {
       "description": "Date the release was retrieved/checked for this project, \"YYYY-MM-DD\".",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
     "sourceId": {

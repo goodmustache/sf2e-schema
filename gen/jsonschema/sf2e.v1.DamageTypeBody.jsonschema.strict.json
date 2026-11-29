@@ -1,0 +1,9 @@
+{
+  "$id": "sf2e.v1.DamageTypeBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A damage type.",
+  "properties": {},
+  "title": "Damage Type Body",
+  "type": "object"
+}

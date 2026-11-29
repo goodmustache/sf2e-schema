@@ -1,0 +1,41 @@
+{
+  "$id": "sf2e.v1.LevelTableEntry.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One step of a LevelTable.",
+  "patternProperties": {
+    "^(min_level)$": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "properties": {
+    "minLevel": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "value": {
+      "$ref": "sf2e.v1.Expr.jsonschema.json"
+    }
+  },
+  "title": "Level Table Entry",
+  "type": "object"
+}

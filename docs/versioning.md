@@ -10,11 +10,22 @@ sf2e-schema uses [Semantic Versioning](https://semver.org/). A release is a git 
 | **MINOR** | Additive, backward-compatible changes inside the current package. | New messages, new fields, new enum values, new files |
 | **PATCH** | No change to the wire or JSON format. | Comments and docs, generator configuration that produces equivalent output |
 
-While the version is `0.x`, the model is still being designed (roadmap item S1) and minor releases may break compatibility. From `1.0.0` the rules above are strict.
+While the version is `0.x`, the model is still being designed (roadmap item S1) and a minor release may break compatibility, but only through the procedure below. From `1.0.0` the rules above are strict.
+
+## The breaking gate
+
+From `v0.1.0`, the first tag, the CI breaking gate is on: `pnpm breaking` runs `buf breaking` (FILE rules) against the highest `v*` tag, and a breaking change fails CI. Before the first tag there is nothing released to break, so the check skips.
+
+An intentional `0.x` break is done like this:
+
+1. In the PR that makes the break, and in that PR only, set `BUF_BREAKING_AGAINST` (in the CI workflow's breaking step) to the commit being replaced, that is, the PR's base commit on `main`. The gate then checks the PR against its own base instead of the last tag, so it still catches any break beyond the intended one. Keep the override until the new tag exists: the gate compares later PRs against the highest tag, which still has the pre-break schema.
+2. Call the break out in the PR description: what changed, and how data or code migrates.
+3. Right after the merge, tag the next MINOR version (`0.x+1.0`) on the merge commit, and call the break out again in the release notes.
+4. Only then, in a follow-up PR, remove the override. The gate now compares against the new tag, which has the post-break schema, so it stays green until the new tag exists and never needs the override again.
 
 ## Compatibility rules within `sf2e.v1`
 
-- Never break wire or JSON compatibility. CI runs `buf breaking` (FILE rules) against `main`.
+- Never break wire or JSON compatibility. CI runs `buf breaking` (FILE rules) against the latest `v*` tag, and skips while no tag exists. Set `BUF_BREAKING_AGAINST` to compare against something else (see "The breaking gate" for the only time that is allowed in `0.x`). If `git tag` fails, the check fails rather than skipping.
 - Never reuse or renumber a field number or enum value.
 - Never rename a field or enum value. The proto3 JSON mapping uses the names, so a rename breaks data.
 

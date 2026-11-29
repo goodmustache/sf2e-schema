@@ -1,0 +1,12 @@
+message: Entity
+value:
+  id: background.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  background: {}

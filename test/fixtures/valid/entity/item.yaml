@@ -1,0 +1,49 @@
+message: Entity
+value:
+  id: item.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  item:
+    level: 1
+    price:
+      credits: 100
+    bulk:
+      kind: BULK_KIND_LIGHT
+    hands: 1
+    usage: held in 1 hand
+    weapon:
+      damage:
+        dice: 1
+        die: 6
+        damageTypeId: damage-type.example
+      groupId: weapon-group.example
+      range: 60
+      reload: 1
+      magazine: 10
+      expend: 1
+      upgradeSlots: 2
+      category: WEAPON_CATEGORY_MARTIAL
+    armor:
+      acBonus: 2
+      dexCap: 3
+      checkPenalty: 1
+      speedPenalty: 5
+      upgradeSlots: 1
+      category: ARMOR_CATEGORY_LIGHT
+      strengthRequirement: 1
+    shield:
+      acBonus: 1
+      hardness: 5
+      hp: 20
+      brokenThreshold: 10
+    variants:
+      - grade: ITEM_GRADE_TACTICAL
+        level: 3
+        price:
+          credits: 300

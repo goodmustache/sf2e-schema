@@ -1,0 +1,32 @@
+{
+  "$id": "sf2e.v1.ReleaseBundle.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Everything one release of one source contributes.",
+  "properties": {
+    "entities": {
+      "description": "Every entity must set a body (a partial, bodiless entity is only valid\n inside a PATCH override).",
+      "items": {
+        "$ref": "sf2e.v1.Entity.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "overrides": {
+      "items": {
+        "$ref": "sf2e.v1.Override.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "release": {
+      "$ref": "sf2e.v1.SourceRelease.jsonschema.strict.json"
+    },
+    "schemaVersion": {
+      "type": "string"
+    },
+    "source": {
+      "$ref": "sf2e.v1.Source.jsonschema.strict.json"
+    }
+  },
+  "title": "Release Bundle",
+  "type": "object"
+}

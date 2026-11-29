@@ -1,0 +1,26 @@
+message: Entity
+value:
+  id: class.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  class:
+    keyAttributes:
+      - ATTRIBUTE_DEXTERITY
+    hpPerLevel: 8
+    additionalSkills:
+      constant: 3
+    advancement:
+      - level: 1
+        featureIds:
+          - class-feature.example
+    subclassSlots:
+      - id: style
+        label: Style
+        level: 1
+        subclassKind: style

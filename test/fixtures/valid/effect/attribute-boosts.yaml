@@ -1,0 +1,13 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  attributeBoosts:
+    fixed:
+      - ATTRIBUTE_STRENGTH
+    freeCount: 2
+    chooseOneOf:
+      - attributes:
+          - ATTRIBUTE_WISDOM
+          - ATTRIBUTE_CHARISMA
+    flaws:
+      - ATTRIBUTE_INTELLIGENCE

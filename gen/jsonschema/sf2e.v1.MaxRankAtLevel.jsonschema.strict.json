@@ -1,0 +1,26 @@
+{
+  "$id": "sf2e.v1.MaxRankAtLevel.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The highest proficiency rank reachable at a level.",
+  "properties": {
+    "level": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "rank": {
+      "enum": [
+        "PROFICIENCY_RANK_UNTRAINED",
+        "PROFICIENCY_RANK_TRAINED",
+        "PROFICIENCY_RANK_EXPERT",
+        "PROFICIENCY_RANK_MASTER",
+        "PROFICIENCY_RANK_LEGENDARY"
+      ],
+      "title": "Proficiency Rank",
+      "type": "string"
+    }
+  },
+  "title": "Max Rank At Level",
+  "type": "object"
+}

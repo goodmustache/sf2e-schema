@@ -1,11 +1,12 @@
 // Tests for docs/specs/schema-tooling.md.
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { create, fromJson, toJson, equals } from "@bufbuild/protobuf";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { afterAll, describe, expect, it } from "vitest";
+import { file_sf2e_v1_common } from "../gen/ts/sf2e/v1/common_pb.js";
 import { file_sf2e_v1_entity } from "../gen/ts/sf2e/v1/entity_pb.js";
 import { License, SourceKind, SourceSchema, file_sf2e_v1_source } from "../gen/ts/sf2e/v1/source_pb.js";
 import { file_sf2e_v1_text } from "../gen/ts/sf2e/v1/text_pb.js";
@@ -69,7 +70,7 @@ describe("schema tooling", () => {
     const strictSource = () => ajv.getSchema("sf2e.v1.Source.jsonschema.strict.json")!;
 
     it("[SCHEMA-003] emits lenient and strict schemas for every top-level message", () => {
-      const messages = [file_sf2e_v1_source, file_sf2e_v1_text, file_sf2e_v1_entity].flatMap((f) =>
+      const messages = [file_sf2e_v1_source, file_sf2e_v1_text, file_sf2e_v1_entity, file_sf2e_v1_common].flatMap((f) =>
         f.messages.map((m) => m.typeName),
       );
       expect(messages.length).toBeGreaterThan(0);
@@ -95,11 +96,10 @@ describe("schema tooling", () => {
       const validate = ajv.getSchema("sf2e.v1.Entity.jsonschema.strict.json")!;
       const entity = {
         id: "feat.example",
-        type: "feat",
         name: "Example",
-        level: 1,
         traits: [{ name: "general" }],
         text: [{ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Example text.", page: 12 }],
+        feat: { level: 1, category: "FEAT_CATEGORY_GENERAL" },
         provenance: { sourceId: "player-core", releaseDate: "2025-08-01", page: 12 },
       };
       expect(validate(entity), JSON.stringify(validate.errors)).toBe(true);
@@ -125,5 +125,37 @@ describe("schema tooling", () => {
         expect(readFileSync(join(fresh, f), "utf8"), f).toBe(readFileSync(join(committed, f), "utf8"));
       }
     }, 60_000);
+  });
+});
+
+describe("[SCHEMA-005] ORC scope in LEGAL.md", () => {
+  const statement = "Game mechanics in this repository, whether reproduced, paraphrased or summarized";
+  const guard = join(root, "scripts", "repo-guard.mjs");
+  const dirs: string[] = [];
+  afterAll(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  });
+  function guardIn(legal: string) {
+    const dir = mkdtempSync(join(tmpdir(), "sf2e-guard-"));
+    dirs.push(dir);
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    for (const f of ["LICENSE", "NOTICE"]) writeFileSync(join(dir, f), readFileSync(join(root, f)));
+    writeFileSync(join(dir, "LEGAL.md"), legal);
+    return spawnSync("node", [guard], { cwd: dir, encoding: "utf8" });
+  }
+
+  it("[SCHEMA-005] LEGAL.md keeps game mechanics under ORC, not Apache-2.0", () => {
+    const legal = readFileSync(join(root, "LEGAL.md"), "utf8");
+    expect(legal).toContain(statement);
+    expect(legal).toMatch(/does not relicense ORC Licensed Material/);
+  });
+
+  it("[SCHEMA-005] pnpm guard fails without the statement", () => {
+    const legal = readFileSync(join(root, "LEGAL.md"), "utf8");
+    expect(guardIn(legal).status).toBe(0);
+    const stripped = legal.split("\n").filter((l) => !l.includes(statement)).join("\n");
+    const r = guardIn(stripped);
+    expect(r.status, r.stdout).not.toBe(0);
+    expect(r.stdout).toContain(statement);
   });
 });

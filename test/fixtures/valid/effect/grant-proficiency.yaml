@@ -1,0 +1,9 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantProficiency:
+    selector:
+      target: SELECTOR_TARGET_SAVE
+      key: reflex
+    rank: PROFICIENCY_RANK_EXPERT
+    onRedundant: ON_REDUNDANT_CHOOSE_SKILL

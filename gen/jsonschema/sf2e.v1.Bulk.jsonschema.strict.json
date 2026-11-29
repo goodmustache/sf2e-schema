@@ -1,0 +1,25 @@
+{
+  "$id": "sf2e.v1.Bulk.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The bulk of an item.",
+  "properties": {
+    "kind": {
+      "enum": [
+        "BULK_KIND_VALUE",
+        "BULK_KIND_LIGHT",
+        "BULK_KIND_NEGLIGIBLE"
+      ],
+      "title": "Bulk Kind",
+      "type": "string"
+    },
+    "value": {
+      "description": "The amount, when `kind` is `BULK_KIND_VALUE`.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Bulk",
+  "type": "object"
+}

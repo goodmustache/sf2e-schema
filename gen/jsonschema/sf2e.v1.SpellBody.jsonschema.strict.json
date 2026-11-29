@@ -1,0 +1,28 @@
+{
+  "$id": "sf2e.v1.SpellBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A spell.",
+  "properties": {
+    "cantrip": {
+      "type": "boolean"
+    },
+    "cast": {
+      "$ref": "sf2e.v1.ActionCost.jsonschema.strict.json"
+    },
+    "rank": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "traditions": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Spell Body",
+  "type": "object"
+}

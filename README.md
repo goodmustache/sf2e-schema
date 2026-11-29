@@ -1,6 +1,6 @@
 # sf2e-schema
 
-A versioned, tool-neutral data model for **Starfinder Second Edition** game content. It covers sources and releases, entities, overrides and errata, effects, and Society chronicles. It is written in Protobuf and also published as JSON Schema and generated TypeScript types.
+A versioned, tool-neutral data model for **Starfinder Second Edition** game content. It covers sources and releases, entities, overrides and errata, effects, and the universal build rules (progression and variant rules). Society chronicles and boons come later (roadmap S11). It is written in Protobuf and also published as JSON Schema and generated TypeScript types.
 
 The schema doesn't contain any game data; that lives in [sf2e-data](https://github.com/goodmustache/sf2e-data). The first consumer is [Telescope](https://github.com/goodmustache/telescope), and any tool can use the schema.
 
@@ -14,6 +14,20 @@ Releases are git tags (`vX.Y.Z`). Depend on an exact tag; see [docs/versioning.m
 pnpm add github:goodmustache/sf2e-schema#v0.1.0
 ```
 
+### Using the protos
+
+The package ships `proto/` together with `buf.yaml` and `buf.lock`. The protos import `buf/validate/validate.proto` from the [`buf.build/bufbuild/protovalidate`](https://buf.build/bufbuild/protovalidate) module, which is not shipped:
+
+- **buf**: the shipped `buf.yaml` declares the dependency and `buf.lock` pins it, so `buf build` and `buf generate` resolve it.
+- **protoc**: export the module first, then add it to the include path:
+
+  ```sh
+  buf export buf.build/bufbuild/protovalidate -o vendor/protovalidate
+  protoc -I node_modules/@goodmustache/sf2e-schema/proto -I vendor/protovalidate ...
+  ```
+
+The generated TypeScript and JSON Schema don't need this: `gen/ts/buf/validate/` is generated alongside the rest.
+
 ### TypeScript
 
 The generated [protobuf-es v2](https://github.com/bufbuild/protobuf-es) code is exported under `./ts/*` (ESM). It needs `@bufbuild/protobuf` v2.
@@ -22,9 +36,13 @@ The generated [protobuf-es v2](https://github.com/bufbuild/protobuf-es) code is 
 import { create, fromJson, toJson } from "@bufbuild/protobuf";
 import { SourceSchema, SourceKind } from "@goodmustache/sf2e-schema/ts/sf2e/v1/source_pb.js";
 
-const source = create(SourceSchema, { id: "player-core", kind: SourceKind.RULEBOOK });
+const source = create(SourceSchema, { id: "example", kind: SourceKind.RULEBOOK });
 const json = toJson(SourceSchema, source); // proto3 JSON: lowerCamelCase fields, enum names
 ```
+
+### Validating data
+
+Run **both** the strict JSON Schema and `fromJson`: the JSON Schema does not enforce oneofs. Some rules are left to the sf2e-data validator. See [docs/model.md](docs/model.md) ("Validation layers"). A worked example is [test/fixtures/valid/l1-caster/bundle.yaml](test/fixtures/valid/l1-caster/bundle.yaml).
 
 ### JSON Schema
 
@@ -43,7 +61,7 @@ You need Node 26+, pnpm and [buf](https://buf.build/docs/cli/installation/).
 pnpm install
 pnpm generate     # regenerate gen/ from proto/ (commit the result)
 pnpm lint         # buf lint + format check
-pnpm breaking     # buf breaking against main
+pnpm breaking     # buf breaking against the latest v* tag
 pnpm typecheck
 pnpm test
 pnpm spec:check

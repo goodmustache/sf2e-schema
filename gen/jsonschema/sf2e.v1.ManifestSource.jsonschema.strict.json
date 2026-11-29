@@ -1,0 +1,42 @@
+{
+  "$id": "sf2e.v1.ManifestSource.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "SOURCE_KIND_RULEBOOK",
+        "SOURCE_KIND_ERRATA",
+        "SOURCE_KIND_FAQ",
+        "SOURCE_KIND_GUIDE",
+        "SOURCE_KIND_SCENARIO",
+        "SOURCE_KIND_ADVENTURE"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "license": {
+      "enum": [
+        "LICENSE_ORC",
+        "LICENSE_CUP_REFERENCE",
+        "LICENSE_ORIGINAL"
+      ],
+      "title": "License",
+      "type": "string"
+    },
+    "releases": {
+      "items": {
+        "$ref": "sf2e.v1.ManifestRelease.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "title": "Manifest Source",
+  "type": "object"
+}

@@ -1,0 +1,19 @@
+{
+  "$id": "sf2e.v1.SubclassBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A subclass.",
+  "properties": {
+    "classId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "subclassKind": {
+      "description": "A local slug, matching `SubclassSlot.subclass_kind`.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "title": "Subclass Body",
+  "type": "object"
+}

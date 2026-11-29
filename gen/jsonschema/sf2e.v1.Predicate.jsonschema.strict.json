@@ -1,0 +1,25 @@
+{
+  "$id": "sf2e.v1.Predicate.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A boolean condition.",
+  "properties": {
+    "all": {
+      "$ref": "sf2e.v1.PredicateList.jsonschema.strict.json"
+    },
+    "any": {
+      "$ref": "sf2e.v1.PredicateList.jsonschema.strict.json"
+    },
+    "compare": {
+      "$ref": "sf2e.v1.Compare.jsonschema.strict.json"
+    },
+    "not": {
+      "$ref": "#"
+    },
+    "term": {
+      "$ref": "sf2e.v1.Term.jsonschema.strict.json"
+    }
+  },
+  "title": "Predicate",
+  "type": "object"
+}

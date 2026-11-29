@@ -1,0 +1,5 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_UNSPECIFIED
+  note: {}

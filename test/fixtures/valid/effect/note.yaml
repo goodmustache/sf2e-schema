@@ -1,0 +1,7 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  note:
+    selector:
+      target: SELECTOR_TARGET_PERCEPTION
+    markdown: An example note.

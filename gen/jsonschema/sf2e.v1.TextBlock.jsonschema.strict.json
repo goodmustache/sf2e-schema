@@ -10,7 +10,6 @@
     },
     "origin": {
       "enum": [
-        "TEXT_ORIGIN_UNSPECIFIED",
         "TEXT_ORIGIN_VERBATIM_ORC",
         "TEXT_ORIGIN_PARAPHRASE",
         "TEXT_ORIGIN_ORIGINAL"
@@ -25,6 +24,9 @@
       "type": "integer"
     }
   },
+  "required": [
+    "origin"
+  ],
   "title": "Text Block",
   "type": "object"
 }

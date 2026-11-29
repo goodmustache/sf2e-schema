@@ -1,0 +1,54 @@
+{
+  "$id": "sf2e.v1.Term.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A leaf test.",
+  "properties": {
+    "choiceId": {
+      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local\n slug naming a ChoiceSet in the same entity; `value` is the entity id the\n pick must equal.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "TERM_KIND_SELF_TRAIT",
+        "TERM_KIND_SELF_CONDITION",
+        "TERM_KIND_HAS_ENTITY",
+        "TERM_KIND_PROFICIENCY_AT_LEAST",
+        "TERM_KIND_EFFECT_TRAIT",
+        "TERM_KIND_ACTION_TRAIT",
+        "TERM_KIND_ITEM_TRAIT",
+        "TERM_KIND_WEAPON_GROUP",
+        "TERM_KIND_WEAPON_CATEGORY",
+        "TERM_KIND_ARMOR_CATEGORY",
+        "TERM_KIND_TARGET_TRAIT",
+        "TERM_KIND_CHOICE_EQUALS",
+        "TERM_KIND_TOGGLE_ACTIVE"
+      ],
+      "title": "Term Kind",
+      "type": "string"
+    },
+    "rank": {
+      "description": "The minimum rank, for TERM_KIND_PROFICIENCY_AT_LEAST.",
+      "enum": [
+        "PROFICIENCY_RANK_UNTRAINED",
+        "PROFICIENCY_RANK_TRAINED",
+        "PROFICIENCY_RANK_EXPERT",
+        "PROFICIENCY_RANK_MASTER",
+        "PROFICIENCY_RANK_LEGENDARY"
+      ],
+      "title": "Proficiency Rank",
+      "type": "string"
+    },
+    "selector": {
+      "$ref": "sf2e.v1.Selector.jsonschema.strict.json",
+      "description": "The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST."
+    },
+    "value": {
+      "description": "The tested value; its format depends on `kind` (see docs/model.md,\n \"Reference conventions\"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For\n TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).",
+      "type": "string"
+    }
+  },
+  "title": "Term",
+  "type": "object"
+}

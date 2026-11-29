@@ -1,0 +1,84 @@
+{
+  "$id": "sf2e.v1.Effect.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One rule applied by an entity.",
+  "properties": {
+    "activation": {
+      "enum": [
+        "ACTIVATION_PASSIVE",
+        "ACTIVATION_TOGGLED",
+        "ACTIVATION_WHILE_EQUIPPED",
+        "ACTIVATION_WHILE_INVESTED",
+        "ACTIVATION_WHILE_WIELDED"
+      ],
+      "title": "Activation",
+      "type": "string"
+    },
+    "attributeBoosts": {
+      "$ref": "sf2e.v1.AttributeBoosts.jsonschema.strict.json"
+    },
+    "choiceSet": {
+      "$ref": "sf2e.v1.ChoiceSet.jsonschema.strict.json"
+    },
+    "grantEntity": {
+      "$ref": "sf2e.v1.GrantEntity.jsonschema.strict.json"
+    },
+    "grantFeatSlot": {
+      "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.strict.json"
+    },
+    "grantLanguage": {
+      "$ref": "sf2e.v1.GrantLanguage.jsonschema.strict.json"
+    },
+    "grantProficiency": {
+      "$ref": "sf2e.v1.GrantProficiency.jsonschema.strict.json"
+    },
+    "grantSense": {
+      "$ref": "sf2e.v1.GrantSense.jsonschema.strict.json"
+    },
+    "grantSpellcasting": {
+      "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.strict.json"
+    },
+    "id": {
+      "description": "A local slug, unique within the entity.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "immunity": {
+      "$ref": "sf2e.v1.Immunity.jsonschema.strict.json"
+    },
+    "label": {
+      "description": "Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.",
+      "type": "string"
+    },
+    "modifier": {
+      "$ref": "sf2e.v1.Modifier.jsonschema.strict.json"
+    },
+    "note": {
+      "$ref": "sf2e.v1.Note.jsonschema.strict.json"
+    },
+    "resistance": {
+      "$ref": "sf2e.v1.DamageAdjustment.jsonschema.strict.json"
+    },
+    "resource": {
+      "$ref": "sf2e.v1.Resource.jsonschema.strict.json"
+    },
+    "setSpeed": {
+      "$ref": "sf2e.v1.SetSpeed.jsonschema.strict.json"
+    },
+    "toggleId": {
+      "description": "Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).\n A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "weakness": {
+      "$ref": "sf2e.v1.DamageAdjustment.jsonschema.strict.json"
+    },
+    "when": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.strict.json",
+      "description": "The effect applies only while this holds."
+    }
+  },
+  "title": "Effect",
+  "type": "object"
+}

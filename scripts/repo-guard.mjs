@@ -25,6 +25,7 @@ if (existsSync("LEGAL.md")) {
     "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067",
     "Reserved Material",
     "Expressly Designated Licensed Material",
+    "Game mechanics in this repository, whether reproduced, paraphrased or summarized",
   ];
   for (const r of required) if (!legal.includes(r)) errors.push(`LEGAL.md is missing required notice text: "${r}"`);
 }

@@ -1,0 +1,12 @@
+message: Effect
+value:
+  id: example-bonus
+  activation: ACTIVATION_PASSIVE
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_SKILL
+      key: skill.example-skill
+    bonusType: BONUS_TYPE_CIRCUMSTANCE
+    value:
+      constant: 1
+    label: Example bonus

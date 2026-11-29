@@ -1,0 +1,40 @@
+// Names the statistic a modifier or proficiency applies to.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+
+// The kind of statistic selected.
+enum SelectorTarget {
+  SELECTOR_TARGET_UNSPECIFIED = 0;
+  SELECTOR_TARGET_SAVE = 1;
+  SELECTOR_TARGET_SKILL = 2;
+  SELECTOR_TARGET_PERCEPTION = 3;
+  SELECTOR_TARGET_AC = 4;
+  SELECTOR_TARGET_CLASS_DC = 5;
+  SELECTOR_TARGET_STRIKE_ATTACK = 6;
+  SELECTOR_TARGET_STRIKE_DAMAGE = 7;
+  SELECTOR_TARGET_SPELL_ATTACK = 8;
+  SELECTOR_TARGET_SPELL_DC = 9;
+  SELECTOR_TARGET_SPEED = 10;
+  SELECTOR_TARGET_HP_MAX = 11;
+  SELECTOR_TARGET_ALL_SAVES = 12;
+  SELECTOR_TARGET_ALL_SKILLS = 13;
+  SELECTOR_TARGET_ALL_CHECKS = 14;
+  SELECTOR_TARGET_ATTRIBUTE_CHECK = 15;
+  SELECTOR_TARGET_INITIATIVE = 16;
+  SELECTOR_TARGET_WEAPON_PROFICIENCY = 17;
+  SELECTOR_TARGET_UNARMED = 18;
+  SELECTOR_TARGET_ARMOR_PROFICIENCY = 19;
+  SELECTOR_TARGET_UNARMORED = 20;
+}
+
+// A statistic, optionally narrowed by key (for example a save or skill name).
+message Selector {
+  SelectorTarget target = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string key = 2;
+}

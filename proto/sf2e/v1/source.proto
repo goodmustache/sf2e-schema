@@ -4,6 +4,8 @@ edition = "2023";
 
 package sf2e.v1;
 
+import "buf/validate/validate.proto";
+
 // The kind of product a source is.
 enum SourceKind {
   SOURCE_KIND_UNSPECIFIED = 0;
@@ -39,12 +41,18 @@ message Source {
   string id = 1;
   // Human-readable title, e.g. "Starfinder Player Core".
   string title = 2;
-  SourceKind kind = 3;
+  SourceKind kind = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
   // Publisher product code, if any.
   string product_code = 4;
   // Publisher name, e.g. "Paizo Inc.".
   string publisher = 5;
-  License license = 6;
+  License license = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
   // Verbatim credit line required by the license (e.g. the ORC attribution
   // line). Reproduced exactly; never paraphrased.
   string attribution = 7;
@@ -65,11 +73,11 @@ message SourceRelease {
   // The `Source.id` this release belongs to.
   string source_id = 1;
   // Publication date of this release, "YYYY-MM-DD".
-  string release_date = 2;
+  string release_date = 2 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
   // Optional label, e.g. "First printing" or "Errata 2026-03".
   string label = 3;
   // Date the release was retrieved/checked for this project, "YYYY-MM-DD".
-  string retrieved_on = 4;
+  string retrieved_on = 4 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
   // Earlier releases that this release supersedes.
   repeated ReleaseRef supersedes = 5;
 }
@@ -79,5 +87,5 @@ message ReleaseRef {
   // The `Source.id`.
   string source_id = 1;
   // The `SourceRelease.release_date`, "YYYY-MM-DD".
-  string release_date = 2;
+  string release_date = 2 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
 }

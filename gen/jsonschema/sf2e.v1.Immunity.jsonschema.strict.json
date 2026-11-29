@@ -1,0 +1,22 @@
+{
+  "$id": "sf2e.v1.Immunity.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An immunity to a damage type, a condition, or effects with a trait.",
+  "properties": {
+    "conditionId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "damageTypeId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "trait": {
+      "description": "A trait name; `trait.\u003cname\u003e` must exist.",
+      "type": "string"
+    }
+  },
+  "title": "Immunity",
+  "type": "object"
+}

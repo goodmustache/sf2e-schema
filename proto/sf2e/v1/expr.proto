@@ -1,0 +1,83 @@
+// Structured integer expressions. No string expressions are allowed.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+import "sf2e/v1/common.proto";
+
+// What a Ref reads.
+enum RefKind {
+  REF_KIND_UNSPECIFIED = 0;
+  REF_KIND_LEVEL = 1;
+  REF_KIND_ATTRIBUTE_MODIFIER = 2;
+  REF_KIND_CHOICE = 3;
+  REF_KIND_ITEM_GRADE = 4;
+  REF_KIND_ITEM_LEVEL = 5;
+  // The value of the condition named by `Ref.entity_id`.
+  REF_KIND_CONDITION_VALUE = 6;
+  // The modifier of the character's class key attribute.
+  REF_KIND_KEY_ATTRIBUTE_MODIFIER = 7;
+}
+
+// An arithmetic operator.
+enum Operator {
+  OPERATOR_UNSPECIFIED = 0;
+  OPERATOR_ADD = 1;
+  OPERATOR_SUB = 2;
+  OPERATOR_MUL = 3;
+  OPERATOR_DIV_FLOOR = 4;
+  OPERATOR_DIV_CEIL = 5;
+  OPERATOR_MIN = 6;
+  OPERATOR_MAX = 7;
+}
+
+// An integer expression.
+message Expr {
+  oneof value {
+    option (buf.validate.oneof).required = true;
+
+    int32 constant = 1;
+    Ref ref = 2;
+    Op op = 3;
+    LevelTable level_table = 4;
+  }
+}
+
+// A reference to a value known at evaluation time.
+message Ref {
+  RefKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Used when kind is REF_KIND_ATTRIBUTE_MODIFIER.
+  Attribute attribute = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Used when kind is REF_KIND_CHOICE.
+  string choice_id = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // The entity the ref reads, for example the condition for
+  // REF_KIND_CONDITION_VALUE. May be unset for other kinds.
+  string entity_id = 4 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+}
+
+// An operator applied to argument expressions.
+message Op {
+  Operator operator = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  repeated Expr args = 2 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// A value that steps up with level.
+message LevelTable {
+  repeated LevelTableEntry entries = 1 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// One step of a LevelTable.
+message LevelTableEntry {
+  int32 min_level = 1;
+  Expr value = 2;
+}

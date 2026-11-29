@@ -1,0 +1,32 @@
+message: Entity
+value:
+  id: ancestry.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  ancestry:
+    hp: 8
+    size: SIZE_MEDIUM
+  effects:
+    - id: speed
+      activation: ACTIVATION_PASSIVE
+      setSpeed:
+        movementId: movement.example-walk
+        value:
+          constant: 25
+    - id: boosts
+      activation: ACTIVATION_PASSIVE
+      attributeBoosts:
+        fixed:
+          - ATTRIBUTE_STRENGTH
+        freeCount: 1
+    - id: languages
+      activation: ACTIVATION_PASSIVE
+      grantLanguage:
+        fixed:
+          - language.example-tongue

@@ -1,0 +1,56 @@
+{
+  "$id": "sf2e.v1.WeaponStats.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Statistics of a weapon.",
+  "properties": {
+    "category": {
+      "enum": [
+        "WEAPON_CATEGORY_UNARMED",
+        "WEAPON_CATEGORY_SIMPLE",
+        "WEAPON_CATEGORY_MARTIAL",
+        "WEAPON_CATEGORY_ADVANCED"
+      ],
+      "title": "Weapon Category",
+      "type": "string"
+    },
+    "damage": {
+      "$ref": "sf2e.v1.WeaponDamage.jsonschema.strict.json"
+    },
+    "expend": {
+      "description": "Rounds expended per attack.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "groupId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "magazine": {
+      "description": "Rounds the magazine holds.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "range": {
+      "description": "Range increment in feet; unset for melee weapons.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "reload": {
+      "description": "Actions to reload.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "upgradeSlots": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Weapon Stats",
+  "type": "object"
+}

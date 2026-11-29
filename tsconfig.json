@@ -11,5 +11,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["gen/ts/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
+  "include": ["gen/ts/**/*.ts", "scripts/*.d.mts", "test/**/*.ts", "vitest.config.ts"]
 }

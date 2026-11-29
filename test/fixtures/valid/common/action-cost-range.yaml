@@ -1,0 +1,5 @@
+message: ActionCost
+value:
+  kind: ACTION_KIND_RANGE
+  actions: 1
+  maxActions: 3

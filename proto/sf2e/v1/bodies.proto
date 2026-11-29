@@ -1,0 +1,169 @@
+// The typed bodies of an Entity, one per kind of content.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+import "sf2e/v1/common.proto";
+import "sf2e/v1/expr.proto";
+import "sf2e/v1/predicate.proto";
+
+// An ancestry. Speed, attribute boosts and flaws, and languages are effects
+// on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).
+message AncestryBody {
+  reserved 3, 4, 5;
+  reserved speed, boosts, languages;
+
+  int32 hp = 1;
+  Size size = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// A heritage. Without an ancestry it is a versatile heritage.
+message HeritageBody {
+  string ancestry_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+}
+
+// A background.
+message BackgroundBody {}
+
+// The features a class gains at one level.
+message ClassAdvancement {
+  int32 level = 1;
+  repeated string feature_ids = 2 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+}
+
+// A place where a class picks a subclass.
+message SubclassSlot {
+  // A local slug.
+  string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  string label = 2;
+  int32 level = 3;
+  // Matches `SubclassBody.subclass_kind`. A local slug.
+  string subclass_kind = 4 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+}
+
+// A class.
+message ClassBody {
+  repeated Attribute key_attributes = 1 [(buf.validate.field).repeated.items.enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  int32 hp_per_level = 2;
+  Expr additional_skills = 3;
+  repeated ClassAdvancement advancement = 4;
+  repeated SubclassSlot subclass_slots = 5;
+}
+
+// A subclass.
+message SubclassBody {
+  string class_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // A local slug, matching `SubclassSlot.subclass_kind`.
+  string subclass_kind = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+}
+
+// A class feature.
+message ClassFeatureBody {
+  string class_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  int32 level = 2;
+}
+
+// A feat.
+message FeatBody {
+  int32 level = 1;
+  FeatCategory category = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  ActionCost action_cost = 3;
+  Predicate prerequisites = 4;
+  // The prerequisites as printed.
+  string prerequisites_text = 5;
+  string frequency = 6;
+  string trigger = 7;
+  string requirements = 8;
+  bool repeatable = 9;
+}
+
+// A skill.
+message SkillBody {
+  Attribute attribute = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // True for the template a Lore skill is made from.
+  bool is_lore_template = 2;
+}
+
+// A condition.
+message ConditionBody {
+  bool has_value = 1;
+  int32 max_value = 2;
+  // Ids of the conditions this one overrides.
+  repeated string overrides = 3 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+}
+
+// A trait definition.
+message TraitBody {}
+
+// A feat slot gained at a level.
+message FeatSlot {
+  int32 level = 1;
+  FeatCategory category = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// The highest proficiency rank reachable at a level.
+message MaxRankAtLevel {
+  int32 level = 1;
+  ProficiencyRank rank = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// The character-advancement schedule.
+message ProgressionBody {
+  int32 level1_free_boosts = 1;
+  int32 alternate_ancestry_free_boosts = 2;
+  repeated int32 boost_levels = 3;
+  int32 boosts_per_level = 4;
+  repeated FeatSlot feat_slots = 5;
+  repeated int32 skill_increase_levels = 6;
+  repeated MaxRankAtLevel max_rank_by_level = 7;
+  // What a new level-1 character starts with.
+  Price starting_wealth = 8;
+}
+
+// A rules variant. Its changes are the entity's effects.
+message VariantBody {}
+
+// A spell.
+message SpellBody {
+  int32 rank = 1;
+  repeated string traditions = 2 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  ActionCost cast = 3;
+  bool cantrip = 4;
+}
+
+// A language.
+message LanguageBody {}
+
+// A sense.
+message SenseBody {}
+
+// A movement type.
+message MovementBody {}
+
+// A damage type.
+message DamageTypeBody {}
+
+// A weapon group.
+message WeaponGroupBody {}
+
+// A magical tradition.
+message TraditionBody {}

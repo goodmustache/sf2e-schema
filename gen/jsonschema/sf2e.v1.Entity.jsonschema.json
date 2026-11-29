@@ -3,31 +3,120 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A piece of game content.",
-  "properties": {
-    "id": {
-      "description": "Stable, globally unique identifier, e.g. \"feat.toughness\". Never reused.",
-      "type": "string"
+  "patternProperties": {
+    "^(class_feature)$": {
+      "$ref": "sf2e.v1.ClassFeatureBody.jsonschema.json"
     },
-    "level": {
+    "^(damage_type)$": {
+      "$ref": "sf2e.v1.DamageTypeBody.jsonschema.json"
+    },
+    "^(weapon_group)$": {
+      "$ref": "sf2e.v1.WeaponGroupBody.jsonschema.json"
+    }
+  },
+  "properties": {
+    "ancestry": {
+      "$ref": "sf2e.v1.AncestryBody.jsonschema.json"
+    },
+    "automation": {
       "anyOf": [
         {
-          "maximum": 2147483647,
-          "minimum": -2147483648,
-          "type": "integer"
+          "enum": [
+            "AUTOMATION_FULL",
+            "AUTOMATION_PARTIAL",
+            "AUTOMATION_NONE"
+          ],
+          "type": "string"
         },
         {
-          "pattern": "^-?[0-9]+$",
-          "type": "string"
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
         }
       ],
-      "description": "Level, where the entity has one. Explicit presence: unset means \"no\n level\", which differs from level 0."
+      "title": "Automation"
+    },
+    "background": {
+      "$ref": "sf2e.v1.BackgroundBody.jsonschema.json"
+    },
+    "class": {
+      "$ref": "sf2e.v1.ClassBody.jsonschema.json"
+    },
+    "classFeature": {
+      "$ref": "sf2e.v1.ClassFeatureBody.jsonschema.json"
+    },
+    "condition": {
+      "$ref": "sf2e.v1.ConditionBody.jsonschema.json"
+    },
+    "damageType": {
+      "$ref": "sf2e.v1.DamageTypeBody.jsonschema.json"
+    },
+    "effects": {
+      "items": {
+        "$ref": "sf2e.v1.Effect.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "feat": {
+      "$ref": "sf2e.v1.FeatBody.jsonschema.json"
+    },
+    "heritage": {
+      "$ref": "sf2e.v1.HeritageBody.jsonschema.json"
+    },
+    "id": {
+      "description": "Stable, globally unique identifier, e.g. \"feat.toughness\". The prefix is\n the `body` member name with `_` replaced by `-`. Never reused.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "item": {
+      "$ref": "sf2e.v1.ItemBody.jsonschema.json"
+    },
+    "language": {
+      "$ref": "sf2e.v1.LanguageBody.jsonschema.json"
+    },
+    "movement": {
+      "$ref": "sf2e.v1.MovementBody.jsonschema.json"
     },
     "name": {
       "description": "Display name.",
       "type": "string"
     },
+    "progression": {
+      "$ref": "sf2e.v1.ProgressionBody.jsonschema.json"
+    },
     "provenance": {
       "$ref": "sf2e.v1.Provenance.jsonschema.json"
+    },
+    "rarity": {
+      "anyOf": [
+        {
+          "enum": [
+            "RARITY_COMMON",
+            "RARITY_UNCOMMON",
+            "RARITY_RARE",
+            "RARITY_UNIQUE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Rarity"
+    },
+    "sense": {
+      "$ref": "sf2e.v1.SenseBody.jsonschema.json"
+    },
+    "skill": {
+      "$ref": "sf2e.v1.SkillBody.jsonschema.json"
+    },
+    "spell": {
+      "$ref": "sf2e.v1.SpellBody.jsonschema.json"
+    },
+    "subclass": {
+      "$ref": "sf2e.v1.SubclassBody.jsonschema.json"
     },
     "text": {
       "items": {
@@ -35,15 +124,23 @@
       },
       "type": "array"
     },
+    "tradition": {
+      "$ref": "sf2e.v1.TraditionBody.jsonschema.json"
+    },
+    "trait": {
+      "$ref": "sf2e.v1.TraitBody.jsonschema.json"
+    },
     "traits": {
       "items": {
         "$ref": "sf2e.v1.Trait.jsonschema.json"
       },
       "type": "array"
     },
-    "type": {
-      "description": "Entity type, e.g. \"feat\". A free-form string until S1 replaces it with\n a typed body.",
-      "type": "string"
+    "variant": {
+      "$ref": "sf2e.v1.VariantBody.jsonschema.json"
+    },
+    "weaponGroup": {
+      "$ref": "sf2e.v1.WeaponGroupBody.jsonschema.json"
     }
   },
   "title": "Entity",

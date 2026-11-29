@@ -1,0 +1,51 @@
+{
+  "$id": "sf2e.v1.ArmorStats.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Statistics of armor.",
+  "properties": {
+    "acBonus": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "category": {
+      "enum": [
+        "ARMOR_CATEGORY_UNARMORED",
+        "ARMOR_CATEGORY_LIGHT",
+        "ARMOR_CATEGORY_MEDIUM",
+        "ARMOR_CATEGORY_HEAVY"
+      ],
+      "title": "Armor Category",
+      "type": "string"
+    },
+    "checkPenalty": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "dexCap": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "speedPenalty": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "strengthRequirement": {
+      "description": "The Strength modifier needed to avoid the check and speed penalties.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "upgradeSlots": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Armor Stats",
+  "type": "object"
+}

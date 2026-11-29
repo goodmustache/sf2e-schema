@@ -1,0 +1,5 @@
+fails: schema
+message: Price
+value:
+  credits: 5
+  cost: 1

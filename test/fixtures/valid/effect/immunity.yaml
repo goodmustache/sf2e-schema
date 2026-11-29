@@ -1,0 +1,5 @@
+message: Effect
+value:
+  activation: ACTIVATION_WHILE_INVESTED
+  immunity:
+    damageTypeId: damage-type.example-fire

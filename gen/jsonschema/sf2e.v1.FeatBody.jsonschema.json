@@ -1,0 +1,74 @@
+{
+  "$id": "sf2e.v1.FeatBody.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A feat.",
+  "patternProperties": {
+    "^(action_cost)$": {
+      "$ref": "sf2e.v1.ActionCost.jsonschema.json"
+    },
+    "^(prerequisites_text)$": {
+      "description": "The prerequisites as printed.",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "actionCost": {
+      "$ref": "sf2e.v1.ActionCost.jsonschema.json"
+    },
+    "category": {
+      "anyOf": [
+        {
+          "enum": [
+            "FEAT_CATEGORY_ANCESTRY",
+            "FEAT_CATEGORY_CLASS",
+            "FEAT_CATEGORY_SKILL",
+            "FEAT_CATEGORY_GENERAL",
+            "FEAT_CATEGORY_ARCHETYPE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Feat Category"
+    },
+    "frequency": {
+      "type": "string"
+    },
+    "level": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "prerequisites": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.json"
+    },
+    "prerequisitesText": {
+      "description": "The prerequisites as printed.",
+      "type": "string"
+    },
+    "repeatable": {
+      "type": "boolean"
+    },
+    "requirements": {
+      "type": "string"
+    },
+    "trigger": {
+      "type": "string"
+    }
+  },
+  "title": "Feat Body",
+  "type": "object"
+}

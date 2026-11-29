@@ -1,0 +1,7 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  setSpeed:
+    movementId: movement.example-walk
+    value:
+      constant: 25

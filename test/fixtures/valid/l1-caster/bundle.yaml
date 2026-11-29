@@ -1,0 +1,932 @@
+message: ReleaseBundle
+value:
+  schemaVersion: 0.1.0
+  source:
+    id: example-source
+    title: Example Source
+    kind: SOURCE_KIND_RULEBOOK
+    license: LICENSE_ORIGINAL
+    publisher: Example Publisher
+    attribution: Made-up content for tests.
+  release:
+    sourceId: example-source
+    releaseDate: "2026-01-01"
+    label: Example release
+  entities:
+    - id: tradition.example-arcane
+      name: Example Arcane
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Arcane.
+      tradition: {}
+    - id: language.example-tongue
+      name: Example Tongue
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Tongue.
+      language: {}
+    - id: sense.example-dim-sight
+      name: Example Dim Sight
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Dim Sight.
+      sense: {}
+    - id: movement.example-walk
+      name: Example Walk
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Walk.
+      movement: {}
+    - id: damage-type.example-fire
+      name: Example Fire
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Fire.
+      damageType: {}
+    - id: weapon-group.example-ranged
+      name: Example Ranged
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Ranged.
+      weaponGroup: {}
+    - id: trait.example-trait
+      name: Example Trait
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Trait.
+      trait: {}
+    - id: condition.example-condition
+      name: Example Condition
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Condition.
+      condition:
+        hasValue: true
+        maxValue: 4
+      effects:
+        - id: check-penalty
+          activation: ACTIVATION_PASSIVE
+          modifier:
+            selector:
+              target: SELECTOR_TARGET_ALL_CHECKS
+            bonusType: BONUS_TYPE_STATUS
+            value:
+              op:
+                operator: OPERATOR_SUB
+                args:
+                  - constant: 0
+                  - ref:
+                      kind: REF_KIND_CONDITION_VALUE
+                      entityId: condition.example-condition
+    - id: skill.example-acrobatics
+      name: Example Acrobatics
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Acrobatics.
+      skill:
+        attribute: ATTRIBUTE_DEXTERITY
+    - id: skill.lore
+      name: Lore
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Lore.
+      skill:
+        attribute: ATTRIBUTE_INTELLIGENCE
+        isLoreTemplate: true
+    - id: progression.standard
+      name: Standard Progression
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Standard Progression.
+      progression:
+        level1FreeBoosts: 4
+        alternateAncestryFreeBoosts: 2
+        boostLevels:
+          - 5
+          - 10
+          - 15
+          - 20
+        boostsPerLevel: 4
+        featSlots:
+          - level: 1
+            category: FEAT_CATEGORY_ANCESTRY
+          - level: 2
+            category: FEAT_CATEGORY_CLASS
+          - level: 2
+            category: FEAT_CATEGORY_SKILL
+          - level: 3
+            category: FEAT_CATEGORY_GENERAL
+          - level: 4
+            category: FEAT_CATEGORY_CLASS
+          - level: 4
+            category: FEAT_CATEGORY_SKILL
+          - level: 5
+            category: FEAT_CATEGORY_ANCESTRY
+          - level: 6
+            category: FEAT_CATEGORY_CLASS
+          - level: 6
+            category: FEAT_CATEGORY_SKILL
+          - level: 7
+            category: FEAT_CATEGORY_GENERAL
+          - level: 8
+            category: FEAT_CATEGORY_CLASS
+          - level: 8
+            category: FEAT_CATEGORY_SKILL
+          - level: 9
+            category: FEAT_CATEGORY_ANCESTRY
+          - level: 10
+            category: FEAT_CATEGORY_CLASS
+          - level: 10
+            category: FEAT_CATEGORY_SKILL
+          - level: 11
+            category: FEAT_CATEGORY_GENERAL
+          - level: 12
+            category: FEAT_CATEGORY_CLASS
+          - level: 12
+            category: FEAT_CATEGORY_SKILL
+          - level: 13
+            category: FEAT_CATEGORY_ANCESTRY
+          - level: 14
+            category: FEAT_CATEGORY_CLASS
+          - level: 14
+            category: FEAT_CATEGORY_SKILL
+          - level: 15
+            category: FEAT_CATEGORY_GENERAL
+          - level: 16
+            category: FEAT_CATEGORY_CLASS
+          - level: 16
+            category: FEAT_CATEGORY_SKILL
+          - level: 17
+            category: FEAT_CATEGORY_ANCESTRY
+          - level: 18
+            category: FEAT_CATEGORY_CLASS
+          - level: 18
+            category: FEAT_CATEGORY_SKILL
+          - level: 19
+            category: FEAT_CATEGORY_GENERAL
+          - level: 20
+            category: FEAT_CATEGORY_CLASS
+          - level: 20
+            category: FEAT_CATEGORY_SKILL
+        skillIncreaseLevels:
+          - 3
+          - 5
+          - 7
+          - 9
+          - 11
+          - 13
+          - 15
+          - 17
+          - 19
+        maxRankByLevel:
+          - level: 1
+            rank: PROFICIENCY_RANK_TRAINED
+          - level: 2
+            rank: PROFICIENCY_RANK_TRAINED
+          - level: 3
+            rank: PROFICIENCY_RANK_EXPERT
+          - level: 4
+            rank: PROFICIENCY_RANK_EXPERT
+          - level: 5
+            rank: PROFICIENCY_RANK_EXPERT
+          - level: 6
+            rank: PROFICIENCY_RANK_EXPERT
+          - level: 7
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 8
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 9
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 10
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 11
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 12
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 13
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 14
+            rank: PROFICIENCY_RANK_MASTER
+          - level: 15
+            rank: PROFICIENCY_RANK_LEGENDARY
+          - level: 16
+            rank: PROFICIENCY_RANK_LEGENDARY
+          - level: 17
+            rank: PROFICIENCY_RANK_LEGENDARY
+          - level: 18
+            rank: PROFICIENCY_RANK_LEGENDARY
+          - level: 19
+            rank: PROFICIENCY_RANK_LEGENDARY
+          - level: 20
+            rank: PROFICIENCY_RANK_LEGENDARY
+        startingWealth:
+          credits: 150
+    - id: variant.example-extra-feats
+      name: Example Extra Feats
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Extra Feats.
+      variant: {}
+      effects:
+        - id: archetype-slot-2
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 2
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-4
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 4
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-6
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 6
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-8
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 8
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-10
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 10
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-12
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 12
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-14
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 14
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-16
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 16
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-18
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 18
+            category: FEAT_CATEGORY_ARCHETYPE
+        - id: archetype-slot-20
+          activation: ACTIVATION_PASSIVE
+          grantFeatSlot:
+            level: 20
+            category: FEAT_CATEGORY_ARCHETYPE
+    - id: ancestry.example-folk
+      name: Example Folk
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Folk.
+      ancestry:
+        hp: 8
+        size: SIZE_MEDIUM
+      traits:
+        - name: example-trait
+      effects:
+        - id: speed
+          activation: ACTIVATION_PASSIVE
+          setSpeed:
+            movementId: movement.example-walk
+            value:
+              constant: 25
+        - id: boosts
+          activation: ACTIVATION_PASSIVE
+          attributeBoosts:
+            fixed:
+              - ATTRIBUTE_CONSTITUTION
+            freeCount: 1
+            flaws:
+              - ATTRIBUTE_WISDOM
+        - id: languages
+          activation: ACTIVATION_PASSIVE
+          grantLanguage:
+            fixed:
+              - language.example-tongue
+            choiceCount:
+              constant: 1
+        - id: dim-sight
+          activation: ACTIVATION_PASSIVE
+          grantSense:
+            senseId: sense.example-dim-sight
+            range: 60
+        - id: fire-resist
+          activation: ACTIVATION_PASSIVE
+          resistance:
+            damageTypeId: damage-type.example-fire
+            value:
+              levelTable:
+                entries:
+                  - minLevel: 1
+                    value:
+                      constant: 2
+                  - minLevel: 10
+                    value:
+                      op:
+                        operator: OPERATOR_DIV_FLOOR
+                        args:
+                          - ref:
+                              kind: REF_KIND_LEVEL
+                          - constant: 2
+    - id: heritage.versatile-wanderer
+      name: Wanderer
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Wanderer.
+      heritage: {}
+      effects:
+        - id: wanderer-note
+          activation: ACTIVATION_PASSIVE
+          note:
+            selector:
+              target: SELECTOR_TARGET_PERCEPTION
+            markdown: Made-up note.
+    - id: heritage.example-hearth
+      name: Hearth
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Hearth.
+      heritage:
+        ancestryId: ancestry.example-folk
+    - id: background.example-scholar
+      name: Example Scholar
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Scholar.
+      background: {}
+      effects:
+        - id: boosts
+          activation: ACTIVATION_PASSIVE
+          attributeBoosts:
+            chooseOneOf:
+              - attributes:
+                  - ATTRIBUTE_INTELLIGENCE
+                  - ATTRIBUTE_WISDOM
+            freeCount: 1
+        - id: lore-choice
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: lore-topic
+            prompt: Pick a Lore topic.
+            count:
+              constant: 1
+            allowLoreTopic: true
+            explicit:
+              ids:
+                - skill.lore
+        - id: lore-training
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SKILL
+              key: skill.lore
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_CHOOSE_SKILL
+        - id: skill-training
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SKILL
+              key: skill.example-acrobatics
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_CHOOSE_SKILL
+    - id: class.example-caster
+      name: Example Caster
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Caster.
+      class:
+        keyAttributes:
+          - ATTRIBUTE_INTELLIGENCE
+          - ATTRIBUTE_CHARISMA
+        hpPerLevel: 6
+        additionalSkills:
+          constant: 4
+        advancement:
+          - level: 1
+            featureIds:
+              - class-feature.example-casting
+          - level: 3
+            featureIds:
+              - class-feature.example-focus
+        subclassSlots:
+          - id: school
+            label: School
+            level: 1
+            subclassKind: school
+          - id: order
+            label: Order
+            level: 5
+            subclassKind: order
+      effects:
+        - id: key-attribute
+          activation: ACTIVATION_PASSIVE
+          attributeBoosts:
+            chooseOneOf:
+              - attributes:
+                  - ATTRIBUTE_INTELLIGENCE
+                  - ATTRIBUTE_CHARISMA
+        - id: class-dc
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_CLASS_DC
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: perception
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_PERCEPTION
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: fortitude
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SAVE
+              key: fortitude
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: reflex
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SAVE
+              key: reflex
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: will
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SAVE
+              key: will
+            rank: PROFICIENCY_RANK_EXPERT
+            onRedundant: ON_REDUNDANT_NONE
+        - id: unarmored
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_ARMOR_PROFICIENCY
+              key: ARMOR_CATEGORY_UNARMORED
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: unarmed
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+              key: WEAPON_CATEGORY_UNARMED
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: simple-weapons
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+              key: WEAPON_CATEGORY_SIMPLE
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: spell-attack
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SPELL_ATTACK
+              key: arcane-casting
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: spell-dc
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SPELL_DC
+              key: arcane-casting
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+    - id: class-feature.example-casting
+      name: Example Casting
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Casting.
+      classFeature:
+        classId: class.example-caster
+        level: 1
+      effects:
+        - id: spellcasting
+          activation: ACTIVATION_PASSIVE
+          grantSpellcasting:
+            id: arcane-casting
+            traditionId: tradition.example-arcane
+            kind: SPELLCASTING_KIND_PREPARED
+            slots:
+              - rank: 0
+                count:
+                  constant: 5
+              - rank: 1
+                count:
+                  constant: 2
+            spellIds:
+              - spell.example-spark
+            choiceIds:
+              - spellbook-cantrips
+              - spellbook-rank-1
+        - id: spellbook-cantrips
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: spellbook-cantrips
+            prompt: Pick cantrips for your spellbook.
+            count:
+              constant: 10
+            filter:
+              kind: ENTITY_KIND_SPELL
+              traditionId: tradition.example-arcane
+              maxLevel:
+                constant: 0
+              rarity: RARITY_COMMON
+        - id: spellbook-rank-1
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: spellbook-rank-1
+            prompt: Pick rank-1 spells for your spellbook.
+            count:
+              constant: 5
+            filter:
+              kind: ENTITY_KIND_SPELL
+              traditionId: tradition.example-arcane
+              maxLevel:
+                constant: 1
+              rarity: RARITY_COMMON
+    - id: class-feature.example-focus
+      name: Example Focus
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Focus.
+      classFeature:
+        classId: class.example-caster
+        level: 3
+      effects:
+        - id: focus-pool
+          activation: ACTIVATION_PASSIVE
+          resource:
+            id: focus-points
+            max:
+              op:
+                operator: OPERATOR_MAX
+                args:
+                  - constant: 1
+                  - ref:
+                      kind: REF_KIND_KEY_ATTRIBUTE_MODIFIER
+            recharge: RECHARGE_TEN_MINUTES
+    - id: subclass.example-evoker
+      name: Example Evoker
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Evoker.
+      subclass:
+        classId: class.example-caster
+        subclassKind: school
+      effects:
+        - id: school-spell
+          activation: ACTIVATION_PASSIVE
+          grantEntity:
+            entityId: spell.example-bolt
+    - id: spell.example-spark
+      name: Example Spark
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Spark.
+      spell:
+        rank: 0
+        cantrip: true
+        traditions:
+          - tradition.example-arcane
+        cast:
+          kind: ACTION_KIND_ACTIONS
+          actions: 2
+    - id: spell.example-chill
+      name: Example Chill
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Chill.
+      spell:
+        rank: 0
+        cantrip: true
+        traditions:
+          - tradition.example-arcane
+        cast:
+          kind: ACTION_KIND_ACTIONS
+          actions: 2
+    - id: spell.example-bolt
+      name: Example Bolt
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Bolt.
+      spell:
+        rank: 1
+        cantrip: false
+        traditions:
+          - tradition.example-arcane
+        cast:
+          kind: ACTION_KIND_ACTIONS
+          actions: 2
+    - id: feat.example-focus-training
+      name: Example Focus Training
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Focus Training.
+      feat:
+        level: 1
+        category: FEAT_CATEGORY_CLASS
+        actionCost:
+          kind: ACTION_KIND_REACTION
+        prerequisites:
+          all:
+            items:
+              - term:
+                  kind: TERM_KIND_HAS_ENTITY
+                  value: class.example-caster
+              - term:
+                  kind: TERM_KIND_PROFICIENCY_AT_LEAST
+                  selector:
+                    target: SELECTOR_TARGET_SKILL
+                    key: skill.example-acrobatics
+                  rank: PROFICIENCY_RANK_TRAINED
+        prerequisitesText: Example Caster
+      effects:
+        - id: focus-bonus
+          activation: ACTIVATION_PASSIVE
+          when:
+            all:
+              items:
+                - term:
+                    kind: TERM_KIND_HAS_ENTITY
+                    value: class-feature.example-casting
+                - not:
+                    term:
+                      kind: TERM_KIND_SELF_CONDITION
+                      value: condition.example-condition
+          modifier:
+            selector:
+              target: SELECTOR_TARGET_SPELL_DC
+            bonusType: BONUS_TYPE_CIRCUMSTANCE
+            value:
+              constant: 1
+            label: Example focus
+        - id: pick-spell
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: chosen-spell
+            prompt: Pick a cantrip.
+            count:
+              constant: 1
+            filter:
+              kind: ENTITY_KIND_SPELL
+              traditionId: tradition.example-arcane
+              traitsMatch: TRAITS_MATCH_ANY
+              traits:
+                - example-trait
+              maxLevel:
+                constant: 0
+              rarity: RARITY_COMMON
+        - id: grant-pick
+          activation: ACTIVATION_PASSIVE
+          grantEntity:
+            choiceId: chosen-spell
+        - id: spark-note
+          activation: ACTIVATION_PASSIVE
+          when:
+            term:
+              kind: TERM_KIND_CHOICE_EQUALS
+              choiceId: chosen-spell
+              value: spell.example-spark
+          note:
+            selector:
+              target: SELECTOR_TARGET_SPELL_ATTACK
+            markdown: Made-up note that applies when the picked cantrip is Example Spark.
+        - id: grant-casting
+          activation: ACTIVATION_PASSIVE
+          grantEntity:
+            entityId: class-feature.example-focus
+        - id: toggle-stance
+          activation: ACTIVATION_TOGGLED
+          label: Example stance
+          toggleId: example-stance
+          weakness:
+            damageTypeId: damage-type.example-fire
+            value:
+              constant: 2
+    - id: item.example-blaster
+      name: Example Blaster
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Blaster.
+      item:
+        level: 1
+        price:
+          credits: 100
+        bulk:
+          kind: BULK_KIND_LIGHT
+        hands: 1
+        usage: held in 1 hand
+        weapon:
+          damage:
+            dice: 1
+            die: 6
+            damageTypeId: damage-type.example-fire
+          groupId: weapon-group.example-ranged
+          range: 60
+          reload: 1
+          magazine: 6
+          expend: 1
+          upgradeSlots: 1
+          category: WEAPON_CATEGORY_SIMPLE
+        variants:
+          - grade: ITEM_GRADE_COMMERCIAL
+            level: 1
+            price:
+              credits: 100
+          - grade: ITEM_GRADE_TACTICAL
+            level: 4
+            price:
+              credits: 350
+              upb: 1
+      effects:
+        - id: grade-bonus
+          activation: ACTIVATION_WHILE_WIELDED
+          modifier:
+            selector:
+              target: SELECTOR_TARGET_STRIKE_ATTACK
+            bonusType: BONUS_TYPE_ITEM
+            value:
+              op:
+                operator: OPERATOR_MIN
+                args:
+                  - ref:
+                      kind: REF_KIND_ITEM_GRADE
+                  - constant: 3
+  overrides:
+    - targetId: feat.example-focus-training
+      op: OVERRIDE_OP_PATCH
+      fieldMask: feat.level
+      entity:
+        id: feat.example-focus-training
+        feat:
+          level: 2
+      reason: Made-up errata.
+      errataRef: example-errata-1

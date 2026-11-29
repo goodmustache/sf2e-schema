@@ -1,0 +1,39 @@
+{
+  "$id": "sf2e.v1.Selector.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A statistic, optionally narrowed by key (for example a save or skill name).",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "target": {
+      "enum": [
+        "SELECTOR_TARGET_SAVE",
+        "SELECTOR_TARGET_SKILL",
+        "SELECTOR_TARGET_PERCEPTION",
+        "SELECTOR_TARGET_AC",
+        "SELECTOR_TARGET_CLASS_DC",
+        "SELECTOR_TARGET_STRIKE_ATTACK",
+        "SELECTOR_TARGET_STRIKE_DAMAGE",
+        "SELECTOR_TARGET_SPELL_ATTACK",
+        "SELECTOR_TARGET_SPELL_DC",
+        "SELECTOR_TARGET_SPEED",
+        "SELECTOR_TARGET_HP_MAX",
+        "SELECTOR_TARGET_ALL_SAVES",
+        "SELECTOR_TARGET_ALL_SKILLS",
+        "SELECTOR_TARGET_ALL_CHECKS",
+        "SELECTOR_TARGET_ATTRIBUTE_CHECK",
+        "SELECTOR_TARGET_INITIATIVE",
+        "SELECTOR_TARGET_WEAPON_PROFICIENCY",
+        "SELECTOR_TARGET_UNARMED",
+        "SELECTOR_TARGET_ARMOR_PROFICIENCY",
+        "SELECTOR_TARGET_UNARMORED"
+      ],
+      "title": "Selector Target",
+      "type": "string"
+    }
+  },
+  "title": "Selector",
+  "type": "object"
+}

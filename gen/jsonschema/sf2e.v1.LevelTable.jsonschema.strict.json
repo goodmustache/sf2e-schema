@@ -1,0 +1,17 @@
+{
+  "$id": "sf2e.v1.LevelTable.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A value that steps up with level.",
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "sf2e.v1.LevelTableEntry.jsonschema.strict.json"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "title": "Level Table",
+  "type": "object"
+}

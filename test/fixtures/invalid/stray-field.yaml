@@ -1,0 +1,7 @@
+message: Entity
+fails: schema
+value:
+  id: feat.example
+  name: Example
+  flavor: not a field
+  feat: {}

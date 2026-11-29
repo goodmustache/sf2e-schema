@@ -1,0 +1,37 @@
+{
+  "$id": "sf2e.v1.ActionCost.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The cost, in actions, of using something.",
+  "properties": {
+    "actions": {
+      "description": "Number of actions (or the minimum, for `ACTION_KIND_RANGE`).",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "activityText": {
+      "description": "Free text for `ACTION_KIND_ACTIVITY`, e.g. \"1 minute\".",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "ACTION_KIND_ACTIONS",
+        "ACTION_KIND_REACTION",
+        "ACTION_KIND_FREE",
+        "ACTION_KIND_RANGE",
+        "ACTION_KIND_ACTIVITY"
+      ],
+      "title": "Action Kind",
+      "type": "string"
+    },
+    "maxActions": {
+      "description": "The maximum number of actions, for `ACTION_KIND_RANGE`.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Action Cost",
+  "type": "object"
+}

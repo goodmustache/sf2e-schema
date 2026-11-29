@@ -1,0 +1,24 @@
+{
+  "$id": "sf2e.v1.Expr.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An integer expression.",
+  "properties": {
+    "constant": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "levelTable": {
+      "$ref": "sf2e.v1.LevelTable.jsonschema.strict.json"
+    },
+    "op": {
+      "$ref": "sf2e.v1.Op.jsonschema.strict.json"
+    },
+    "ref": {
+      "$ref": "sf2e.v1.Ref.jsonschema.strict.json"
+    }
+  },
+  "title": "Expr",
+  "type": "object"
+}

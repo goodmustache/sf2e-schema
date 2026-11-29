@@ -1,0 +1,6 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSense:
+    senseId: sense.example-vision
+    range: 60

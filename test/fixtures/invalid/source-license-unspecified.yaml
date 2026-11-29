@@ -1,0 +1,7 @@
+message: Source
+fails: schema
+value:
+  id: example-source
+  title: Example Source
+  kind: SOURCE_KIND_RULEBOOK
+  license: LICENSE_UNSPECIFIED

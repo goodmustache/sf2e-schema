@@ -1,0 +1,4 @@
+message: ActionCost
+value:
+  kind: ACTION_KIND_ACTIONS
+  actions: 2

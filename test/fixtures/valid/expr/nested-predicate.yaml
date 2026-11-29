@@ -1,0 +1,31 @@
+message: Predicate
+value:
+  all:
+    items:
+      - not:
+          any:
+            items:
+              - term:
+                  kind: TERM_KIND_SELF_TRAIT
+                  value: example-trait
+      - compare:
+          lhs:
+            op:
+              operator: OPERATOR_MAX
+              args:
+                - ref:
+                    kind: REF_KIND_LEVEL
+                - levelTable:
+                    entries:
+                      - minLevel: 1
+                        value:
+                          op:
+                            operator: OPERATOR_ADD
+                            args:
+                              - constant: 1
+                              - ref:
+                                  kind: REF_KIND_ATTRIBUTE_MODIFIER
+                                  attribute: ATTRIBUTE_DEXTERITY
+          op: COMPARE_OP_GE
+          rhs:
+            constant: 3

@@ -1,0 +1,18 @@
+{
+  "$id": "sf2e.v1.LevelTableEntry.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One step of a LevelTable.",
+  "properties": {
+    "minLevel": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "value": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    }
+  },
+  "title": "Level Table Entry",
+  "type": "object"
+}

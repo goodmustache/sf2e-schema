@@ -1,0 +1,6 @@
+message: Entity
+fails: schema
+value:
+  id: Feat.Bad
+  name: Bad
+  feat: {}

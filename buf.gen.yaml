@@ -10,6 +10,7 @@ plugins:
     opt:
       - target=js+dts
       - import_extension=js
+    include_imports: true
   # JSON Schema (draft 2020-12) for the proto3 JSON mapping (lowerCamelCase).
   #   json        -> sf2e.v1.<Message>.jsonschema.json         (lenient: also accepts proto names, numeric enums, ...)
   #   json-strict -> sf2e.v1.<Message>.jsonschema.strict.json  (canonical JSON only; use for authored data)

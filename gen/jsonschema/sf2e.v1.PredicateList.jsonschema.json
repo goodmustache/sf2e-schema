@@ -1,0 +1,17 @@
+{
+  "$id": "sf2e.v1.PredicateList.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A list of predicates.",
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "sf2e.v1.Predicate.jsonschema.json"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "title": "Predicate List",
+  "type": "object"
+}

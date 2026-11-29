@@ -1,0 +1,64 @@
+{
+  "$id": "sf2e.v1.Override.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A change to an entity defined in an earlier release.",
+  "patternProperties": {
+    "^(errata_ref)$": {
+      "description": "Reference to the errata entry that motivated the change.",
+      "type": "string"
+    },
+    "^(field_mask)$": {
+      "$ref": "google.protobuf.FieldMask.jsonschema.json",
+      "description": "Fields of `entity` to apply, for PATCH. A comma-separated string in JSON."
+    },
+    "^(target_id)$": {
+      "description": "The `Entity.id` being changed.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "entity": {
+      "$ref": "sf2e.v1.Entity.jsonschema.json",
+      "description": "Replacement (REPLACE) or partial entity (PATCH); unused for REMOVE."
+    },
+    "errataRef": {
+      "description": "Reference to the errata entry that motivated the change.",
+      "type": "string"
+    },
+    "fieldMask": {
+      "$ref": "google.protobuf.FieldMask.jsonschema.json",
+      "description": "Fields of `entity` to apply, for PATCH. A comma-separated string in JSON."
+    },
+    "op": {
+      "anyOf": [
+        {
+          "enum": [
+            "OVERRIDE_OP_REPLACE",
+            "OVERRIDE_OP_PATCH",
+            "OVERRIDE_OP_REMOVE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Override Op"
+    },
+    "reason": {
+      "description": "Why the change was made.",
+      "type": "string"
+    },
+    "targetId": {
+      "description": "The `Entity.id` being changed.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "title": "Override",
+  "type": "object"
+}

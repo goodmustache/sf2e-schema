@@ -1,0 +1,18 @@
+{
+  "$id": "sf2e.v1.SpellSlots.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Spell slots of one rank.",
+  "properties": {
+    "count": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    },
+    "rank": {
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Spell Slots",
+  "type": "object"
+}

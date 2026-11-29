@@ -1,0 +1,25 @@
+message: Entity
+value:
+  id: progression.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  progression:
+    level1FreeBoosts: 4
+    alternateAncestryFreeBoosts: 2
+    boostLevels: [5, 10]
+    boostsPerLevel: 4
+    featSlots:
+      - level: 1
+        category: FEAT_CATEGORY_GENERAL
+    skillIncreaseLevels: [3, 5]
+    maxRankByLevel:
+      - level: 1
+        rank: PROFICIENCY_RANK_TRAINED
+    startingWealth:
+      credits: 150

@@ -1,0 +1,22 @@
+{
+  "$id": "sf2e.v1.Price.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A price.",
+  "properties": {
+    "credits": {
+      "description": "Price in credits.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "upb": {
+      "description": "Price in Universal Polymer Bonds.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Price",
+  "type": "object"
+}
