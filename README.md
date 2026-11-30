@@ -11,7 +11,7 @@ The schema doesn't contain any game data; that lives in [sf2e-data](https://gith
 Releases are git tags (`vX.Y.Z`). Depend on an exact tag; see [docs/versioning.md](docs/versioning.md) for what each bump means.
 
 ```sh
-pnpm add github:goodmustache/sf2e-schema#v0.1.0
+pnpm add github:goodmustache/sf2e-schema#v0.2.0
 ```
 
 ### Using the protos
