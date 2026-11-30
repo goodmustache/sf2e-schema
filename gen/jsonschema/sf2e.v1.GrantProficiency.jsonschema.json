@@ -19,6 +19,7 @@
           "type": "integer"
         }
       ],
+      "description": "Optional. Unset means ON_REDUNDANT_NONE.",
       "title": "On Redundant"
     }
   },
@@ -38,6 +39,7 @@
           "type": "integer"
         }
       ],
+      "description": "Optional. Unset means ON_REDUNDANT_NONE.",
       "title": "On Redundant"
     },
     "rank": {
@@ -64,6 +66,10 @@
       "$ref": "sf2e.v1.Selector.jsonschema.json"
     }
   },
+  "required": [
+    "selector",
+    "rank"
+  ],
   "title": "Grant Proficiency",
   "type": "object"
 }

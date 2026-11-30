@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.Provenance.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Where an entity was published.",
+  "description": "Where an entity was published. `source_id` and `release_date` are required\n on a whole entity (container rules; see Entity.body), not here, so a PATCH\n partial may set only `page`.",
   "properties": {
     "page": {
       "description": "Page number in the source, if known.",
@@ -17,6 +17,7 @@
     },
     "sourceId": {
       "description": "The `Source.id`.",
+      "minLength": 1,
       "type": "string"
     }
   },

@@ -25,13 +25,74 @@ message Override {
     message: "a REPLACE override's entity must set a body"
     expression: "this.op != 1 || (has(this.entity) && (has(this.entity.ancestry) || has(this.entity.heritage) || has(this.entity.background) || has(this.entity.class) || has(this.entity.subclass) || has(this.entity.class_feature) || has(this.entity.feat) || has(this.entity.skill) || has(this.entity.condition) || has(this.entity.trait) || has(this.entity.progression) || has(this.entity.variant) || has(this.entity.spell) || has(this.entity.language) || has(this.entity.sense) || has(this.entity.movement) || has(this.entity.damage_type) || has(this.entity.weapon_group) || has(this.entity.tradition) || has(this.entity.item)))"
   };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_name"
+    message: "a REPLACE override's entity must set a name"
+    expression: "this.op != 1 || !has(this.entity) || size(this.entity.name) > 0"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_text"
+    message: "a REPLACE override's entity must set at least one text block"
+    expression: "this.op != 1 || !has(this.entity) || size(this.entity.text) > 0"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_provenance"
+    message: "a REPLACE override's entity must set a provenance"
+    expression: "this.op != 1 || !has(this.entity) || has(this.entity.provenance)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_provenance_source_id"
+    message: "a REPLACE override's entity must set provenance.sourceId"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.provenance) || size(this.entity.provenance.source_id) > 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_provenance_release_date"
+    message: "a REPLACE override's entity must set provenance.releaseDate"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.provenance) || size(this.entity.provenance.release_date) > 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_ancestry_size"
+    message: "a REPLACE override's entity must set ancestry.size"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.ancestry) || this.entity.ancestry.size != 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_class_key_attributes"
+    message: "a REPLACE override's entity must set class.keyAttributes"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.class) || size(this.entity.class.key_attributes) > 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_subclass_class_id"
+    message: "a REPLACE override's entity must set subclass.classId"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.subclass) || size(this.entity.subclass.class_id) > 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_subclass_subclass_kind"
+    message: "a REPLACE override's entity must set subclass.subclassKind"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.subclass) || size(this.entity.subclass.subclass_kind) > 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_feat_category"
+    message: "a REPLACE override's entity must set feat.category"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.feat) || this.entity.feat.category != 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_skill_attribute"
+    message: "a REPLACE override's entity must set skill.attribute"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.skill) || this.entity.skill.attribute != 0)"
+  };
 
   // The `Entity.id` being changed.
-  string target_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
-  OverrideOp op = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  string target_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  OverrideOp op = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // Replacement (REPLACE) or partial entity (PATCH); unused for REMOVE.
   Entity entity = 3;
   // Fields of `entity` to apply, for PATCH. A comma-separated string in JSON.

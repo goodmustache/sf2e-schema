@@ -46,6 +46,9 @@
       "type": "integer"
     }
   },
+  "required": [
+    "category"
+  ],
   "title": "Armor Stats",
   "type": "object"
 }

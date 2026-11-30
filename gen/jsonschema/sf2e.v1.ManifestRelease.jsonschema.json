@@ -31,6 +31,7 @@
     },
     "^(release_date)$": {
       "description": "\"YYYY-MM-DD\".",
+      "minLength": 1,
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     }
@@ -67,18 +68,26 @@
     },
     "path": {
       "description": "Path of the bundle file, relative to the manifest.",
+      "minLength": 1,
       "type": "string"
     },
     "releaseDate": {
       "description": "\"YYYY-MM-DD\".",
+      "minLength": 1,
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
     "sha256": {
       "description": "Hex SHA-256 of the bundle file.",
+      "minLength": 1,
       "type": "string"
     }
   },
+  "required": [
+    "releaseDate",
+    "path",
+    "sha256"
+  ],
   "title": "Manifest Release",
   "type": "object"
 }

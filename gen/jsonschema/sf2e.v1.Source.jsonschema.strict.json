@@ -6,6 +6,7 @@
   "properties": {
     "attribution": {
       "description": "Verbatim credit line required by the license (e.g. the ORC attribution\n line). Reproduced exactly; never paraphrased.",
+      "minLength": 1,
       "type": "string"
     },
     "authors": {
@@ -21,6 +22,7 @@
     },
     "id": {
       "description": "Stable, URL-safe identifier, e.g. \"player-core\". Never reused.",
+      "minLength": 1,
       "type": "string"
     },
     "kind": {
@@ -50,10 +52,12 @@
     },
     "publisher": {
       "description": "Publisher name, e.g. \"Paizo Inc.\".",
+      "minLength": 1,
       "type": "string"
     },
     "title": {
       "description": "Human-readable title, e.g. \"Starfinder Player Core\".",
+      "minLength": 1,
       "type": "string"
     },
     "trademarkNotice": {
@@ -61,6 +65,14 @@
       "type": "string"
     }
   },
+  "required": [
+    "id",
+    "title",
+    "kind",
+    "publisher",
+    "license",
+    "attribution"
+  ],
   "title": "Source",
   "type": "object"
 }

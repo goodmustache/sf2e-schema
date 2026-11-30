@@ -10,10 +10,14 @@
       "type": "integer"
     },
     "senseId": {
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
   },
+  "required": [
+    "senseId"
+  ],
   "title": "Grant Sense",
   "type": "object"
 }

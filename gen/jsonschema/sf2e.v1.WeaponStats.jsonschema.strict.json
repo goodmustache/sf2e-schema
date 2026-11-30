@@ -51,6 +51,9 @@
       "type": "integer"
     }
   },
+  "required": [
+    "category"
+  ],
   "title": "Weapon Stats",
   "type": "object"
 }

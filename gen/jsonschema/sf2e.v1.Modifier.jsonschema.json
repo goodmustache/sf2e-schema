@@ -54,6 +54,11 @@
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     }
   },
+  "required": [
+    "selector",
+    "bonusType",
+    "value"
+  ],
   "title": "Modifier",
   "type": "object"
 }

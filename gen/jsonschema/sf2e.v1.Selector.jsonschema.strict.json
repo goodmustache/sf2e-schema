@@ -34,6 +34,9 @@
       "type": "string"
     }
   },
+  "required": [
+    "target"
+  ],
   "title": "Selector",
   "type": "object"
 }

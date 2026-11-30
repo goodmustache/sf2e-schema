@@ -19,6 +19,7 @@
       "type": "integer"
     },
     "keyAttributes": {
+      "description": "Required on a whole entity (a container rule; see Entity.body).",
       "items": {
         "enum": [
           "ATTRIBUTE_STRENGTH",

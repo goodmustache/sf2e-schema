@@ -5,22 +5,24 @@
   "description": "A subclass.",
   "patternProperties": {
     "^(class_id)$": {
+      "description": "Required on a whole entity (a container rule; see Entity.body).",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
     "^(subclass_kind)$": {
-      "description": "A local slug, matching `SubclassSlot.subclass_kind`.",
+      "description": "A local slug, matching `SubclassSlot.subclass_kind`. Required on a whole\n entity (a container rule; see Entity.body).",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     }
   },
   "properties": {
     "classId": {
+      "description": "Required on a whole entity (a container rule; see Entity.body).",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
     "subclassKind": {
-      "description": "A local slug, matching `SubclassSlot.subclass_kind`.",
+      "description": "A local slug, matching `SubclassSlot.subclass_kind`. Required on a whole\n entity (a container rule; see Entity.body).",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     }

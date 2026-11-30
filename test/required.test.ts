@@ -1,0 +1,284 @@
+// Tests for docs/specs/data-model.md: required fields (MODEL-031) and
+// whole-entity container rules (MODEL-032).
+import { getOption } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import { field as fieldRules } from "../gen/ts/buf/validate/validate_pb.js";
+import { checkBoth, messageSchema, protovalidateViolations } from "./helpers/model.js";
+
+type Obj = Record<string, unknown>;
+
+const without = (o: Obj, k: string): Obj => Object.fromEntries(Object.entries(o).filter(([key]) => key !== k));
+
+const source = {
+  id: "example",
+  title: "Example",
+  kind: "SOURCE_KIND_RULEBOOK",
+  publisher: "Example Press",
+  license: "LICENSE_ORIGINAL",
+  attribution: "Example attribution.",
+};
+const release = { sourceId: "example", releaseDate: "2026-01-01" };
+const selector = { target: "SELECTOR_TARGET_AC" };
+const expr = { constant: 1 };
+
+/**
+ * The required-fields table (MODEL-031), as `Message.jsonName`. `Entity(whole)` rows are the MODEL-032
+ * whole-entity fields. Every entry is either a field-level rule (REQUIRED) or a container rule (CONTAINER).
+ */
+const TABLE = [
+  "Source.id", "Source.title", "Source.kind", "Source.publisher", "Source.license", "Source.attribution",
+  "SourceRelease.sourceId", "SourceRelease.releaseDate", "ReleaseRef.sourceId", "ReleaseRef.releaseDate",
+  "Override.targetId", "Override.op", "Entity.id",
+  "Entity(whole).name", "Entity(whole).text", "Entity(whole).provenance",
+  "Provenance.sourceId", "Provenance.releaseDate", "TextBlock.origin", "TextBlock.markdown", "Trait.name",
+  "Effect.activation", "Modifier.selector", "Modifier.bonusType", "Modifier.value", "Note.selector", "Note.markdown",
+  "GrantProficiency.selector", "GrantProficiency.rank", "EntityIdList.ids", "SetSpeed.value", "GrantSense.senseId",
+  "DamageAdjustment.damageTypeId", "DamageAdjustment.value", "Resource.max", "Resource.recharge",
+  "GrantSpellcasting.kind", "GrantFeatSlot.category", "AncestryBody.size", "ClassBody.keyAttributes",
+  "SubclassBody.classId", "SubclassBody.subclassKind", "SubclassSlot.subclassKind", "FeatBody.category",
+  "SkillBody.attribute", "FeatSlot.category", "MaxRankAtLevel.rank", "ActionCost.kind", "Bulk.kind",
+  "WeaponStats.category", "ArmorStats.category", "ItemVariant.grade", "Selector.target", "Term.kind",
+  "Compare.lhs", "Compare.op", "Compare.rhs", "Ref.kind", "Op.operator", "LevelTableEntry.value",
+  "ReleaseBundle.schemaVersion", "ReleaseBundle.source", "ReleaseBundle.release", "Manifest.schemaVersion",
+  "ManifestSource.id", "ManifestSource.title", "ManifestSource.kind", "ManifestSource.license",
+  "ManifestRelease.releaseDate", "ManifestRelease.path", "ManifestRelease.sha256",
+];
+
+/**
+ * MODEL-032 container rules: fields a whole entity must set, checked on `ReleaseBundle.entities` and on a
+ * REPLACE `Override.entity`, but not on `Entity` or the nested message, so a PATCH partial stays minimal.
+ * `rule` is the CEL rule id suffix; `drop` removes the field from a whole entity.
+ */
+const whole = {
+  id: "feat.example",
+  name: "Example",
+  text: [{ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Example." }],
+  provenance: release,
+};
+const BODIES: Record<string, Obj> = {
+  ancestry: { size: "SIZE_MEDIUM" },
+  class: { keyAttributes: ["ATTRIBUTE_STRENGTH"] },
+  subclass: { classId: "class.example", subclassKind: "style" },
+  feat: { category: "FEAT_CATEGORY_GENERAL" },
+  skill: { attribute: "ATTRIBUTE_DEXTERITY" },
+};
+const CONTAINER: Record<string, { rule: string; body: string; drop: (e: Obj) => Obj }> = {
+  "Entity(whole).name": { rule: "name", body: "feat", drop: (e) => without(e, "name") },
+  "Entity(whole).text": { rule: "text", body: "feat", drop: (e) => without(e, "text") },
+  "Entity(whole).provenance": { rule: "provenance", body: "feat", drop: (e) => without(e, "provenance") },
+  "Provenance.sourceId": {
+    rule: "provenance_source_id", body: "feat", drop: (e) => ({ ...e, provenance: without(release, "sourceId") }),
+  },
+  "Provenance.releaseDate": {
+    rule: "provenance_release_date", body: "feat", drop: (e) => ({ ...e, provenance: without(release, "releaseDate") }),
+  },
+  ...Object.fromEntries(
+    Object.entries(BODIES).flatMap(([body, fields]) =>
+      Object.keys(fields).map((k) => [
+        `${{ ancestry: "AncestryBody", class: "ClassBody", subclass: "SubclassBody", feat: "FeatBody", skill: "SkillBody" }[body]}.${k}`,
+        {
+          rule: `${body}_${k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
+          body,
+          drop: (e: Obj) => ({ ...e, [body]: without(e[body] as Obj, k) }),
+        },
+      ]),
+    ),
+  ),
+};
+const wholeWith = (body: string): Obj => ({ ...whole, id: `${body}.example`, [body]: BODIES[body] });
+
+/**
+ * MODEL-031 field-level rules: for each message, a minimal valid sample (proto3 JSON) and its required fields.
+ * The samples set every required field and nothing that is required only for some kinds.
+ */
+const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
+  Source: { sample: source, required: ["id", "title", "kind", "publisher", "license", "attribution"] },
+  SourceRelease: { sample: release, required: ["sourceId", "releaseDate"] },
+  ReleaseRef: { sample: release, required: ["sourceId", "releaseDate"] },
+  Override: { sample: { targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" }, required: ["targetId", "op"] },
+  Entity: { sample: { id: "feat.example" }, required: ["id"] },
+  TextBlock: { sample: { origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Example." }, required: ["origin", "markdown"] },
+  Trait: { sample: { name: "example" }, required: ["name"] },
+  Effect: {
+    sample: { activation: "ACTIVATION_PASSIVE", grantSense: { senseId: "sense.example" } },
+    required: ["activation"],
+  },
+  Modifier: {
+    sample: { selector, bonusType: "BONUS_TYPE_ITEM", value: expr },
+    required: ["selector", "bonusType", "value"],
+  },
+  Note: { sample: { selector, markdown: "Example." }, required: ["selector", "markdown"] },
+  GrantProficiency: { sample: { selector, rank: "PROFICIENCY_RANK_TRAINED" }, required: ["selector", "rank"] },
+  EntityIdList: { sample: { ids: ["feat.example"] }, required: ["ids"] },
+  SetSpeed: { sample: { value: { constant: 25 } }, required: ["value"] },
+  GrantSense: { sample: { senseId: "sense.example" }, required: ["senseId"] },
+  DamageAdjustment: {
+    sample: { damageTypeId: "damage-type.example", value: { constant: 5 } },
+    required: ["damageTypeId", "value"],
+  },
+  Resource: { sample: { max: expr, recharge: "RECHARGE_DAILY" }, required: ["max", "recharge"] },
+  GrantSpellcasting: { sample: { kind: "SPELLCASTING_KIND_PREPARED" }, required: ["kind"] },
+  GrantFeatSlot: { sample: { category: "FEAT_CATEGORY_GENERAL" }, required: ["category"] },
+  SubclassSlot: { sample: { subclassKind: "style" }, required: ["subclassKind"] },
+  FeatSlot: { sample: { category: "FEAT_CATEGORY_CLASS" }, required: ["category"] },
+  MaxRankAtLevel: { sample: { rank: "PROFICIENCY_RANK_TRAINED" }, required: ["rank"] },
+  ActionCost: { sample: { kind: "ACTION_KIND_REACTION" }, required: ["kind"] },
+  Bulk: { sample: { kind: "BULK_KIND_LIGHT" }, required: ["kind"] },
+  WeaponStats: { sample: { category: "WEAPON_CATEGORY_SIMPLE" }, required: ["category"] },
+  ArmorStats: { sample: { category: "ARMOR_CATEGORY_LIGHT" }, required: ["category"] },
+  ItemVariant: { sample: { grade: "ITEM_GRADE_COMMERCIAL" }, required: ["grade"] },
+  Selector: { sample: selector, required: ["target"] },
+  Term: { sample: { kind: "TERM_KIND_SELF_TRAIT" }, required: ["kind"] },
+  Compare: { sample: { lhs: expr, op: "COMPARE_OP_EQ", rhs: expr }, required: ["lhs", "op", "rhs"] },
+  Ref: { sample: { kind: "REF_KIND_LEVEL" }, required: ["kind"] },
+  Op: { sample: { operator: "OPERATOR_ADD", args: [expr] }, required: ["operator"] },
+  LevelTableEntry: { sample: { value: expr }, required: ["value"] },
+  ReleaseBundle: { sample: { schemaVersion: "0.2.0", source, release }, required: ["schemaVersion", "source", "release"] },
+  Manifest: { sample: { schemaVersion: "0.2.0" }, required: ["schemaVersion"] },
+  ManifestSource: {
+    sample: { id: "example", title: "Example", kind: "SOURCE_KIND_RULEBOOK", license: "LICENSE_ORIGINAL" },
+    required: ["id", "title", "kind", "license"],
+  },
+  ManifestRelease: {
+    sample: { releaseDate: "2026-01-01", path: "v1/example/2026-01-01.json", sha256: "a".repeat(64) },
+    required: ["releaseDate", "path", "sha256"],
+  },
+};
+
+
+describe("required fields (MODEL-031)", () => {
+  it("[MODEL-031] field-level and container rules together cover the table exactly", () => {
+    const fieldLevel = Object.entries(REQUIRED).flatMap(([m, { required }]) => required.map((f) => `${m}.${f}`));
+    const container = Object.keys(CONTAINER);
+    expect(fieldLevel.filter((f) => container.includes(f)), "no field is both").toEqual([]);
+    expect([...fieldLevel, ...container].sort()).toEqual([...TABLE].sort());
+  });
+
+  it("[MODEL-031] exactly the field-level fields carry buf.validate required", async () => {
+    const listed = Object.entries(REQUIRED).flatMap(([m, { required }]) => required.map((f) => `${m}.${f}`));
+    const annotated: string[] = [];
+    // Walk every message reachable from the roots, which together cover sf2e.v1.
+    const seen = new Set<string>();
+    const visit = async (name: string) => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      const m = await messageSchema(name);
+      for (const f of m.fields) {
+        if (getOption(f, fieldRules).required) annotated.push(`${m.name}.${f.jsonName}`);
+        if (f.message?.typeName.startsWith("sf2e.v1.")) await visit(f.message.name);
+      }
+    };
+    for (const root of ["ReleaseBundle", "Manifest"]) await visit(root);
+    for (const m of Object.keys(REQUIRED)) expect(seen.has(m), `${m} reachable`).toBe(true);
+    expect(annotated.sort()).toEqual(listed.sort());
+  });
+
+  for (const [message, { sample, required }] of Object.entries(REQUIRED)) {
+    it(`[MODEL-031] ${message}: the sample is valid; each required field missing or empty fails`, async () => {
+      const schema = await messageSchema(message);
+      const ok = checkBoth(schema, message, sample);
+      expect(ok.schemaOk, `${message} sample: ${ok.schemaErrors}`).toBe(true);
+      expect(ok.fromJsonOk, `${message} sample: ${ok.fromJsonError}`).toBe(true);
+      expect(protovalidateViolations(schema, sample), `${message} sample`).toEqual([]);
+
+      for (const k of required) {
+        const field = schema.fields.find((f) => f.jsonName === k)!;
+        const missing = without(sample, k);
+        expect(protovalidateViolations(schema, missing).join(), `${message}.${k} missing (protovalidate)`).toMatch(
+          new RegExp(`\\b${field.name}\\b.*required`),
+        );
+        expect(checkBoth(schema, message, missing).schemaOk, `${message}.${k} missing (strict JSON Schema)`).toBe(false);
+
+        // An explicit empty string or list is not "set" either. (Enums: MODEL-002 covers *_UNSPECIFIED.)
+        const empty = field.fieldKind === "scalar" ? "" : field.fieldKind === "list" ? [] : undefined;
+        if (empty === undefined) continue;
+        const blank = { ...sample, [k]: empty };
+        expect(protovalidateViolations(schema, blank), `${message}.${k} empty (protovalidate)`).not.toEqual([]);
+        expect(checkBoth(schema, message, blank).schemaOk, `${message}.${k} empty (strict JSON Schema)`).toBe(false);
+      }
+    });
+  }
+
+  it("[MODEL-031] GrantProficiency.onRedundant stays optional (unset means ON_REDUNDANT_NONE)", async () => {
+    const schema = await messageSchema("GrantProficiency");
+    const f = schema.fields.find((x) => x.name === "on_redundant")!;
+    expect(getOption(f, fieldRules).required).toBe(false);
+    expect(protovalidateViolations(schema, REQUIRED.GrantProficiency!.sample)).toEqual([]);
+  });
+});
+
+describe("whole entities in containers (MODEL-032)", () => {
+  it("[MODEL-032] a whole entity of each body kind passes in a bundle and a REPLACE override", async () => {
+    const bundle = await messageSchema("ReleaseBundle");
+    const override = await messageSchema("Override");
+    for (const body of Object.keys(BODIES)) {
+      const e = wholeWith(body);
+      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle!.sample, entities: [e] }), body).toEqual([]);
+      expect(protovalidateViolations(override, { targetId: e.id, op: "OVERRIDE_OP_REPLACE", entity: e }), body).toEqual([]);
+    }
+  });
+
+  for (const [field, { rule, body, drop }] of Object.entries(CONTAINER)) {
+    it(`[MODEL-032] ${field}: required on bundle and REPLACE entities, not on a PATCH partial`, async () => {
+      const bundle = await messageSchema("ReleaseBundle");
+      const override = await messageSchema("Override");
+      const e = drop(wholeWith(body));
+      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle!.sample, entities: [e] }).join()).toContain(
+        `release_bundle.entity_${rule}`,
+      );
+      expect(
+        protovalidateViolations(override, { targetId: e.id as string, op: "OVERRIDE_OP_REPLACE", entity: e }).join(),
+      ).toContain(`override.replace_entity_${rule}`);
+      const patch = { targetId: e.id, op: "OVERRIDE_OP_PATCH", fieldMask: "name", entity: e };
+      expect(protovalidateViolations(override, patch), "PATCH (protovalidate)").toEqual([]);
+      const r = checkBoth(override, "Override", patch);
+      expect(r.schemaOk, `PATCH (strict JSON Schema): ${r.schemaErrors}`).toBe(true);
+    });
+  }
+
+  it("[MODEL-032] explicit empty name or text fails a bundle and a REPLACE", async () => {
+    const provenance = await messageSchema("Provenance");
+    expect(protovalidateViolations(provenance, { ...release, sourceId: "" }), "explicit empty sourceId").not.toEqual([]);
+    expect(checkBoth(provenance, "Provenance", { ...release, sourceId: "" }).schemaOk).toBe(false);
+    const bundle = await messageSchema("ReleaseBundle");
+    const override = await messageSchema("Override");
+    const cases: [string, Obj][] = [["name", { ...wholeWith("feat"), name: "" }], ["text", { ...wholeWith("feat"), text: [] }]];
+    for (const [rule, e] of cases) {
+      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle!.sample, entities: [e] }).join()).toContain(
+        `release_bundle.entity_${rule}`,
+      );
+      expect(protovalidateViolations(override, { targetId: e.id as string, op: "OVERRIDE_OP_REPLACE", entity: e }).join()).toContain(
+        `override.replace_entity_${rule}`,
+      );
+    }
+  });
+
+  it("[MODEL-032] a PATCH partial needs only id; REMOVE needs no entity", async () => {
+    const override = await messageSchema("Override");
+    const cases = [
+      { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "feat.level", entity: { id: "feat.example", feat: { level: 2 } } },
+      { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "provenance.page", entity: { id: "feat.example", provenance: { page: 3 } } },
+      { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "traits", entity: { id: "feat.example" } },
+      { targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" },
+    ];
+    for (const c of cases) {
+      expect(protovalidateViolations(override, c), JSON.stringify(c)).toEqual([]);
+      const r = checkBoth(override, "Override", c);
+      expect(r.schemaOk, `${JSON.stringify(c)}: ${r.schemaErrors}`).toBe(true);
+    }
+    expect(
+      protovalidateViolations(override, { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "name", entity: { name: "X" } }).join(),
+    ).toMatch(/\bid\b.*required/);
+    // A deeper message keeps its field rules, so a PATCH that sets one carries it complete.
+    const deep = {
+      targetId: "feat.example",
+      op: "OVERRIDE_OP_PATCH",
+      fieldMask: "feat.actionCost.actions",
+      entity: { id: "feat.example", feat: { actionCost: { actions: 2 } } },
+    };
+    expect(protovalidateViolations(override, deep).join()).toMatch(/kind.*required/);
+    expect(checkBoth(override, "Override", deep).schemaOk).toBe(false);
+    const complete = { ...deep, entity: { id: "feat.example", feat: { actionCost: { kind: "ACTION_KIND_ACTIONS", actions: 2 } } } };
+    expect(protovalidateViolations(override, complete)).toEqual([]);
+  });
+});

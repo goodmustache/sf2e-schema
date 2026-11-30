@@ -5,12 +5,13 @@
   "description": "Everything one release of one source contributes.",
   "patternProperties": {
     "^(schema_version)$": {
+      "minLength": 1,
       "type": "string"
     }
   },
   "properties": {
     "entities": {
-      "description": "Every entity must set a body (a partial, bodiless entity is only valid\n inside a PATCH override).",
+      "description": "Every entity is whole: it sets a name, at least one text block, a\n provenance (with sourceId and releaseDate), a body, and its body's\n required fields (a partial entity is only valid inside a PATCH override).",
       "items": {
         "$ref": "sf2e.v1.Entity.jsonschema.json"
       },
@@ -26,12 +27,18 @@
       "$ref": "sf2e.v1.SourceRelease.jsonschema.json"
     },
     "schemaVersion": {
+      "minLength": 1,
       "type": "string"
     },
     "source": {
       "$ref": "sf2e.v1.Source.jsonschema.json"
     }
   },
+  "required": [
+    "schemaVersion",
+    "source",
+    "release"
+  ],
   "title": "Release Bundle",
   "type": "object"
 }

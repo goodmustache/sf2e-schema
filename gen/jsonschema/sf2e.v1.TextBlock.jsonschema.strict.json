@@ -6,6 +6,7 @@
   "properties": {
     "markdown": {
       "description": "CommonMark Markdown.",
+      "minLength": 1,
       "type": "string"
     },
     "origin": {
@@ -25,7 +26,8 @@
     }
   },
   "required": [
-    "origin"
+    "origin",
+    "markdown"
   ],
   "title": "Text Block",
   "type": "object"

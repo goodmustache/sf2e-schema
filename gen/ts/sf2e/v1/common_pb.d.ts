@@ -127,7 +127,9 @@ export declare type Trait = Message<"sf2e.v1.Trait"> & {
 export declare const TraitSchema: GenMessage<Trait>;
 
 /**
- * Where an entity was published.
+ * Where an entity was published. `source_id` and `release_date` are required
+ * on a whole entity (container rules; see Entity.body), not here, so a PATCH
+ * partial may set only `page`.
  *
  * @generated from message sf2e.v1.Provenance
  */

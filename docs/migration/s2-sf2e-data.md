@@ -12,6 +12,7 @@ sf2e-data was written against the Phase-0 schema. S1 restructures the model befo
 - **Vocabulary entities are added.** Traditions, languages, senses, movement types, damage types, weapon groups, traits and skills are entities, and other entities reference them by id (for example `traditionId`, `damageTypeId`, `groupId`).
 - **Manifest `kind` and `license` values use prefixed enum names** (`SOURCE_KIND_RULEBOOK`, `LICENSE_ORC`).
 - **`Source.kind`, `Source.license` and `TextBlock.origin` must be set** to a real value; `*_UNSPECIFIED` is rejected, and `origin` is required.
+- **Required fields (schema v0.2.0, MODEL-031 and MODEL-032).** The schema marks every semantically required field, so sf2e-data's `REQUIRED_FIELDS` presence table is enforced by the generated layers too. Field-level required fields fail the strict JSON Schema and protovalidate. The whole-entity fields (`name`, `text`, `provenance` with `sourceId` and `releaseDate`) and the body fields (`ancestry.size`, `class.keyAttributes`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`) are protovalidate CEL rules on bundle entities and REPLACE entities only, so PATCH partials stay minimal. A PATCH that sets a deeper message (an `ActionCost`, `Bulk`, `WeaponStats`, `ArmorStats`, predicate, expr or selector) must carry it complete. The lenient JSON Schema also tightens: a required field must use its JSON (lowerCamelCase) name there, not its proto (snake_case) name; sf2e-data authors JSON names, so only tools that emit proto names are affected. See "Validation layers" in [../model.md](../model.md#validation-layers).
 - **Ancestries express speed, boosts and languages as effects** (`setSpeed` with a `movementId`, `attributeBoosts`, `grantLanguage`), the same way backgrounds do. `AncestryBody` keeps only `hp` and `size`.
 - **References in string fields follow the conventions in [../model.md](../model.md#reference-conventions)**: skill selector keys are skill ids (`skill.<x>`), save keys are `fortitude`, `reflex` or `will`, `TERM_KIND_SELF_CONDITION` and `TERM_KIND_HAS_ENTITY` values are entity ids, and trait names must have a matching `trait.<name>` entity.
 - **Validate with the strict JSON Schema and `fromJson`.** The JSON Schema does not enforce oneofs.
@@ -32,7 +33,7 @@ sf2e-data was written against the Phase-0 schema. S1 restructures the model befo
 The generated layers do not check these, so the sf2e-data validator must:
 
 - check `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON, and that a PATCH `fieldMask` path naming a body member (such as `feat.level`) names the target's body member, the same oneof case as the target (otherwise the patch clears the target's body and switches its kind);
-- require the `Entity` fields on non-PATCH entities, including the body (protovalidate enforces the body for bundle entities and REPLACE overrides through CEL rules; a PATCH entity may omit it);
+- require the whole-entity fields on every patched result (protovalidate enforces them, and the body, for bundle entities and REPLACE overrides through CEL rules; a PATCH partial may omit them);
 - check the id prefix equals the body member (`_` to `-`);
 - check REPLACE and PATCH carry `entity`, PATCH carries `fieldMask`, and REMOVE carries neither;
 - check `entity.id` equals `targetId`;

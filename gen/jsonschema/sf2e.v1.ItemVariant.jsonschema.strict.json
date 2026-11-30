@@ -26,6 +26,9 @@
       "$ref": "sf2e.v1.Price.jsonschema.strict.json"
     }
   },
+  "required": [
+    "grade"
+  ],
   "title": "Item Variant",
   "type": "object"
 }

@@ -34,6 +34,9 @@
       "title": "Operator"
     }
   },
+  "required": [
+    "operator"
+  ],
   "title": "Op",
   "type": "object"
 }

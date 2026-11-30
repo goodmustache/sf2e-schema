@@ -38,6 +38,9 @@
       ]
     }
   },
+  "required": [
+    "category"
+  ],
   "title": "Grant Feat Slot",
   "type": "object"
 }

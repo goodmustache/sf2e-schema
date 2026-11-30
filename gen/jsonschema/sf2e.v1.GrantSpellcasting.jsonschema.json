@@ -99,6 +99,9 @@
       "type": "string"
     }
   },
+  "required": [
+    "kind"
+  ],
   "title": "Grant Spellcasting",
   "type": "object"
 }

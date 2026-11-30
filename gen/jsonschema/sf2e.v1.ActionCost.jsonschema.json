@@ -77,6 +77,9 @@
       "description": "The maximum number of actions, for `ACTION_KIND_RANGE`."
     }
   },
+  "required": [
+    "kind"
+  ],
   "title": "Action Cost",
   "type": "object"
 }

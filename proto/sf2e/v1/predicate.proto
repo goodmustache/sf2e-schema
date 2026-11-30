@@ -57,10 +57,13 @@ message PredicateList {
 
 // A leaf test.
 message Term {
-  TermKind kind = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  TermKind kind = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // The tested value; its format depends on `kind` (see docs/model.md,
   // "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For
   // TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).
@@ -80,10 +83,13 @@ message Term {
 
 // Compares two expressions.
 message Compare {
-  Expr lhs = 1;
-  CompareOp op = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  Expr rhs = 3;
+  Expr lhs = 1 [(buf.validate.field).required = true];
+  CompareOp op = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  Expr rhs = 3 [(buf.validate.field).required = true];
 }

@@ -5,11 +5,13 @@
   "description": "Index of all published bundles, grouped by source.",
   "patternProperties": {
     "^(schema_version)$": {
+      "minLength": 1,
       "type": "string"
     }
   },
   "properties": {
     "schemaVersion": {
+      "minLength": 1,
       "type": "string"
     },
     "sources": {
@@ -19,6 +21,9 @@
       "type": "array"
     }
   },
+  "required": [
+    "schemaVersion"
+  ],
   "title": "Manifest",
   "type": "object"
 }

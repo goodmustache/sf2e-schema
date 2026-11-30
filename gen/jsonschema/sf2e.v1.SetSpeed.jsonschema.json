@@ -18,6 +18,9 @@
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     }
   },
+  "required": [
+    "value"
+  ],
   "title": "Set Speed",
   "type": "object"
 }

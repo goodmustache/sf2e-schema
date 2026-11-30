@@ -5,6 +5,7 @@
   "description": "A skill.",
   "properties": {
     "attribute": {
+      "description": "Required on a whole entity (a container rule; see Entity.body).",
       "enum": [
         "ATTRIBUTE_STRENGTH",
         "ATTRIBUTE_DEXTERITY",

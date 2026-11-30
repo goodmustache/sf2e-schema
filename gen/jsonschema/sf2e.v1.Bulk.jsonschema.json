@@ -37,6 +37,9 @@
       "description": "The amount, when `kind` is `BULK_KIND_VALUE`."
     }
   },
+  "required": [
+    "kind"
+  ],
   "title": "Bulk",
   "type": "object"
 }

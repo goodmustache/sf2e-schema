@@ -46,10 +46,13 @@ message Expr {
 
 // A reference to a value known at evaluation time.
 message Ref {
-  RefKind kind = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  RefKind kind = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // Used when kind is REF_KIND_ATTRIBUTE_MODIFIER.
   Attribute attribute = 2 [(buf.validate.field).enum = {
     defined_only: true
@@ -64,10 +67,13 @@ message Ref {
 
 // An operator applied to argument expressions.
 message Op {
-  Operator operator = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  Operator operator = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   repeated Expr args = 2 [(buf.validate.field).repeated.min_items = 1];
 }
 
@@ -79,5 +85,5 @@ message LevelTable {
 // One step of a LevelTable.
 message LevelTableEntry {
   int32 min_level = 1;
-  Expr value = 2;
+  Expr value = 2 [(buf.validate.field).required = true];
 }
