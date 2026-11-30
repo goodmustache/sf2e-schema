@@ -10,6 +10,8 @@ sf2e-schema uses [Semantic Versioning](https://semver.org/). A release is a git 
 | **MINOR** | Additive, backward-compatible changes inside the current package. | New messages, new fields, new enum values, new files |
 | **PATCH** | No change to the wire or JSON format. | Comments and docs, generator configuration that produces equivalent output |
 
+**Tightening validation** (a new required field, a stricter pattern or rule, or a JSON Schema that rejects input it used to accept) keeps the wire and JSON format but makes some existing data invalid. In `0.x` it is a **MINOR** release; from `1.0.0` it is **MAJOR**. Either way, the release notes must call out each tightened rule and how data migrates.
+
 While the version is `0.x`, the model is still being designed (roadmap item S1) and a minor release may break compatibility, but only through the procedure below. From `1.0.0` the rules above are strict.
 
 ## The breaking gate

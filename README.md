@@ -49,7 +49,7 @@ Run **both** the strict JSON Schema and `fromJson`: the JSON Schema does not enf
 There is one JSON Schema (draft 2020-12) per message. Each validates the proto3 JSON mapping, the format that sf2e-data YAML is written in.
 
 - `sf2e.v1.<Message>.jsonschema.strict.json` accepts only canonical proto3 JSON. Use it for authored data.
-- `sf2e.v1.<Message>.jsonschema.json` is lenient. It also accepts the forms that the proto3 JSON parsers allow, such as proto field names and numeric enums.
+- `sf2e.v1.<Message>.jsonschema.json` is lenient. It also accepts the forms that the proto3 JSON parsers allow, such as proto field names and numeric enums, with one exception: required fields are listed under `required` by their JSON (lowerCamelCase) names only, so a required field must use its JSON name (`bonusType`, not `bonus_type`). Optional fields may use either. This is stricter than `fromJson`, which accepts both names, and new in v0.2.0.
 
 The schemas are exported under `./jsonschema/*` and published from `main` at `https://goodmustache.github.io/sf2e-schema/v1/<file>.json`, for example <https://goodmustache.github.io/sf2e-schema/v1/sf2e.v1.Source.jsonschema.strict.json>. Schemas refer to each other with relative `$ref`s, so load the whole directory into your validator.
 
