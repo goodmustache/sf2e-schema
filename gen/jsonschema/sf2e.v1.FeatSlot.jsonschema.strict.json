@@ -21,6 +21,9 @@
       "type": "integer"
     }
   },
+  "required": [
+    "category"
+  ],
   "title": "Feat Slot",
   "type": "object"
 }

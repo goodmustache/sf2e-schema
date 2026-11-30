@@ -38,24 +38,42 @@ enum License {
 // A published product that game content is drawn from.
 message Source {
   // Stable, URL-safe identifier, e.g. "player-core". Never reused.
-  string id = 1;
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   // Human-readable title, e.g. "Starfinder Player Core".
-  string title = 2;
-  SourceKind kind = 3 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  string title = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  SourceKind kind = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // Publisher product code, if any.
   string product_code = 4;
   // Publisher name, e.g. "Paizo Inc.".
-  string publisher = 5;
-  License license = 6 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  string publisher = 5 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  License license = 6 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // Verbatim credit line required by the license (e.g. the ORC attribution
   // line). Reproduced exactly; never paraphrased.
-  string attribution = 7;
+  string attribution = 7 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   // Verbatim trademark/copyright notice for the source, if any.
   string trademark_notice = 8;
   // Authors in the order credited.
@@ -71,9 +89,15 @@ message Source {
 // mapping is a plain string.
 message SourceRelease {
   // The `Source.id` this release belongs to.
-  string source_id = 1;
+  string source_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   // Publication date of this release, "YYYY-MM-DD".
-  string release_date = 2 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
+  string release_date = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"
+  ];
   // Optional label, e.g. "First printing" or "Errata 2026-03".
   string label = 3;
   // Date the release was retrieved/checked for this project, "YYYY-MM-DD".
@@ -85,7 +109,13 @@ message SourceRelease {
 // A reference to a specific release of a source.
 message ReleaseRef {
   // The `Source.id`.
-  string source_id = 1;
+  string source_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   // The `SourceRelease.release_date`, "YYYY-MM-DD".
-  string release_date = 2 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
+  string release_date = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"
+  ];
 }

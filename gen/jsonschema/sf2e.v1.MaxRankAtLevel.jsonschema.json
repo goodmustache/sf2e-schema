@@ -38,6 +38,9 @@
       "title": "Proficiency Rank"
     }
   },
+  "required": [
+    "rank"
+  ],
   "title": "Max Rank At Level",
   "type": "object"
 }

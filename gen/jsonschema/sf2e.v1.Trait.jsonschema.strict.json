@@ -5,12 +5,16 @@
   "description": "A trait tag, optionally with a value (e.g. \"range\" with \"30 feet\").",
   "properties": {
     "name": {
+      "minLength": 1,
       "type": "string"
     },
     "value": {
       "type": "string"
     }
   },
+  "required": [
+    "name"
+  ],
   "title": "Trait",
   "type": "object"
 }

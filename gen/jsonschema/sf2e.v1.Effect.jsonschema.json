@@ -122,6 +122,9 @@
       "description": "The effect applies only while this holds."
     }
   },
+  "required": [
+    "activation"
+  ],
   "title": "Effect",
   "type": "object"
 }

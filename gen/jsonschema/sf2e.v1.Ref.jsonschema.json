@@ -71,6 +71,9 @@
       "title": "Ref Kind"
     }
   },
+  "required": [
+    "kind"
+  ],
   "title": "Ref",
   "type": "object"
 }

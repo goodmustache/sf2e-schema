@@ -8,6 +8,7 @@
       "$ref": "sf2e.v1.ActionCost.jsonschema.strict.json"
     },
     "category": {
+      "description": "Required on a whole entity (a container rule; see Entity.body).",
       "enum": [
         "FEAT_CATEGORY_ANCESTRY",
         "FEAT_CATEGORY_CLASS",

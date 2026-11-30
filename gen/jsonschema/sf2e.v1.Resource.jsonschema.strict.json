@@ -22,6 +22,10 @@
       "type": "string"
     }
   },
+  "required": [
+    "max",
+    "recharge"
+  ],
   "title": "Resource",
   "type": "object"
 }

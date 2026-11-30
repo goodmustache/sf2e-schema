@@ -32,6 +32,9 @@
       "type": "integer"
     }
   },
+  "required": [
+    "kind"
+  ],
   "title": "Action Cost",
   "type": "object"
 }

@@ -10,47 +10,132 @@ import "sf2e/v1/source.proto";
 
 // Everything one release of one source contributes.
 message ReleaseBundle {
-  string schema_version = 1;
-  Source source = 2;
-  SourceRelease release = 3;
-  // Every entity must set a body (a partial, bodiless entity is only valid
-  // inside a PATCH override).
-  repeated Entity entities = 4 [(buf.validate.field).repeated.items.cel = {
-    id: "release_bundle.entity_body"
-    message: "every entity in a release bundle must set a body"
-    expression: "has(this.ancestry) || has(this.heritage) || has(this.background) || has(this.class) || has(this.subclass) || has(this.class_feature) || has(this.feat) || has(this.skill) || has(this.condition) || has(this.trait) || has(this.progression) || has(this.variant) || has(this.spell) || has(this.language) || has(this.sense) || has(this.movement) || has(this.damage_type) || has(this.weapon_group) || has(this.tradition) || has(this.item)"
-  }];
+  string schema_version = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  Source source = 2 [(buf.validate.field).required = true];
+  SourceRelease release = 3 [(buf.validate.field).required = true];
+  // Every entity is whole: it sets a name, at least one text block, a
+  // provenance (with sourceId and releaseDate), a body, and its body's
+  // required fields (a partial entity is only valid inside a PATCH override).
+  repeated Entity entities = 4 [
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_name"
+      message: "every entity in a release bundle must set a name"
+      expression: "size(this.name) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_text"
+      message: "every entity in a release bundle must set at least one text block"
+      expression: "size(this.text) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_provenance"
+      message: "every entity in a release bundle must set a provenance"
+      expression: "has(this.provenance)"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_provenance_source_id"
+      message: "every entity in a release bundle must set provenance.sourceId"
+      expression: "!has(this.provenance) || size(this.provenance.source_id) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_provenance_release_date"
+      message: "every entity in a release bundle must set provenance.releaseDate"
+      expression: "!has(this.provenance) || size(this.provenance.release_date) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_ancestry_size"
+      message: "every entity in a release bundle must set ancestry.size"
+      expression: "!has(this.ancestry) || this.ancestry.size != 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_class_key_attributes"
+      message: "every entity in a release bundle must set class.keyAttributes"
+      expression: "!has(this.class) || size(this.class.key_attributes) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_subclass_class_id"
+      message: "every entity in a release bundle must set subclass.classId"
+      expression: "!has(this.subclass) || size(this.subclass.class_id) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_subclass_subclass_kind"
+      message: "every entity in a release bundle must set subclass.subclassKind"
+      expression: "!has(this.subclass) || size(this.subclass.subclass_kind) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_feat_category"
+      message: "every entity in a release bundle must set feat.category"
+      expression: "!has(this.feat) || this.feat.category != 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_skill_attribute"
+      message: "every entity in a release bundle must set skill.attribute"
+      expression: "!has(this.skill) || this.skill.attribute != 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_body"
+      message: "every entity in a release bundle must set a body"
+      expression: "has(this.ancestry) || has(this.heritage) || has(this.background) || has(this.class) || has(this.subclass) || has(this.class_feature) || has(this.feat) || has(this.skill) || has(this.condition) || has(this.trait) || has(this.progression) || has(this.variant) || has(this.spell) || has(this.language) || has(this.sense) || has(this.movement) || has(this.damage_type) || has(this.weapon_group) || has(this.tradition) || has(this.item)"
+    }
+  ];
   repeated Override overrides = 5;
 }
 
 // Index of all published bundles, grouped by source.
 message Manifest {
-  string schema_version = 1;
+  string schema_version = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   repeated ManifestSource sources = 2;
 }
 
 message ManifestSource {
-  string id = 1;
-  string title = 2;
-  SourceKind kind = 3 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  License license = 4 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  string title = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  SourceKind kind = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  License license = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   repeated ManifestRelease releases = 5;
 }
 
 message ManifestRelease {
   // "YYYY-MM-DD".
-  string release_date = 1 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
+  string release_date = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"
+  ];
   string label = 2;
   // Path of the bundle file, relative to the manifest.
-  string path = 3;
+  string path = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   // Hex SHA-256 of the bundle file.
-  string sha256 = 4;
+  string sha256 = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   int32 entity_count = 5;
   int32 override_count = 6;
 }

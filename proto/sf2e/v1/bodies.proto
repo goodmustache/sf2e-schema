@@ -15,6 +15,7 @@ message AncestryBody {
   reserved speed, boosts, languages;
 
   int32 hp = 1;
+  // Required on a whole entity (a container rule; see Entity.body).
   Size size = 2 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -42,11 +43,15 @@ message SubclassSlot {
   string label = 2;
   int32 level = 3;
   // Matches `SubclassBody.subclass_kind`. A local slug.
-  string subclass_kind = 4 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  string subclass_kind = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
 }
 
 // A class.
 message ClassBody {
+  // Required on a whole entity (a container rule; see Entity.body).
   repeated Attribute key_attributes = 1 [(buf.validate.field).repeated.items.enum = {
     defined_only: true
     not_in: [0]
@@ -59,8 +64,10 @@ message ClassBody {
 
 // A subclass.
 message SubclassBody {
+  // Required on a whole entity (a container rule; see Entity.body).
   string class_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
-  // A local slug, matching `SubclassSlot.subclass_kind`.
+  // A local slug, matching `SubclassSlot.subclass_kind`. Required on a whole
+  // entity (a container rule; see Entity.body).
   string subclass_kind = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
 }
 
@@ -73,6 +80,7 @@ message ClassFeatureBody {
 // A feat.
 message FeatBody {
   int32 level = 1;
+  // Required on a whole entity (a container rule; see Entity.body).
   FeatCategory category = 2 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -89,6 +97,7 @@ message FeatBody {
 
 // A skill.
 message SkillBody {
+  // Required on a whole entity (a container rule; see Entity.body).
   Attribute attribute = 1 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -111,19 +120,25 @@ message TraitBody {}
 // A feat slot gained at a level.
 message FeatSlot {
   int32 level = 1;
-  FeatCategory category = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  FeatCategory category = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
 }
 
 // The highest proficiency rank reachable at a level.
 message MaxRankAtLevel {
   int32 level = 1;
-  ProficiencyRank rank = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  ProficiencyRank rank = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
 }
 
 // The character-advancement schedule.

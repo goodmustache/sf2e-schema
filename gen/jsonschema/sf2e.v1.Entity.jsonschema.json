@@ -65,6 +65,7 @@
     },
     "id": {
       "description": "Stable, globally unique identifier, e.g. \"feat.toughness\". The prefix is\n the `body` member name with `_` replaced by `-`. Never reused.",
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
@@ -143,6 +144,9 @@
       "$ref": "sf2e.v1.WeaponGroupBody.jsonschema.json"
     }
   },
+  "required": [
+    "id"
+  ],
   "title": "Entity",
   "type": "object"
 }

@@ -5,6 +5,7 @@
   "description": "Grants a proficiency rank in a statistic.",
   "properties": {
     "onRedundant": {
+      "description": "Optional. Unset means ON_REDUNDANT_NONE.",
       "enum": [
         "ON_REDUNDANT_NONE",
         "ON_REDUNDANT_CHOOSE_SKILL"
@@ -27,6 +28,10 @@
       "$ref": "sf2e.v1.Selector.jsonschema.strict.json"
     }
   },
+  "required": [
+    "selector",
+    "rank"
+  ],
   "title": "Grant Proficiency",
   "type": "object"
 }

@@ -32,9 +32,12 @@ enum SelectorTarget {
 
 // A statistic, optionally narrowed by key (for example a save or skill name).
 message Selector {
-  SelectorTarget target = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  SelectorTarget target = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   string key = 2;
 }

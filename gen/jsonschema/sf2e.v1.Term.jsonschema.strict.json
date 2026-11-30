@@ -49,6 +49,9 @@
       "type": "string"
     }
   },
+  "required": [
+    "kind"
+  ],
   "title": "Term",
   "type": "object"
 }

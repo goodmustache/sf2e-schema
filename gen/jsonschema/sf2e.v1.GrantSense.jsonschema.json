@@ -5,6 +5,7 @@
   "description": "Grants a sense.",
   "patternProperties": {
     "^(sense_id)$": {
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
@@ -24,10 +25,14 @@
       ]
     },
     "senseId": {
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
   },
+  "required": [
+    "senseId"
+  ],
   "title": "Grant Sense",
   "type": "object"
 }

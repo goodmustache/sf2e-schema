@@ -43,6 +43,9 @@
       "title": "Selector Target"
     }
   },
+  "required": [
+    "target"
+  ],
   "title": "Selector",
   "type": "object"
 }

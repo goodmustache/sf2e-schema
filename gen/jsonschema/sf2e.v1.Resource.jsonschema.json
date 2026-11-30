@@ -31,6 +31,10 @@
       "title": "Recharge"
     }
   },
+  "required": [
+    "max",
+    "recharge"
+  ],
   "title": "Resource",
   "type": "object"
 }

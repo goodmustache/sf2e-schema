@@ -168,7 +168,14 @@ describe("entity", () => {
 });
 
 describe("override and bundles", () => {
-  const entity = { id: "feat.example", name: "Example", feat: {} };
+  // A whole entity (MODEL-032): name, text, provenance and a body with its required fields.
+  const entity = {
+    id: "feat.example",
+    name: "Example",
+    text: [{ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Example." }],
+    provenance: { sourceId: "example", releaseDate: "2026-01-01" },
+    feat: { category: "FEAT_CATEGORY_GENERAL" },
+  };
 
   it("[MODEL-009] override ops validate", async () => {
     const schema = await messageSchema("Override");
@@ -246,7 +253,14 @@ describe("override and bundles", () => {
   it("[MODEL-010] release bundle validates", async () => {
     const r = checkBoth(await messageSchema("ReleaseBundle"), "ReleaseBundle", {
       schemaVersion: "0.1.0",
-      source: { id: "example", title: "Example", kind: "SOURCE_KIND_RULEBOOK", license: "LICENSE_ORC" },
+      source: {
+        id: "example",
+        title: "Example",
+        kind: "SOURCE_KIND_RULEBOOK",
+        publisher: "Example Press",
+        license: "LICENSE_ORC",
+        attribution: "Example attribution.",
+      },
       release: { sourceId: "example", releaseDate: "2026-01-01" },
       entities: [entity],
       overrides: [{ targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" }],
@@ -322,7 +336,7 @@ function collectRefs(node: unknown, parent: string, out: Set<string>, stray: str
 
 interface BundleValue {
   source: { id: string };
-  release: { sourceId: string };
+  release: { sourceId: string; releaseDate: string };
   entities: { id: string; provenance?: { sourceId: string } }[];
   overrides: { targetId: string; entity?: { id: string } }[];
 }
@@ -520,7 +534,10 @@ describe("required enums (MODEL-015)", () => {
     expect(text({ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "x" })).toBe(true);
     expect(text({ origin: "TEXT_ORIGIN_UNSPECIFIED", markdown: "x" })).toBe(false);
     const src = strictValidator("Source");
-    const ok = { id: "example", title: "Example", kind: "SOURCE_KIND_RULEBOOK", license: "LICENSE_ORC" };
+    const ok = {
+      id: "example", title: "Example", kind: "SOURCE_KIND_RULEBOOK", publisher: "Example Press", license: "LICENSE_ORC",
+      attribution: "Example attribution.",
+    };
     expect(src(ok)).toBe(true);
     expect(src({ ...ok, kind: "SOURCE_KIND_UNSPECIFIED" })).toBe(false);
     expect(src({ ...ok, license: "LICENSE_UNSPECIFIED" })).toBe(false);
@@ -845,10 +862,12 @@ describe("entity bodies in containers (MODEL-008)", () => {
     expect(files.length, "one fixture per body member (MODEL-008)").toBe(members.length);
     const bundle = await messageSchema("ReleaseBundle");
     const override = await messageSchema("Override");
-    const { source, release } = l1();
+    const { schemaVersion, source, release } = l1() as L1 & { schemaVersion: string };
     for (const f of files) {
-      const { value } = loadYaml(f) as { value: { id: string } };
-      expect(protovalidateViolations(bundle, { source, release, entities: [value] }), `${f} in a ReleaseBundle`).toEqual([]);
+      const { value: standalone } = loadYaml(f) as { value: { id: string; provenance?: unknown } };
+      // The standalone fixtures omit provenance, which a whole entity needs (MODEL-032).
+      const value = { provenance: { sourceId: source.id, releaseDate: release.releaseDate }, ...standalone };
+      expect(protovalidateViolations(bundle, { schemaVersion, source, release, entities: [value] }), `${f} in a ReleaseBundle`).toEqual([]);
       expect(
         protovalidateViolations(override, { targetId: value.id, op: "OVERRIDE_OP_REPLACE", entity: value }),
         `${f} in a REPLACE override`,
@@ -877,7 +896,7 @@ describe("dates (MODEL-029)", () => {
     ["SourceRelease", (d) => ({ sourceId: "example", releaseDate: "2026-01-15", retrievedOn: d })],
     ["ReleaseRef", (d) => ({ sourceId: "example", releaseDate: d })],
     ["Provenance", (d) => ({ sourceId: "example", releaseDate: d })],
-    ["ManifestRelease", (d) => ({ releaseDate: d, path: "v1/x.json" })],
+    ["ManifestRelease", (d) => ({ releaseDate: d, path: "v1/x.json", sha256: "a".repeat(64) })],
   ];
   it("[MODEL-029] every date field accepts YYYY-MM-DD and rejects other forms", () => {
     for (const [message, make] of cases) {

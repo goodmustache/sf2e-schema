@@ -31,10 +31,15 @@
     },
     "targetId": {
       "description": "The `Entity.id` being changed.",
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
   },
+  "required": [
+    "targetId",
+    "op"
+  ],
   "title": "Override",
   "type": "object"
 }

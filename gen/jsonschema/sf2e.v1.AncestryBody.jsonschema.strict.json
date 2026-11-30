@@ -10,6 +10,7 @@
       "type": "integer"
     },
     "size": {
+      "description": "Required on a whole entity (a container rule; see Entity.body).",
       "enum": [
         "SIZE_TINY",
         "SIZE_SMALL",

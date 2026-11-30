@@ -6,6 +6,7 @@
   "patternProperties": {
     "^(subclass_kind)$": {
       "description": "Matches `SubclassBody.subclass_kind`. A local slug.",
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     }
@@ -34,10 +35,14 @@
     },
     "subclassKind": {
       "description": "Matches `SubclassBody.subclass_kind`. A local slug.",
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     }
   },
+  "required": [
+    "subclassKind"
+  ],
   "title": "Subclass Slot",
   "type": "object"
 }

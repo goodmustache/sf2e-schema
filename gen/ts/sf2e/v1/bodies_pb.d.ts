@@ -28,6 +28,8 @@ export declare type AncestryBody = Message<"sf2e.v1.AncestryBody"> & {
   hp: number;
 
   /**
+   * Required on a whole entity (a container rule; see Entity.body).
+   *
    * @generated from field: sf2e.v1.Size size = 2;
    */
   size: Size;
@@ -138,6 +140,8 @@ export declare const SubclassSlotSchema: GenMessage<SubclassSlot>;
  */
 export declare type ClassBody = Message<"sf2e.v1.ClassBody"> & {
   /**
+   * Required on a whole entity (a container rule; see Entity.body).
+   *
    * @generated from field: repeated sf2e.v1.Attribute key_attributes = 1;
    */
   keyAttributes: Attribute[];
@@ -176,12 +180,15 @@ export declare const ClassBodySchema: GenMessage<ClassBody>;
  */
 export declare type SubclassBody = Message<"sf2e.v1.SubclassBody"> & {
   /**
+   * Required on a whole entity (a container rule; see Entity.body).
+   *
    * @generated from field: string class_id = 1;
    */
   classId: string;
 
   /**
-   * A local slug, matching `SubclassSlot.subclass_kind`.
+   * A local slug, matching `SubclassSlot.subclass_kind`. Required on a whole
+   * entity (a container rule; see Entity.body).
    *
    * @generated from field: string subclass_kind = 2;
    */
@@ -229,6 +236,8 @@ export declare type FeatBody = Message<"sf2e.v1.FeatBody"> & {
   level: number;
 
   /**
+   * Required on a whole entity (a container rule; see Entity.body).
+   *
    * @generated from field: sf2e.v1.FeatCategory category = 2;
    */
   category: FeatCategory;
@@ -284,6 +293,8 @@ export declare const FeatBodySchema: GenMessage<FeatBody>;
  */
 export declare type SkillBody = Message<"sf2e.v1.SkillBody"> & {
   /**
+   * Required on a whole entity (a container rule; see Entity.body).
+   *
    * @generated from field: sf2e.v1.Attribute attribute = 1;
    */
   attribute: Attribute;

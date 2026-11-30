@@ -32,6 +32,11 @@
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     }
   },
+  "required": [
+    "lhs",
+    "op",
+    "rhs"
+  ],
   "title": "Compare",
   "type": "object"
 }

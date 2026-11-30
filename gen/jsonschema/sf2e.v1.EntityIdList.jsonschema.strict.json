@@ -9,9 +9,13 @@
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"
       },
+      "minItems": 1,
       "type": "array"
     }
   },
+  "required": [
+    "ids"
+  ],
   "title": "Entity Id List",
   "type": "object"
 }

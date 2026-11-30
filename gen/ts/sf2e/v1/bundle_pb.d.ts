@@ -37,8 +37,9 @@ export declare type ReleaseBundle = Message<"sf2e.v1.ReleaseBundle"> & {
   release?: SourceRelease | undefined;
 
   /**
-   * Every entity must set a body (a partial, bodiless entity is only valid
-   * inside a PATCH override).
+   * Every entity is whole: it sets a name, at least one text block, a
+   * provenance (with sourceId and releaseDate), a body, and its body's
+   * required fields (a partial entity is only valid inside a PATCH override).
    *
    * @generated from field: repeated sf2e.v1.Entity entities = 4;
    */

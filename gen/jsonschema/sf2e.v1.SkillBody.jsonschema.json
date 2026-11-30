@@ -29,6 +29,7 @@
           "type": "integer"
         }
       ],
+      "description": "Required on a whole entity (a container rule; see Entity.body).",
       "title": "Attribute"
     },
     "isLoreTemplate": {

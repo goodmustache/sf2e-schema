@@ -36,6 +36,9 @@
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     }
   },
+  "required": [
+    "value"
+  ],
   "title": "Level Table Entry",
   "type": "object"
 }

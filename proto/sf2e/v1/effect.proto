@@ -56,10 +56,13 @@ message Effect {
   string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   // The effect applies only while this holds.
   Predicate when = 2;
-  Activation activation = 3 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  Activation activation = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.
   string label = 4;
   // Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).
@@ -89,19 +92,25 @@ message Effect {
 
 // A typed bonus or penalty to a statistic.
 message Modifier {
-  Selector selector = 1;
-  BonusType bonus_type = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  Expr value = 3;
+  Selector selector = 1 [(buf.validate.field).required = true];
+  BonusType bonus_type = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  Expr value = 3 [(buf.validate.field).required = true];
   string label = 4;
 }
 
 // A note attached to a statistic.
 message Note {
-  Selector selector = 1;
-  string markdown = 2;
+  Selector selector = 1 [(buf.validate.field).required = true];
+  string markdown = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
 }
 
 // Grants another entity.
@@ -117,7 +126,11 @@ message GrantEntity {
 
 // A list of entity ids.
 message EntityIdList {
-  repeated string ids = 1 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  repeated string ids = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
 }
 
 // A choice the player makes.
@@ -164,11 +177,15 @@ message ChoiceFilter {
 
 // Grants a proficiency rank in a statistic.
 message GrantProficiency {
-  Selector selector = 1;
-  ProficiencyRank rank = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  Selector selector = 1 [(buf.validate.field).required = true];
+  ProficiencyRank rank = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Optional. Unset means ON_REDUNDANT_NONE.
   OnRedundant on_redundant = 3 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -200,12 +217,15 @@ message AttributeBoosts {
 // Sets a movement speed.
 message SetSpeed {
   string movement_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
-  Expr value = 2;
+  Expr value = 2 [(buf.validate.field).required = true];
 }
 
 // Grants a sense.
 message GrantSense {
-  string sense_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  string sense_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
   int32 range = 2;
 }
 
@@ -219,17 +239,23 @@ message GrantLanguage {
 message Resource {
   // A local slug.
   string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
-  Expr max = 2;
-  Recharge recharge = 3 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  Expr max = 2 [(buf.validate.field).required = true];
+  Recharge recharge = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
 }
 
 // A resistance or weakness to a damage type.
 message DamageAdjustment {
-  string damage_type_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
-  Expr value = 2;
+  string damage_type_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  Expr value = 2 [(buf.validate.field).required = true];
 }
 
 // An immunity to a damage type, a condition, or effects with a trait.
@@ -257,10 +283,13 @@ message GrantSpellcasting {
   // of the character's entities use it as their key.
   string id = 6 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   string tradition_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
-  SpellcastingKind kind = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  SpellcastingKind kind = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // The spellcasting attribute. Unset means the class key attribute.
   Attribute attribute = 3 [(buf.validate.field).enum = {
     defined_only: true
@@ -277,8 +306,11 @@ message GrantSpellcasting {
 // Grants a feat slot.
 message GrantFeatSlot {
   int32 level = 1;
-  FeatCategory category = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
+  FeatCategory category = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
 }

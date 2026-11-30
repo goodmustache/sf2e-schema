@@ -387,6 +387,8 @@ export declare type GrantProficiency = Message<"sf2e.v1.GrantProficiency"> & {
   rank: ProficiencyRank;
 
   /**
+   * Optional. Unset means ON_REDUNDANT_NONE.
+   *
    * @generated from field: sf2e.v1.OnRedundant on_redundant = 3;
    */
   onRedundant: OnRedundant;

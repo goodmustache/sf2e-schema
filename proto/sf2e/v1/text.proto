@@ -27,7 +27,10 @@ message TextBlock {
     }
   ];
   // CommonMark Markdown.
-  string markdown = 2;
+  string markdown = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
   // Page number in the source, if known. Explicit presence: unset means
   // "unknown", which differs from page 0.
   int32 page = 3;

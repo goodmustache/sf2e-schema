@@ -71,7 +71,11 @@ export declare type Entity = Message<"sf2e.v1.Entity"> & {
   /**
    * Not required on its own: a PATCH override carries a partial entity that
    * may omit the body. ReleaseBundle.entities and REPLACE overrides require
-   * it (CEL rules in bundle.proto and override.proto).
+   * it, along with `name`, `text`, `provenance` (with its `source_id` and
+   * `release_date`) and the body's required fields (`ancestry.size`,
+   * `class.key_attributes`, `subclass.class_id`, `subclass.subclass_kind`,
+   * `feat.category`, `skill.attribute`): CEL rules in bundle.proto and
+   * override.proto, so a PATCH partial may set only the fields its mask names.
    *
    * @generated from oneof sf2e.v1.Entity.body
    */
