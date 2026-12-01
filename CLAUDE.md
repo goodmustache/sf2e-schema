@@ -20,12 +20,26 @@ pnpm generate     # buf generate -> gen/ (commit the result)
 pnpm lint         # buf lint + buf format --diff --exit-code (fix with: buf format -w)
 pnpm breaking     # buf breaking against the latest v* tag (skips if none)
 pnpm typecheck    # tsc (TypeScript 7 native compiler)
-pnpm test         # vitest
+pnpm test         # vitest; SKIP_BUF_GENERATE=1 skips only the rate-limited SCHEMA-004 regeneration test (CI always runs it)
 pnpm spec:check   # spec <-> test traceability
 pnpm guard        # repo hygiene and legal notices
+pnpm release:check  # package.json version vs. tags and CHANGELOG.md (CI runs it)
 ```
 
+Scripts behind the release workflow: `node scripts/release.mjs plan ...` (versions), `node scripts/delta.mjs plan ...` (when delta rebuilds), `node scripts/build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>` (a channel's site) and `node scripts/pages.mjs --out <dir>` (assembles Pages from release assets; needs `GH_REPO` and `GH_TOKEN`). The site scripts need an absent or empty output directory.
+
 `pnpm generate` uses the remote Buf plugin `buf.build/bufbuild/protoschema-jsonschema` (needs network) and the local `protoc-gen-es` from `node_modules`.
+
+## Releases
+
+Two channels, both published by `.github/workflows/publish.yml` (`docs/specs/release.md`):
+
+- **delta**: every push to `main`. Prerelease and moving tag `delta`; Pages `/delta/`. `git fetch --tags` refuses to update an existing local `delta` without `--force`.
+- **semver**: a push that changes `version`, usually a merged PR. A version below the highest merged release tag fails, unless it is already released, which releases nothing. Lightweight, unsigned tag and release `vX.Y.Z`; Pages root, which serves delta until a first semver release with a site exists.
+
+A release is cut by merging a PR that sets `version` in `package.json`, the `## X.Y.Z` section of `CHANGELOG.md` and every `sf2e-schema#vX.Y.Z` pin in `README.md` and `docs/versioning.md`. Nothing else is manual for a normal release (see `docs/versioning.md` for a refused tag and a force-push); `pnpm release:check` and a test enforce it. An intentional `0.x` break carries the MINOR bump in the same PR.
+
+Don't merge workflow edits while a release is pending: GitHub may refuse to tag a commit whose workflow files differ from `main`'s. Don't tag by hand otherwise. Forking needs no code change; see `README.md`.
 
 ## Schema rules
 
@@ -34,7 +48,7 @@ pnpm guard        # repo hygiene and legal notices
 - **Never break wire or JSON compatibility within `v1`.** The `buf breaking` (FILE) gate runs in CI. Breaking changes require a new package (`sf2e.v2`).
 - **Never reuse field numbers or enum values, and never rename fields** (JSON uses the names). When you remove something, add its number and name to `reserved`. Deprecate first with `[deprecated = true]`.
 - **`0.x` exception (see `docs/versioning.md`).** Before the first tag (`v0.1.0`) nothing is released, so the model may be restructured: removed fields go straight into `reserved` without a deprecation cycle. After it and before `1.0.0`, an intentional break follows the procedure in `docs/versioning.md` ("The breaking gate"). From `1.0.0` the two rules above are strict.
-- **Semver tags `vX.Y.Z`.** MAJOR is a new proto package, MINOR is additive, PATCH is docs or comments. See `docs/versioning.md`.
+- **Semver tags `vX.Y.Z`**, created by the publish workflow. MAJOR is a new proto package, MINOR is additive, PATCH is docs or comments. See `docs/versioning.md`.
 - Dates are ISO-8601 strings (`YYYY-MM-DD`), not `google.type.Date`, so YAML stays readable.
 - After every proto change, run `pnpm generate` and commit `gen/` in the same commit. CI fails if `gen/` is stale.
 - The S1 core model (typed entity bodies, effects, overrides, release bundles) is described in `docs/model.md`: release order, stacking, overrides, choice scope, reference conventions, core formulas and the validation layers. Fixtures are in `test/fixtures/`. `docs/migration/s2-sf2e-data.md` covers moving sf2e-data onto it.
@@ -81,5 +95,5 @@ Every feature and every bug fix follows this loop, using the **Superpowers** plu
 - **No force-pushes**, and only push when the user asks you to.
 
 ## Tooling
-- Node 26+, pnpm, TypeScript 7 (native compiler, invoked as `tsc`), and buf for the schema.
+- Node 26+, pnpm, `jq` and `bash` (the workflow tests need them), TypeScript 7 (native compiler, invoked as `tsc`), and buf for the schema.
 - Run `scripts/setup-claude.sh` once per clone to install the Claude Code plugins enabled in `.claude/settings.json` (Superpowers and the TypeScript LSP).
