@@ -102,7 +102,7 @@ export function needsDelta({ event, head, deltaCommit, info, upstreams }) {
 }
 
 /** Runs `gh api`. Returns stdout, or undefined on HTTP 404. Throws on any other failure. */
-function api(args) {
+export function api(args) {
   const r = spawnSync("gh", ["api", ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.error) throw new Error(`gh failed: ${r.error.message}`);
   if (r.status === 0) return r.stdout;
@@ -117,7 +117,7 @@ function apiJson(path) {
 }
 
 /** Commit the `delta` tag points at, peeling annotated tags, or undefined when the tag is absent. */
-function deltaCommit(repo) {
+export function deltaCommit(repo) {
   let ref = apiJson(`repos/${repo}/git/ref/tags/delta`)?.object;
   while (ref?.type === "tag") ref = apiJson(`repos/${repo}/git/tags/${ref.sha}`)?.object;
   return ref?.sha;

@@ -39,3 +39,7 @@ export function needsDelta(i: {
   info?: VersionInfo;
   upstreams: Record<string, string>;
 }): boolean;
+/** Runs `gh api` (GH_TOKEN from the environment). Returns stdout, or undefined on HTTP 404. Throws on any other failure. */
+export function api(args: string[]): string | undefined;
+/** Commit the `delta` tag points at, peeling annotated tags, or undefined when the tag is absent. */
+export function deltaCommit(repo: string): string | undefined;

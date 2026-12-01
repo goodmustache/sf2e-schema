@@ -8,6 +8,8 @@ export interface Plan {
 
 /** Exact `X.Y.Z` without leading zeros, or undefined. */
 export function parseVersion(text: string): [number, number, number] | undefined;
+/** The version of a release tag `vX.Y.Z`, or undefined for any other name. */
+export function tagVersion(tag: string): string | undefined;
 /** Numeric comparison. Throws on a malformed version. */
 export function compareVersions(a: string, b: string): number;
 /** Release tags (`vX.Y.Z`), highest first. With `merged`, only those reachable from HEAD. Throws if git fails. */

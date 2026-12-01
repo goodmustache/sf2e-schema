@@ -38,9 +38,15 @@ export function compareVersions(a, b) {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 }
 
+/** The version of a release tag `vX.Y.Z`, or undefined for any other name. */
+export function tagVersion(tag) {
+  const v = RELEASE_TAG.exec(tag)?.[1] ?? "";
+  return parseVersion(v) ? v : undefined;
+}
+
 function sortTags(tags) {
   return tags
-    .filter((t) => parseVersion(RELEASE_TAG.exec(t)?.[1] ?? ""))
+    .filter((t) => tagVersion(t))
     .sort((a, b) => compareVersions(b.slice(1), a.slice(1)));
 }
 
