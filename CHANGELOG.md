@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.2.0
+
+### Tightened validation
+
+Tightened validation (MODEL-031, MODEL-032). The wire and JSON formats are unchanged, but data that omitted these fields no longer validates.
+
+- 60 fields are now required in protovalidate and in both JSON Schemas (the field-level list in docs/model.md, "Validation layers"). Explicit empty strings and an empty EntityIdList.ids also fail. To migrate, set each field.
+- Entities in a ReleaseBundle and REPLACE override entities must set name, text, provenance (with sourceId and releaseDate), and their body's required fields: ancestry.size, class.keyAttributes, subclass.classId, subclass.subclassKind, feat.category, skill.attribute. These are protovalidate rules. PATCH partials may still omit them.
+- A PATCH that sets a deeper message (ActionCost, Bulk, WeaponStats, ArmorStats, predicate, expr or selector) must carry it complete, even when the mask names one subfield.
+- The lenient JSON Schema accepts a required field only under its JSON (lowerCamelCase) name. Rename proto (snake_case) keys.
+
+## 0.1.0
+
+The core content model, in the Protobuf package `sf2e.v1`: sources and releases with provenance, entities with typed bodies for character options, items and shared game terms, effects with their predicates, selectors and expressions, overrides that replace, patch or remove an entity, and release bundles. It comes with generated TypeScript and JSON Schema (lenient and strict) and with validation rules.

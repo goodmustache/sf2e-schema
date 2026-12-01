@@ -8,7 +8,7 @@ The schema doesn't contain any game data; that lives in [sf2e-data](https://gith
 
 ### Pin a version
 
-Releases are git tags (`vX.Y.Z`). Depend on an exact tag; see [docs/versioning.md](docs/versioning.md) for what each bump means.
+Releases are git tags (`vX.Y.Z`), cut by merging a version bump. Depend on an exact tag; see [docs/versioning.md](docs/versioning.md) for what each bump means.
 
 ```sh
 pnpm add github:goodmustache/sf2e-schema#v0.2.0
@@ -51,7 +51,7 @@ There is one JSON Schema (draft 2020-12) per message. Each validates the proto3 
 - `sf2e.v1.<Message>.jsonschema.strict.json` accepts only canonical proto3 JSON. Use it for authored data.
 - `sf2e.v1.<Message>.jsonschema.json` is lenient. It also accepts the forms that the proto3 JSON parsers allow, such as proto field names and numeric enums, with one exception: required fields are listed under `required` by their JSON (lowerCamelCase) names only, so a required field must use its JSON name (`bonusType`, not `bonus_type`). Optional fields may use either. This is stricter than `fromJson`, which accepts both names, and new in v0.2.0.
 
-The schemas are exported under `./jsonschema/*` and published from `main` at `https://goodmustache.github.io/sf2e-schema/v1/<file>.json`, for example <https://goodmustache.github.io/sf2e-schema/v1/sf2e.v1.Source.jsonschema.strict.json>. Schemas refer to each other with relative `$ref`s, so load the whole directory into your validator.
+The schemas are exported under `./jsonschema/*` and published to GitHub Pages, for example <https://goodmustache.github.io/sf2e-schema/v1/sf2e.v1.Source.jsonschema.strict.json>. `https://goodmustache.github.io/sf2e-schema/v1/…` is the latest semver release, and `https://goodmustache.github.io/sf2e-schema/delta/v1/…` is the latest `main`. The root serves delta until a semver release has a site. Schemas refer to each other with relative `$ref`s, so load the whole directory into your validator.
 
 ## Development
 
@@ -66,9 +66,21 @@ pnpm typecheck
 pnpm test
 pnpm spec:check
 pnpm guard
+pnpm release:check   # version, tags and CHANGELOG.md agree
 ```
 
 The protos live in `proto/sf2e/v1/`. The generated output in `gen/` is committed, and CI fails if it is out of date.
+
+## Forking
+
+A fork publishes both channels under its own name with no code change. Once:
+
+1. Enable Actions and the schedule on the fork. GitHub disables schedules in new forks, and again after 60 days without activity.
+2. Set Pages to "GitHub Actions" (Settings, Pages, Source).
+3. Leave immutable releases off, because publishing adds assets to the delta release, prunes old ones and moves its tag. Rebuilding a semver release also adds an asset to a published release. Immutable releases don't allow any of this.
+4. Update the contact in [LEGAL.md](LEGAL.md). This is legal text, and the one intended edit.
+
+sf2e-schema reads no repository variables. See [docs/versioning.md](docs/versioning.md) for the channels and how a release is cut.
 
 ## Contributing with Claude Code
 

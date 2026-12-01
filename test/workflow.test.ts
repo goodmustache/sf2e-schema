@@ -1,0 +1,573 @@
+// Tests for docs/specs/release.md: the structure of the workflows, the changelog and the documented pins.
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { changelogSection } from "../scripts/release.mjs";
+import { evaluate, interpolate, loadWorkflow, removeTempDirs, root, runJob, shells, tempDir, type Job, type Need, type State, type Step } from "./helpers/workflow.js";
+
+const workflow = loadWorkflow("publish.yml");
+const ci = loadWorkflow("ci.yml");
+const jobs = workflow.jobs;
+const PUBLISH = ["publish-delta", "publish-semver"];
+const GUARD = "github.ref == 'refs/heads/main'";
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+const version = (JSON.parse(read("package.json")) as { version: string }).version;
+
+const needsOf = (job: Job) => (job.needs === undefined ? [] : [job.needs].flat());
+const transitive = (name: string): string[] => needsOf(jobs[name]!).flatMap((n) => [n, ...transitive(n)]);
+const uses = (job: Job, action: string) => job.steps.filter((s) => s.uses?.startsWith(`${action}@`));
+const stepIndex = (job: Job, text: string) => {
+  const i = job.steps.findIndex((s) => s.run?.includes(text));
+  expect(i, text).toBeGreaterThanOrEqual(0);
+  return i;
+};
+
+const git = (dir: string, ...args: string[]) => {
+  const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, encoding: "utf8" });
+  expect(r.stderr).toBe("");
+  expect(r.status).toBe(0);
+  return r.stdout.trim();
+};
+/** A repository with the real scripts. */
+function scriptsRepo(): string {
+  const dir = tempDir("repo-");
+  cpSync(join(root, "scripts"), join(dir, "scripts"), { recursive: true });
+  git(dir, "init", "-q");
+  return dir;
+}
+
+vi.setConfig({ testTimeout: 30_000 });
+afterAll(removeTempDirs);
+
+describe("triggers [RELEASE-004]", () => {
+  it("[RELEASE-004] runs on pushes to main, one schedule and manually per channel", () => {
+    expect(Object.keys(workflow.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
+    expect(workflow.on["push"]).toEqual({ branches: ["main"] });
+    const schedule = workflow.on["schedule"] as { cron: string }[];
+    expect(schedule).toHaveLength(1);
+    expect(schedule[0]!.cron).toMatch(/^([1-9]|[1-5]\d) \*\/6 \* \* \*$/);
+    const { inputs } = workflow.on["workflow_dispatch"] as { inputs: Record<string, { type: string; options: string[] }> };
+    expect(Object.keys(inputs)).toEqual(["channel"]);
+    expect(inputs["channel"]).toMatchObject({ type: "choice", options: ["delta", "semver"] });
+  });
+
+  it("[RELEASE-004] plans delta unless a manual run chose semver", () => {
+    expect(jobs["plan-delta"]!.if).toBe(`${GUARD} && inputs.channel != 'semver'`);
+    expect(jobs["build-delta"]!.if).toBe(`${GUARD} && needs.plan-delta.outputs.build == 'true'`);
+  });
+
+  it("[RELEASE-002] plans semver only on a push or a manual semver run", () => {
+    expect(jobs["plan-semver"]!.if).toBe(`${GUARD} && (github.event_name == 'push' || inputs.channel == 'semver')`);
+    expect(jobs["build-semver"]!.if).toBe(
+      `${GUARD} && (needs.plan-semver.outputs.release == 'true' || needs.plan-semver.outputs.rebuild == 'true')`,
+    );
+  });
+
+  it("[RELEASE-002] plans semver with the full history, and passes the commit before the push", () => {
+    const job = jobs["plan-semver"]!;
+    expect(uses(job, "actions/checkout")[0]!.with).toMatchObject({ "fetch-depth": 0 });
+    const plan = job.steps.find((s) => s.run?.includes("release.mjs plan"))!;
+    expect(plan.env).toEqual({ BEFORE: "${{ github.event.before }}" });
+    expect(job.outputs).toEqual(
+      Object.fromEntries(["release", "rebuild", "tag"].map((k) => [k, `\${{ steps.${plan.id}.outputs.${k} }}`])),
+    );
+  });
+
+  it("[RELEASE-002] a rebuild checks out the tag", () => {
+    expect(uses(jobs["build-semver"]!, "actions/checkout")[0]!.with!["ref"]).toBe(
+      "${{ needs.plan-semver.outputs.rebuild == 'true' && format('refs/tags/{0}', needs.plan-semver.outputs.tag) || github.sha }}",
+    );
+  });
+});
+
+describe("publish order [RELEASE-004]", () => {
+  it("[RELEASE-004] publish-delta uploads assets before it moves the tag, and prunes after", () => {
+    const job = jobs["publish-delta"]!;
+    const create = stepIndex(job, "gh release create delta");
+    const upload = stepIndex(job, "gh release upload delta");
+    const move = stepIndex(job, "git/refs/tags/delta");
+    const prune = stepIndex(job, "releases/assets/");
+    expect(Math.max(create, upload)).toBeLessThan(move);
+    expect(move).toBeLessThan(prune);
+  });
+
+  it("[RELEASE-005] nothing replaces an uploaded asset", () => {
+    expect(read(".github/workflows/publish.yml")).not.toContain("--clobber");
+  });
+
+  it("[RELEASE-004] only pruning may fail without failing a publish job", () => {
+    const tolerant = PUBLISH.flatMap((name) => {
+      expect(jobs[name]).not.toHaveProperty("continue-on-error");
+      return jobs[name]!.steps.filter((s) => "continue-on-error" in s).map((s) => [name, s.name, s["continue-on-error"]]);
+    });
+    expect(tolerant).toEqual([["publish-delta", "Prune old assets", true]]);
+  });
+
+  it("[RELEASE-003] generated notes are used only with a start tag", () => {
+    const text = read(".github/workflows/publish.yml");
+    const lines = text.split("\n").filter((l) => l.includes("--generate-notes"));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) expect(l).toMatch(/--generate-notes --notes-start-tag "\$PREVIOUS"/);
+  });
+
+  it("[RELEASE-003] the notes come from plan-semver in their own artifact", () => {
+    const plan = uses(jobs["plan-semver"]!, "actions/upload-artifact");
+    expect(plan.map((s) => s.with)).toEqual([expect.objectContaining({ name: "notes", path: "notes.md" })]);
+    const names = uses(jobs["publish-semver"]!, "actions/download-artifact").map((s) => s.with!["name"]);
+    expect(names.sort()).toEqual(["notes", "semver"]);
+  });
+});
+
+describe("channel independence and permissions [RELEASE-007]", () => {
+  it("[RELEASE-007] has exactly the planned jobs", () => {
+    expect(Object.keys(jobs).sort()).toEqual(
+      ["build-delta", "build-semver", "deploy", "plan-delta", "plan-semver", "publish-delta", "publish-semver"].sort(),
+    );
+  });
+
+  it.each(Object.keys(jobs))("[RELEASE-007] %s runs only on main", (name) => {
+    expect(jobs[name]!.if).toMatch(new RegExp(`^${GUARD.replace(/\./g, "\\.")}( && |$)`));
+    // A top-level || would bypass the guard.
+    expect(jobs[name]!.if!.replace(/\([^()]*\)/g, "")).not.toContain("||");
+  });
+
+  it("[RELEASE-007] no delta job needs a semver job or the reverse", () => {
+    for (const name of Object.keys(jobs).filter((n) => n !== "deploy")) {
+      const other = name.endsWith("-delta") ? "-semver" : "-delta";
+      expect(transitive(name).filter((n) => n.endsWith(other)), name).toEqual([]);
+    }
+    expect(transitive("publish-delta")).toEqual(["build-delta", "plan-delta"]);
+    expect(new Set(transitive("publish-semver"))).toEqual(new Set(["plan-semver", "build-semver"]));
+  });
+
+  it("[RELEASE-007] only the publish jobs can write contents", () => {
+    expect(workflow.permissions).toEqual({});
+    for (const [name, job] of Object.entries(jobs)) {
+      const expected = PUBLISH.includes(name)
+        ? { contents: "write" }
+        : name === "deploy"
+          ? { contents: "read", pages: "write", "id-token": "write" }
+          : { contents: "read" };
+      expect(job.permissions, name).toEqual(expected);
+    }
+  });
+
+  it.each(PUBLISH)("[RELEASE-007] %s doesn't check out the repository or run its dependencies", (name) => {
+    const job = jobs[name]!;
+    expect(uses(job, "actions/checkout")).toEqual([]);
+    expect(JSON.stringify(job)).not.toContain("pnpm");
+    expect(job.steps.filter((s) => s.uses).every((s) => s.uses!.startsWith("actions/download-artifact@"))).toBe(true);
+    expect(job.env).toMatchObject({ GH_REPO: "${{ github.repository }}", GH_TOKEN: "${{ github.token }}" });
+  });
+
+  it.each(PUBLISH)("[RELEASE-007] %s queues every pending run in its own concurrency group", (name) => {
+    expect(jobs[name]!.concurrency).toEqual({ group: name.replace("publish-", ""), queue: "max" });
+  });
+
+  it("[RELEASE-007] checkouts don't keep credentials", () => {
+    for (const [name, job] of Object.entries(jobs)) {
+      for (const s of uses(job, "actions/checkout")) expect(s.with, name).toMatchObject({ "persist-credentials": false });
+    }
+  });
+
+  it("[RELEASE-007] run blocks use bash and take values only from the environment", () => {
+    expect(workflow.defaults).toEqual({ run: { shell: "bash" } });
+    const steps: Step[] = Object.values(jobs).flatMap((j) => j.steps);
+    for (const s of steps) {
+      expect(s.shell).toBeUndefined();
+      expect(s.run ?? "").not.toContain("${{");
+    }
+  });
+
+  it("[RELEASE-007] deploy runs when either publish job succeeds, and on every scheduled run", () => {
+    const job = jobs["deploy"]!;
+    expect(needsOf(job).sort()).toEqual(PUBLISH);
+    expect(job.if).toBe(
+      `${GUARD} && !cancelled() && (needs.publish-delta.result == 'success' || needs.publish-semver.result == 'success' || github.event_name == 'schedule')`,
+    );
+    expect(job.concurrency).toEqual({ group: "pages", "cancel-in-progress": false });
+  });
+
+  it("[RELEASE-005] deploy assembles the site without installing dependencies", () => {
+    const job = jobs["deploy"]!;
+    expect(job.steps.flatMap((s) => s.run ?? [])).toEqual(["node scripts/pages.mjs --out _site"]);
+    expect(JSON.stringify(job)).not.toContain("pnpm");
+    expect(job.environment).toEqual({ name: "github-pages", url: "${{ steps.deployment.outputs.page_url }}" });
+    expect(job.steps.find((s) => s.id === "deployment")!.uses).toBe("actions/deploy-pages@v5");
+    expect(uses(job, "actions/upload-pages-artifact")[0]!.with).toMatchObject({ path: "_site" });
+  });
+});
+
+describe("the publish workflow", () => {
+  it("[RELEASE-007] has no concurrency group of its own", () => {
+    expect(workflow).not.toHaveProperty("concurrency");
+  });
+
+  it.each(Object.keys(jobs))("[RELEASE-007] %s has a timeout", (name) => {
+    expect(jobs[name]!["timeout-minutes"]).toBe(name.startsWith("build-") || name === "deploy" ? 15 : 10);
+  });
+});
+
+describe("builds", () => {
+  it.each(["build-delta", "build-semver"])("[RELEASE-004] %s checks and builds within a time limit", (name) => {
+    const job = jobs[name]!;
+    expect(job["timeout-minutes"]).toBe(15);
+    expect(uses(job, "bufbuild/buf-action")[0]!.with).toEqual({ version: "1.75.0", setup_only: true });
+    const order = ["pnpm install --frozen-lockfile", "pnpm guard", "pnpm typecheck", "pnpm test", "scripts/build-site.mjs", "git archive"];
+    const at = order.map((t) => stepIndex(job, t));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
+  it.each([
+    ["build-delta", "delta", ["site.tar.gz", "version.json", "sf2e-schema.tar.gz"], "SHA"],
+    ["build-semver", "semver", ["site.tar.gz", "version.json", "sf2e-schema-v1.2.3.tar.gz"], "v1.2.3"],
+  ])("[RELEASE-005] %s produces the %s assets", (name, channel, assets, label) => {
+    const dir = scriptsRepo();
+    for (const p of ["proto/a.proto", "gen/jsonschema/a.json", "gen/ts/a.js"]) {
+      mkdirSync(join(dir, p, ".."), { recursive: true });
+      writeFileSync(join(dir, p), "{}");
+    }
+    for (const p of ["buf.yaml", "buf.lock", "LICENSE", "NOTICE", "LEGAL.md"]) writeFileSync(join(dir, p), p);
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "1.2.3" }));
+    git(dir, "add", ".");
+    git(dir, "commit", "-q", "-m", "a");
+    git(dir, "commit", "-q", "--allow-empty", "-m", "b");
+    const sha = git(dir, "rev-parse", "HEAD");
+    // A rebuild's checkout isn't at the run's commit.
+    const runSha = git(dir, "rev-parse", "HEAD~1");
+
+    const job = jobs[name]!;
+    for (const s of job.steps.filter((x) => x.run && /build-site|git archive/.test(x.run))) {
+      const script = join(tempDir("script-"), "step.sh");
+      writeFileSync(script, s.run!);
+      const env = { PATH: process.env["PATH"], HOME: dir, GITHUB_SHA: runSha, GITHUB_REPOSITORY: "o/r", TAG: "v1.2.3" };
+      const r = spawnSync(shells[0]!, ["--noprofile", "--norc", "-eo", "pipefail", script], { cwd: dir, encoding: "utf8", env });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+    }
+    const uploaded = uses(job, "actions/upload-artifact")[0]!.with!;
+    expect(uploaded).toMatchObject({ name: channel, "if-no-files-found": "error" });
+    const out = join(dir, String(uploaded["path"]));
+    expect(readdirSync(out).sort()).toEqual([...assets].sort());
+    const list = (a: string) => spawnSync("tar", ["-tzf", join(out, a)], { encoding: "utf8" }).stdout.split("\n").filter((l) => l && !l.endsWith("/")).sort();
+    expect(list(assets[0]!)).toEqual(["./index.html", "./v1/a.json", "./version.json"]);
+    const prefix = `sf2e-schema-${label.replace("SHA", sha)}`;
+    expect(list(assets[2]!)).toEqual(
+      ["LEGAL.md", "LICENSE", "NOTICE", "buf.lock", "buf.yaml", "gen/jsonschema/a.json", "proto/a.proto"].map((f) => `${prefix}/${f}`),
+    );
+    expect(JSON.parse(readFileSync(join(out, assets[1]!), "utf8"))).toEqual({ channel, version: "1.2.3", commit: sha, upstreams: {} });
+  });
+});
+
+describe("the remote generator's limit [RELEASE-007]", () => {
+  it("[RELEASE-007] the tests of both builds skip buf generate, and nothing else does", () => {
+    const steps = Object.entries(jobs).flatMap(([name, job]) =>
+      job.steps.filter((s) => s.env && "SKIP_BUF_GENERATE" in s.env).map((s) => [name, s.run, s.env] as const),
+    );
+    const env = { SKIP_BUF_GENERATE: "1" };
+    expect(steps).toEqual([["build-delta", "pnpm test", env], ["build-semver", "pnpm test", env]]);
+    expect(read(".github/workflows/publish.yml").match(/SKIP_BUF_GENERATE/g)).toHaveLength(2);
+  });
+
+  it("[RELEASE-007] CI runs buf generate", () => {
+    expect(read(".github/workflows/ci.yml")).not.toContain("SKIP_BUF_GENERATE");
+  });
+});
+
+describe("wiring", () => {
+  type Trigger = { event: string; channel?: string; work: string; sha: string; before?: string; state?: Partial<State> };
+  type Ran = { results: Record<string, string>; outputs: Record<string, Record<string, string>>; uploads: Record<string, string[]>; failed: string[]; output: string };
+
+  /** Runs the workflow as Actions would. The plan jobs' steps really run; every other job that isn't skipped succeeds. */
+  async function runWorkflow(t: Trigger): Promise<Ran> {
+    const ran: Ran = { results: {}, outputs: {}, uploads: {}, failed: [], output: "" };
+    const github = { ref: "refs/heads/main", event_name: t.event, sha: t.sha, event: { before: t.before ?? "" }, repository: "o/r", run_attempt: "1", token: "t" };
+    const order = Object.keys(jobs);
+    for (const name of order) {
+      const job = jobs[name]!;
+      for (const n of needsOf(job)) expect(order.indexOf(n), `${name} comes after ${n}`).toBeLessThan(order.indexOf(name));
+      const needs = Object.fromEntries(needsOf(job).map((n): [string, Need] => [n, { result: ran.results[n]!, outputs: ran.outputs[n]! }]));
+      const context = { github, inputs: t.channel === undefined ? {} : { channel: t.channel }, needs, steps: {} };
+      const implicit = /\b(success|failure|always|cancelled)\(/.test(job.if!) || Object.values(needs).every((n) => n.result === "success");
+      ran.outputs[name] = {};
+      if (!(implicit && evaluate(job.if!, context))) {
+        ran.results[name] = "skipped";
+        continue;
+      }
+      ran.results[name] = "success";
+      if (name.startsWith("plan-")) {
+        const r = await runJob({ job: name, shell: shells[0]!, work: t.work, sha: t.sha, event: t.event, before: t.before ?? "", state: t.state ?? {} });
+        ran.output += r.output;
+        ran.outputs[name] = r.outputs;
+        Object.assign(ran.uploads, r.uploads);
+        if (!r.ok) {
+          ran.failed.push(name);
+          ran.results[name] = "failure";
+        }
+      } else {
+        for (const v of [job.env, ...job.steps.flatMap((s) => [s.env, s.with])].flatMap((x) => Object.values(x ?? {}))) {
+          if (!String(v).includes("steps.")) interpolate(v, context);
+        }
+      }
+    }
+    return ran;
+  }
+
+  /** A repository with a commit per version. A version in `tags` gets its tag. */
+  function versionsRepo(versions: string[], tags: string[]) {
+    const work = scriptsRepo();
+    const shas = versions.map((v, i) => {
+      writeFileSync(join(work, "package.json"), JSON.stringify({ version: v }));
+      writeFileSync(join(work, "CHANGELOG.md"), [...new Set(versions.slice(0, i + 1))].reverse().map((x) => `## ${x}\n\nNotes ${x}.\n`).join("\n"));
+      git(work, "add", ".");
+      git(work, "commit", "-q", "--allow-empty", "-m", `${v} ${i}`);
+      if (tags.includes(v)) git(work, "tag", "-f", `v${v}`);
+      return git(work, "rev-parse", "HEAD");
+    });
+    return { work, sha: shas.at(-1)!, before: shas.at(-2) ?? "0".repeat(40) };
+  }
+  const ran = (r: Ran) => Object.keys(r.results).filter((n) => r.results[n] === "success");
+  const DELTA = ["plan-delta", "build-delta", "publish-delta"];
+  const SEMVER = ["plan-semver", "build-semver", "publish-semver"];
+
+  it("[RELEASE-002] a push that keeps the version publishes delta only", async () => {
+    const r = await runWorkflow({ event: "push", ...versionsRepo(["0.1.0", "0.1.0"], ["0.1.0"]) });
+    expect(r.failed).toEqual([]);
+    expect(r.outputs["plan-delta"]).toEqual({ build: "true" });
+    expect(r.outputs["plan-semver"]).toEqual({ release: "false", rebuild: "false", tag: "" });
+    expect(r.uploads).toEqual({});
+    expect(ran(r)).toEqual([...DELTA, "plan-semver", "deploy"]);
+  });
+
+  it("[RELEASE-002] a push that changes the version publishes both channels", async () => {
+    const repo = versionsRepo(["0.1.0", "0.2.0"], ["0.1.0"]);
+    const r = await runWorkflow({ event: "push", ...repo });
+    expect(r.failed).toEqual([]);
+    expect(r.outputs["plan-semver"]).toEqual({ release: "true", rebuild: "false", tag: "v0.2.0" });
+    expect(r.uploads).toEqual({ notes: ["notes.md"] });
+    expect(readFileSync(join(repo.work, "notes.md"), "utf8")).toBe("Notes 0.2.0.");
+    expect(ran(r)).toEqual([...DELTA, ...SEMVER, "deploy"]);
+    const checkout = uses(jobs["build-semver"]!, "actions/checkout")[0]!.with!["ref"];
+    expect(interpolate(checkout, { github: { sha: repo.sha }, needs: { "plan-semver": { outputs: r.outputs["plan-semver"] } } })).toBe(repo.sha);
+  });
+
+  it("[RELEASE-002] a manual semver run of a tagged version rebuilds the tag", async () => {
+    const repo = versionsRepo(["0.1.0", "0.2.0", "0.2.0"], ["0.1.0"]);
+    git(repo.work, "tag", "v0.2.0", "HEAD~1");
+    const r = await runWorkflow({ event: "workflow_dispatch", channel: "semver", ...repo });
+    expect(r.failed).toEqual([]);
+    expect(r.outputs["plan-semver"]).toEqual({ release: "false", rebuild: "true", tag: "v0.2.0" });
+    expect(r.uploads).toEqual({ notes: ["notes.md"] });
+    expect(ran(r)).toEqual([...SEMVER, "deploy"]);
+    const checkout = uses(jobs["build-semver"]!, "actions/checkout")[0]!.with!["ref"];
+    expect(interpolate(checkout, { github: { sha: repo.sha }, needs: { "plan-semver": { outputs: r.outputs["plan-semver"] } } })).toBe("refs/tags/v0.2.0");
+  });
+
+  it("[RELEASE-002] a manual semver run of an untagged version releases it", async () => {
+    const r = await runWorkflow({ event: "workflow_dispatch", channel: "semver", ...versionsRepo(["0.1.0", "0.2.0"], ["0.1.0"]) });
+    expect(r.outputs["plan-semver"]).toEqual({ release: "true", rebuild: "false", tag: "v0.2.0" });
+    expect(ran(r)).toEqual([...SEMVER, "deploy"]);
+  });
+
+  it("[RELEASE-004] a manual delta run publishes delta only", async () => {
+    const r = await runWorkflow({ event: "workflow_dispatch", channel: "delta", ...versionsRepo(["0.1.0"], []) });
+    expect(r.outputs["plan-delta"]).toEqual({ build: "true" });
+    expect(ran(r)).toEqual([...DELTA, "deploy"]);
+  });
+
+  it.each([true, false])("[RELEASE-004] a scheduled run deploys, and publishes delta unless it is complete (complete: %s)", async (complete) => {
+    const repo = versionsRepo(["0.1.0"], []);
+    const info = JSON.stringify({ channel: "delta", version: "0.1.0", commit: repo.sha, upstreams: {} });
+    const assets = [`site-${repo.sha}-9-1.tar.gz`, `version-${repo.sha}-9-1.json`, `sf2e-schema-${repo.sha}-9-1.tar.gz`]
+      .slice(complete ? 0 : 1)
+      .map((name, i) => ({ id: 50 + i, name, state: "uploaded", text: info }));
+    const state: Partial<State> = {
+      refs: { "tags/delta": { type: "commit", sha: repo.sha } },
+      releases: [{ id: 1, tag_name: "delta", draft: false, prerelease: true, assets }],
+    };
+    const r = await runWorkflow({ event: "schedule", ...repo, state });
+    expect(r.output).toBe("");
+    expect(r.outputs["plan-delta"]).toEqual({ build: String(!complete) });
+    expect(ran(r)).toEqual([...(complete ? ["plan-delta"] : DELTA), "deploy"]);
+  });
+
+  it("[RELEASE-007] a failed semver plan doesn't stop delta", async () => {
+    const repo = versionsRepo(["0.2.0", "0.1.0"], ["0.2.0"]);
+    const r = await runWorkflow({ event: "push", ...repo });
+    expect(r.failed).toEqual(["plan-semver"]);
+    expect(ran(r)).toEqual([...DELTA, "deploy"]);
+  });
+
+  it.each(Object.keys(jobs))("[RELEASE-007] %s refers only to outputs that exist", (name) => {
+    const job = jobs[name]!;
+    const check = (text: unknown, steps: Step[]) => {
+      for (const [, job_, output] of JSON.stringify(text ?? "").matchAll(/\bneeds\.([\w-]+)\.(?:result|outputs\.([\w-]+))/g)) {
+        expect(needsOf(job)).toContain(job_);
+        if (output !== undefined) expect(Object.keys(jobs[job_!]!.outputs ?? {})).toContain(output);
+      }
+      for (const [, id, output] of JSON.stringify(text ?? "").matchAll(/\bsteps\.([\w-]+)\.outputs\.([\w-]+)/g)) {
+        const step = steps.find((s) => s.id === id);
+        expect(step, `${id} in ${JSON.stringify(text)}`).toBeDefined();
+        if (step!.uses) expect([step!.uses, output]).toEqual(["actions/deploy-pages@v5", "page_url"]);
+        else if (!step!.run!.includes(".mjs plan")) expect(step!.run).toContain(`echo "${output}=`);
+      }
+    };
+    check([job.if, job.env], []);
+    check([job.outputs, job.environment], job.steps);
+    job.steps.forEach((s, i) => check([s.if, s.with, s.env], job.steps.slice(0, i)));
+  });
+
+  it("[RELEASE-007] every downloaded artifact is uploaded by a needed job", () => {
+    const downloads = Object.entries(jobs).flatMap(([name, job]) =>
+      uses(job, "actions/download-artifact").map((s) => [name, s.with!["name"]] as const),
+    );
+    expect(downloads).toEqual([["publish-delta", "delta"], ["publish-semver", "semver"], ["publish-semver", "notes"]]);
+    for (const [name, artifact] of downloads) {
+      const uploaded = needsOf(jobs[name]!).flatMap((n) => uses(jobs[n]!, "actions/upload-artifact").map((s) => s.with!["name"]));
+      expect(uploaded, name).toContain(artifact);
+    }
+  });
+
+  it("[RELEASE-007] a re-run can upload its artifacts again", () => {
+    const uploads = Object.values(jobs).flatMap((job) => uses(job, "actions/upload-artifact"));
+    expect(uploads).toHaveLength(3);
+    for (const s of uploads) expect(s.with).toMatchObject({ overwrite: true, "if-no-files-found": "error" });
+  });
+
+  it("[RELEASE-005] deploy publishes the artifact it uploaded, which no other attempt shares", () => {
+    const job = jobs["deploy"]!;
+    const uploaded = uses(job, "actions/upload-pages-artifact").map((s) => s.with!["name"]);
+    expect(uploaded).toEqual(["github-pages-${{ github.run_attempt }}"]);
+    expect(uses(job, "actions/deploy-pages").map((s) => s.with!["artifact_name"])).toEqual(uploaded);
+  });
+});
+
+describe.each(shells)("run blocks under %s", (shell) => {
+  const blocks = Object.entries(jobs).flatMap(([name, job]) =>
+    job.steps.flatMap((s, i) => (s.run ? [[`${name}: ${s.name ?? s.id ?? i}`, s.run] as const] : [])),
+  );
+  it.each(blocks)("[RELEASE-007] %s is valid bash", (_name, run) => {
+    const r = spawnSync(shell, ["-n"], { input: run, encoding: "utf8" });
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+  });
+});
+
+describe("pinned actions and replaced workflows", () => {
+  it("[RELEASE-007] uses the agreed action versions", () => {
+    const allowed = new Set([
+      "actions/checkout@v7",
+      "actions/setup-node@v7",
+      "pnpm/action-setup@v6",
+      "bufbuild/buf-action@v1",
+      "actions/upload-artifact@v7",
+      "actions/download-artifact@v8",
+      "actions/configure-pages@v6",
+      "actions/upload-pages-artifact@v5",
+      "actions/deploy-pages@v5",
+    ]);
+    const steps = Object.values(jobs).flatMap((j) => j.steps);
+    for (const s of steps) if (s.uses) expect(allowed).toContain(s.uses);
+    for (const s of steps.filter((x) => x.uses?.startsWith("actions/setup-node@"))) expect(s.with).toMatchObject({ "node-version": 26 });
+  });
+
+  it("[RELEASE-007] publish.yml is the only publishing workflow", () => {
+    expect(existsSync(join(root, ".github/workflows/pages.yml"))).toBe(false);
+    expect(existsSync(join(root, ".github/workflows/release.yml"))).toBe(false);
+  });
+});
+
+describe("CI and changelog", () => {
+  it("[RELEASE-001] the check job runs release:check with the full history", () => {
+    const job = ci.jobs["check"]!;
+    expect(uses(job, "actions/checkout")[0]!.with).toMatchObject({ "fetch-depth": 0 });
+    const steps = job.steps.filter((s) => s.run === "pnpm release:check");
+    expect(steps).toHaveLength(1);
+    for (const x of [job, ...steps]) {
+      expect(x.if).toBeUndefined();
+      expect(x["continue-on-error"]).toBeUndefined();
+    }
+    const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+    expect(scripts["release:check"]).toBe("node scripts/release.mjs check");
+  });
+
+  it.each(["0.2.0", "0.1.0"])("[RELEASE-003] the changelog has a section for %s without generated notes", (v) => {
+    const section = changelogSection(read("CHANGELOG.md"), v);
+    expect(section).toBeTruthy();
+    expect(section).not.toMatch(/^##? /m);
+    expect(section).not.toMatch(/What's Changed|Full Changelog/);
+  });
+});
+
+describe("documented pins [RELEASE-008]", () => {
+  it.each(["README.md", "docs/versioning.md"])("[RELEASE-008] every pin in %s equals the package version", (file) => {
+    const pins = [...read(file).matchAll(/sf2e-schema#(v\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+    expect(pins.length).toBeGreaterThan(0);
+    for (const p of pins) expect(p).toBe(`v${version}`);
+  });
+});
+
+describe("fork independence [RELEASE-006]", () => {
+  const workflowFiles = readdirSync(join(root, ".github/workflows")).filter((f) => /\.ya?ml$/.test(f));
+  const VARS = /\bvars\b/;
+  const VARIABLE_NAMES = /SF2E_SCHEMA_REPO|SF2E_SCHEMA_VERSION|SF2E_DATA_URL/;
+
+  it("[RELEASE-006] the vars check matches every spelling", () => {
+    expect("${{ vars.X }}").toMatch(VARS);
+    expect("${{ vars['X'] }}").toMatch(VARS);
+    expect("${{ toJSON(vars) }}").toMatch(VARS);
+    expect("${{ github.repository }}").not.toMatch(VARS);
+  });
+
+  it.each(workflowFiles)("[RELEASE-006] %s uses no repository variables", (file) => {
+    expect(read(join(".github/workflows", file))).not.toMatch(VARS);
+  });
+
+  const scripts = readdirSync(join(root, "scripts")).filter((f) => f.endsWith(".mjs"));
+
+  it("[RELEASE-006] every script is checked", () => {
+    expect(scripts).toEqual(expect.arrayContaining(["build-site.mjs", "cli.mjs", "delta.mjs", "pages.mjs", "release.mjs"]));
+  });
+
+  it.each(scripts)("[RELEASE-006] scripts/%s reads no repository variables", (file) => {
+    expect(read(`scripts/${file}`)).not.toMatch(VARIABLE_NAMES);
+  });
+
+  /** Reads of the environment in a script, other than of a named variable that is allowed. */
+  const ALLOWED_ENV = ["GITHUB_REPOSITORY", "GH_REPO", "BUF_BREAKING_AGAINST"];
+  const otherReads = (source: string) =>
+    [...source.matchAll(/node:process|["']process["']|\bprocess\s*\[|\bprocess\?|[=(]\s*process\b(?!\.)|\bprocess\.env\b(?:\.(\w+))?[^\n]?/g)]
+      // The whole environment, passed on to a child process.
+      .filter(([text, name]) => (name === undefined ? !/^process\.env[,)]$/.test(text) : !ALLOWED_ENV.includes(name)))
+      .map(([text]) => text);
+
+  it("[RELEASE-006] the environment check finds every kind of read", () => {
+    for (const source of [
+      "process.env.SF2E_OTHER;",
+      'process.env["SF2E_OTHER"]',
+      "const { SF2E_OTHER } = process.env;",
+      "process.env?.SF2E_OTHER",
+      'import { env } from "node:process";',
+      'import process from "process";',
+      "const p = process;",
+      "const { env } = process;",
+      'process["env"].SF2E_OTHER',
+    ]) {
+      expect(otherReads(source), source).not.toEqual([]);
+    }
+    expect(otherReads("f(process.cwd(), process.env, process.env.GH_REPO); g(process.env);\nprocess.exit(1)")).toEqual([]);
+  });
+
+  it.each(scripts)("[RELEASE-006] scripts/%s reads only the variables it may", (file) => {
+    expect(otherReads(read(`scripts/${file}`))).toEqual([]);
+  });
+
+  it("[RELEASE-006] the workflow takes its repository from the running repository", () => {
+    const text = read(".github/workflows/publish.yml");
+    expect(text).not.toMatch(/goodmustache/);
+    const repos = [...text.matchAll(/^\s*GH_REPO:\s*(.+)$/gm)].map((m) => m[1]);
+    expect(repos.length).toBeGreaterThan(0);
+    for (const r of repos) expect(r).toBe("${{ github.repository }}");
+  });
+});

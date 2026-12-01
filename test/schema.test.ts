@@ -111,7 +111,9 @@ describe("schema tooling", () => {
     const out = mkdtempSync(join(tmpdir(), "sf2e-schema-gen-"));
     afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-    it("[SCHEMA-004] matches a fresh buf generate", () => {
+    // Buf's remote plugin is rate limited, so local and publish runs may set SKIP_BUF_GENERATE=1.
+    // Only exactly "1" skips; CI never sets it, so it always runs there.
+    it.skipIf(process.env.SKIP_BUF_GENERATE === "1")("[SCHEMA-004] matches a fresh buf generate", () => {
       execFileSync("buf", ["generate", "--output", out], {
         cwd: root,
         stdio: "pipe",
