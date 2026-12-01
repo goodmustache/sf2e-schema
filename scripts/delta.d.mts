@@ -1,0 +1,41 @@
+export interface VersionInfo {
+  channel: "delta" | "semver";
+  version: string;
+  commit: string;
+  upstreams: Record<string, { repo: string; ref: string; commit: string }>;
+}
+
+export interface Build {
+  run: number;
+  attempt: number;
+  /** `<run>-<attempt>`, exact even when the run exceeds what a number holds. */
+  id: string;
+  site: string;
+  version: string;
+  schema: string;
+}
+
+/**
+ * Reads a build asset name: `site-<sha>-<run>-<attempt>.tar.gz`, `version-<sha>-<run>-<attempt>.json` or
+ * `sf2e-schema-<sha>-<run>-<attempt>.tar.gz`, and a semver rebuild's `site-<run>-<attempt>.tar.gz` (no sha).
+ * Run and attempt are decimal integers without leading zeros. Anything else is undefined.
+ */
+export function parseAssetName(
+  name: string,
+): { kind: "site" | "version" | "bundle"; sha: string | undefined; run: number; attempt: number } | undefined;
+/** Orders two build asset names by run, then attempt (negative when `a` is older). Both must parse. */
+export function compareAssetNames(a: string, b: string): number;
+/** Names of the assets that are uploaded; an asset without a `state` counts as uploaded. */
+export function uploadedNames(assets: { name: string; state?: string }[]): string[];
+/** The commit's current build: its complete build with the highest run, then attempt. Undefined when it has none. */
+export function latestBuild(assetNames: string[], commit: string): Build | undefined;
+/** The parsed `version.json`, or undefined when it is missing or malformed. */
+export function parseVersionInfo(text: string | undefined): VersionInfo | undefined;
+/** Whether delta must be rebuilt. `upstreams` maps each upstream name to its current commit. Throws on an unknown event. */
+export function needsDelta(i: {
+  event: string;
+  head: string;
+  deltaCommit?: string;
+  info?: VersionInfo;
+  upstreams: Record<string, string>;
+}): boolean;
