@@ -36,6 +36,9 @@ jobs:
       - name: Spec traceability
         run: pnpm spec:check
 
+      - name: Release version and changelog
+        run: pnpm release:check
+
       - name: Buf lint and format
         run: pnpm lint
 
