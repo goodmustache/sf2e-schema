@@ -2,6 +2,7 @@
 // whole-entity container rules (MODEL-032).
 import { getOption } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
+import { escapeRegExp } from "../scripts/cli.mjs";
 import { field as fieldRules } from "../gen/ts/buf/validate/validate_pb.js";
 import { checkBoth, messageSchema, protovalidateViolations } from "./helpers/model.js";
 
@@ -185,7 +186,7 @@ describe("required fields (MODEL-031)", () => {
         const field = schema.fields.find((f) => f.jsonName === k)!;
         const missing = without(sample, k);
         expect(protovalidateViolations(schema, missing).join(), `${message}.${k} missing (protovalidate)`).toMatch(
-          new RegExp(`\\b${field.name}\\b.*required`),
+          new RegExp(`\\b${escapeRegExp(field.name)}\\b.*required`),
         );
         expect(checkBoth(schema, message, missing).schemaOk, `${message}.${k} missing (strict JSON Schema)`).toBe(false);
 

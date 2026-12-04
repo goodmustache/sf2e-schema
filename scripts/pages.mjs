@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { parseOptions } from "./cli.mjs";
+import { checkRepository, errorForLog, escapeForLog, parseJson, parseOptions } from "./cli.mjs";
 import { api, compareAssetNames, deltaCommit, latestBuild, parseAssetName, uploadedNames } from "./delta.mjs";
 import { compareVersions, tagVersion } from "./release.mjs";
 
@@ -45,15 +45,15 @@ export function chooseSites({ releases, deltaCommit: commit }) {
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (r.error) throw new Error(`${cmd} failed: ${r.error.message}`);
-  if (r.status !== 0) throw new Error(`${cmd} ${args.slice(0, 2).join(" ")} failed (exit ${r.status}): ${r.stderr.trim()}`);
+  if (r.error) throw new Error(`${cmd} failed: ${escapeForLog(r.error.message)}`);
+  if (r.status !== 0) throw new Error(`${cmd} ${escapeForLog(args.slice(0, 2).join(" "))} failed (exit ${r.status}): ${escapeForLog(r.stderr.trim())}`);
   return r.stdout;
 }
 
 function listReleases(repo) {
   const out = api([`repos/${repo}/releases?per_page=100`, "--paginate", "--slurp"]);
-  if (out === undefined) throw new Error(`repository ${repo} not found`);
-  return JSON.parse(out).flat();
+  if (out === undefined) throw new Error(`repository ${escapeForLog(repo)} not found`);
+  return parseJson(out, "the releases listing").flat();
 }
 
 function download(site, dir) {
@@ -76,7 +76,7 @@ function unpack(archive, dir) {
 function assemble({ repo, out }) {
   const outDir = resolve(out);
   if (existsSync(outDir) && (!statSync(outDir).isDirectory() || readdirSync(outDir).length > 0)) {
-    throw new Error(`out "${outDir}" must be absent or an empty directory`);
+    throw new Error(`out ${escapeForLog(outDir)} must be absent or an empty directory`);
   }
   // The tag before the releases: assets are added before the tag moves, and pruning keeps the build before.
   const commit = deltaCommit(repo);
@@ -86,7 +86,7 @@ function assemble({ repo, out }) {
     const rootArchive = download(chosen.root, tmp);
     const deltaArchive = chosen.delta && (chosen.delta.asset === chosen.root.asset ? rootArchive : download(chosen.delta, tmp));
     if (deltaArchive && hasTopLevelDelta(rootArchive)) {
-      throw new Error(`${chosen.root.asset} has a top-level "delta" entry, which would collide with the delta site`);
+      throw new Error(`${escapeForLog(chosen.root.asset)} has a top-level "delta" entry, which would collide with the delta site`);
     }
     unpack(rootArchive, outDir);
     if (deltaArchive) unpack(deltaArchive, join(outDir, "delta"));
@@ -101,10 +101,11 @@ if (import.meta.main) {
     const out = parseOptions(process.argv.slice(2), { required: ["--out"] })["--out"];
     const repo = process.env.GH_REPO;
     if (!repo) throw new Error("GH_REPO is not set");
+    checkRepository(repo);
     const { root, delta } = assemble({ repo, out });
     process.stdout.write(`root=${root.tag}/${root.asset}\n${delta ? `delta=${delta.tag}/${delta.asset}\n` : ""}`);
   } catch (e) {
-    console.error(`pages: ${e.message}`);
+    console.error(`pages: ${errorForLog(e)}`);
     process.exit(1);
   }
 }

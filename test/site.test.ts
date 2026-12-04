@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseVersionInfo } from "../scripts/delta.mjs";
 import { buildSite } from "../scripts/build-site.mjs";
+import { testEnv } from "./helpers/env.js";
 
 const repoRoot = join(import.meta.dirname, "..");
 const script = join(repoRoot, "scripts", "build-site.mjs");
@@ -25,12 +26,6 @@ function fakeRoot(files: Record<string, string> = { "a.jsonschema.json": "{}", "
   mkdirSync(join(root, "gen", "jsonschema"), { recursive: true });
   for (const [n, c] of Object.entries(files)) writeFileSync(join(root, "gen", "jsonschema", n), c);
   return root;
-}
-
-function cleanEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const env = { ...process.env, ...extra };
-  if (!("GITHUB_REPOSITORY" in extra)) delete env.GITHUB_REPOSITORY;
-  return env;
 }
 
 afterAll(() => {
@@ -63,16 +58,17 @@ describe("buildSite", () => {
     });
   });
 
-  it("[RELEASE-005] builds the real repository's schemas when root is omitted", () => {
+  it("[RELEASE-005] builds the schemas of the working directory when root is omitted", () => {
+    const root = fakeRoot({ "m.json": "{}", "n.json": "{}" });
     const out = join(tempDir("site-out-"), "site");
     const prev = process.cwd();
-    process.chdir(repoRoot);
+    process.chdir(root);
     try {
       buildSite({ channel: "delta", commit: SHA, out });
     } finally {
       process.chdir(prev);
     }
-    expect(readdirSync(join(out, "v1")).sort()).toEqual(readdirSync(join(repoRoot, "gen", "jsonschema")).filter((f) => f.endsWith(".json")).sort());
+    expect(readdirSync(join(out, "v1")).sort()).toEqual(["m.json", "n.json"]);
   });
 
   it("[RELEASE-005] lists the schemas sorted with relative links", () => {
@@ -218,13 +214,13 @@ describe("buildSite", () => {
 
 describe("build-site CLI", () => {
   function run(args: string[], env: NodeJS.ProcessEnv, cwd: string) {
-    return spawnSync("node", [script, ...args], { cwd, env, encoding: "utf8" });
+    return spawnSync("node", [script, ...args], { cwd, env: testEnv(env), encoding: "utf8" });
   }
 
   it("[RELEASE-006] builds from the current directory with GITHUB_REPOSITORY", () => {
     const root = fakeRoot();
     const out = join(tempDir("site-out-"), "site");
-    const r = run(["--channel", "delta", "--commit", SHA, "--out", out], cleanEnv({ GITHUB_REPOSITORY: "acme/fork" }), root);
+    const r = run(["--channel", "delta", "--commit", SHA, "--out", out], testEnv({ GITHUB_REPOSITORY: "acme/fork" }), root);
     expect(r.status, r.stderr).toBe(0);
     expect(readFileSync(join(out, "index.html"), "utf8")).toContain("https://github.com/acme/fork");
   });
@@ -232,14 +228,14 @@ describe("build-site CLI", () => {
   it("[RELEASE-006] treats an empty GITHUB_REPOSITORY as unset", () => {
     const root = fakeRoot();
     const out = join(tempDir("site-out-"), "site");
-    const r = run(["--channel", "delta", "--commit", SHA, "--out", out], cleanEnv({ GITHUB_REPOSITORY: "" }), root);
+    const r = run(["--channel", "delta", "--commit", SHA, "--out", out], testEnv({ GITHUB_REPOSITORY: "" }), root);
     expect(r.status, r.stderr).toBe(0);
     expect(readFileSync(join(out, "index.html"), "utf8")).toContain("https://github.com/goodmustache/sf2e-schema");
   });
 
   it("[RELEASE-005] fails with a clear message on a missing option", () => {
     const root = fakeRoot();
-    const r = run(["--channel", "delta", "--commit", SHA], cleanEnv(), root);
+    const r = run(["--channel", "delta", "--commit", SHA], testEnv(), root);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("missing --out");
   });
@@ -251,7 +247,7 @@ describe("build-site CLI", () => {
   ])("[RELEASE-005] exits 1 on %s and writes nothing", (_n, args) => {
     const root = fakeRoot();
     const out = join(tempDir("site-out-"), "site");
-    const r = run(args(out), cleanEnv(), root);
+    const r = run(args(out), testEnv(), root);
     expect(r.status).toBe(1);
     expect(r.stdout).toBe("");
     expect(existsSync(out)).toBe(false);
@@ -260,7 +256,7 @@ describe("build-site CLI", () => {
   it("[RELEASE-005] fails on an unknown channel", () => {
     const root = fakeRoot();
     const out = join(tempDir("site-out-"), "site");
-    const r = run(["--channel", "beta", "--commit", SHA, "--out", out], cleanEnv(), root);
+    const r = run(["--channel", "beta", "--commit", SHA, "--out", out], testEnv(), root);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("channel");
     expect(existsSync(out)).toBe(false);

@@ -9,7 +9,7 @@
 // GH_TOKEN); a 404 means missing (a missing repository too, which also builds), any other gh
 // failure exits 1.
 import { spawnSync } from "node:child_process";
-import { parseOptions } from "./cli.mjs";
+import { checkRepository, errorForLog, escapeForLog, parseJson, parseOptions } from "./cli.mjs";
 import { parseVersion } from "./release.mjs";
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -50,9 +50,9 @@ export function compareAssetNames(a, b) {
   return compareBuilds(splitName(a), splitName(b));
 }
 
-/** Names of the assets that are uploaded; an asset without a `state` counts as uploaded. */
+/** Names of the assets that are uploaded; an asset with a null or no `state` counts as uploaded, as jq's `.state == null` does in the workflow. */
 export function uploadedNames(assets) {
-  return assets.filter((a) => a.state === undefined || a.state === "uploaded").map((a) => a.name);
+  return assets.filter((a) => a.state == null || a.state === "uploaded").map((a) => a.name);
 }
 
 /** The commit's current build: its complete build with the highest run, then attempt. Undefined when it has none. */
@@ -95,7 +95,7 @@ export function parseVersionInfo(text) {
 /** Whether delta must be rebuilt. `upstreams` maps each upstream name to its current commit. Throws on an unknown event. */
 export function needsDelta({ event, head, deltaCommit, info, upstreams }) {
   if (ALWAYS.has(event)) return true;
-  if (event !== "schedule") throw new Error(`unknown event "${event}"`);
+  if (event !== "schedule") throw new Error(`unknown event ${escapeForLog(String(event))}`);
   if (deltaCommit === undefined || deltaCommit !== head) return true;
   if (!info || info.commit !== deltaCommit) return true;
   return Object.entries(upstreams).some(([name, commit]) => info.upstreams[name]?.commit !== commit);
@@ -104,23 +104,49 @@ export function needsDelta({ event, head, deltaCommit, info, upstreams }) {
 /** Runs `gh api`. Returns stdout, or undefined on HTTP 404. Throws on any other failure. */
 export function api(args) {
   const r = spawnSync("gh", ["api", ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (r.error) throw new Error(`gh failed: ${r.error.message}`);
+  if (r.error) throw new Error(`gh failed: ${escapeForLog(r.error.message)}`);
   if (r.status === 0) return r.stdout;
   const stderr = r.stderr.trim();
   if (/\(HTTP 404\)/.test(stderr)) return undefined;
-  throw new Error(`gh api ${args[0]} failed (exit ${r.status}): ${stderr}`);
+  throw new Error(`gh api ${escapeForLog(args[0])} failed (exit ${r.status}): ${escapeForLog(stderr)}`);
 }
 
 function apiJson(path) {
   const out = api([path]);
-  return out === undefined ? undefined : JSON.parse(out);
+  return out === undefined ? undefined : parseJson(out, `gh api ${escapeForLog(path)} output`);
+}
+
+const MAX_TAG_DEPTH = 5;
+
+/** An object of a `git/ref` or `git/tags` answer, with a 40-hex sha and a type of commit or tag. */
+function gitObject(object) {
+  const type = object?.type;
+  if (type !== "commit" && type !== "tag") throw new Error(`the delta tag's object must be a commit or a tag, got ${escapeForLog(String(type))}`);
+  if (typeof object.sha !== "string" || !SHA.test(object.sha)) {
+    throw new Error(`the delta tag's object must have a 40-hex sha, got ${escapeForLog(String(object.sha))}`);
+  }
+  return object;
 }
 
 /** Commit the `delta` tag points at, peeling annotated tags, or undefined when the tag is absent. */
 export function deltaCommit(repo) {
-  let ref = apiJson(`repos/${repo}/git/ref/tags/delta`)?.object;
-  while (ref?.type === "tag") ref = apiJson(`repos/${repo}/git/tags/${ref.sha}`)?.object;
-  return ref?.sha;
+  checkRepository(repo);
+  const first = apiJson(`repos/${repo}/git/ref/tags/delta`)?.object;
+  if (first === undefined) return undefined;
+  let ref = gitObject(first);
+  for (let depth = 0; ref.type === "tag"; depth++) {
+    if (depth === MAX_TAG_DEPTH) throw new Error(`the delta tag is an annotated tag nested more than ${MAX_TAG_DEPTH} levels`);
+    const next = apiJson(`repos/${repo}/git/tags/${ref.sha}`)?.object;
+    if (next === undefined) return undefined;
+    ref = gitObject(next);
+  }
+  return ref.sha;
+}
+
+/** A gh id that goes into an API path: a positive integer. */
+function checkId(id, what) {
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error(`${what} must be a positive integer, got ${escapeForLog(String(id))}`);
+  return id;
 }
 
 /**
@@ -130,11 +156,11 @@ export function deltaCommit(repo) {
 function versionText(repo, head) {
   const release = apiJson(`repos/${repo}/releases/tags/delta`);
   if (!release) return undefined;
-  const listed = api([`repos/${repo}/releases/${release.id}/assets?per_page=100`, "--paginate", "--slurp"]);
-  const assets = (listed === undefined ? [] : JSON.parse(listed)).flat();
+  const listed = api([`repos/${repo}/releases/${checkId(release.id, "the delta release id")}/assets?per_page=100`, "--paginate", "--slurp"]);
+  const assets = (listed === undefined ? [] : parseJson(listed, "the asset listing")).flat();
   const build = latestBuild(uploadedNames(assets), head);
   if (!build) return undefined;
-  const id = assets.find((a) => a.name === build.version)?.id;
+  const id = checkId(assets.find((a) => a.name === build.version)?.id, "the version asset id");
   return api([`repos/${repo}/releases/assets/${id}`, "-H", "Accept: application/octet-stream"]);
 }
 
@@ -142,6 +168,7 @@ function versionText(repo, head) {
 function scheduleFacts(head) {
   const repo = process.env.GH_REPO;
   if (!repo) throw new Error("GH_REPO is not set");
+  checkRepository(repo);
   // A 404 anywhere, a missing repository included, reads as missing and so builds.
   const commit = deltaCommit(repo);
   const info = commit === head ? parseVersionInfo(versionText(repo, head)) : undefined;
@@ -154,7 +181,7 @@ function main(args) {
   const opts = parseOptions(rest, { required: ["--event", "--head"] });
   const event = opts["--event"];
   const head = opts["--head"];
-  if (!SHA.test(head)) throw new Error(`--head must be 40 hex characters, got "${head}"`);
+  if (!SHA.test(head)) throw new Error(`--head must be 40 hex characters, got ${escapeForLog(head)}`);
   // This repository has no upstreams, so none is passed. Only a scheduled run asks GitHub; needsDelta rejects other events.
   const facts = event === "schedule" ? scheduleFacts(head) : {};
   const build = needsDelta({ event, head, ...facts, upstreams: {} });
@@ -165,7 +192,7 @@ if (import.meta.main) {
   try {
     main(process.argv.slice(2));
   } catch (e) {
-    console.error(`delta: ${e.message}`);
+    console.error(`delta: ${errorForLog(e)}`);
     process.exit(1);
   }
 }

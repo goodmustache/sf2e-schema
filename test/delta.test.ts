@@ -1,10 +1,12 @@
 // Tests for docs/specs/release.md (RELEASE-004 and RELEASE-005).
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { escapeForLog } from "../scripts/cli.mjs";
 import { latestBuild, needsDelta, parseAssetName, parseVersionInfo, uploadedNames } from "../scripts/delta.mjs";
+import { testEnv } from "./helpers/env.js";
 
 const script = join(import.meta.dirname, "..", "scripts", "delta.mjs");
 const A = "a".repeat(40);
@@ -63,6 +65,14 @@ describe("parseAssetName [RELEASE-004]", () => {
     expect(parseAssetName(`sf2e-schema-${A}-12-3.tar.gz`)).toEqual({ kind: "bundle", sha: A, run: 12, attempt: 3 });
   });
 
+  it.each([`site-${A}-1-1.tar.gz\n::error::x`, `x\nsite-${A}-1-1.tar.gz`, `x\n::error::y\nsite-${A}-1-1.tar.gz\n`, "site-1-1.tar.gz\nx"])(
+    "ignores a name with a line break (%j)",
+    (name) => {
+      expect(parseAssetName(name)).toBeUndefined();
+      expect(latestBuild([name, `version-${A}-1-1.json`, `sf2e-schema-${A}-1-1.tar.gz`], A)).toBeUndefined();
+    },
+  );
+
   it("reads a semver rebuild's site, which has no commit", () => {
     expect(parseAssetName("site-12-3.tar.gz")).toEqual({ kind: "site", sha: undefined, run: 12, attempt: 3 });
   });
@@ -88,9 +98,9 @@ describe("parseAssetName [RELEASE-004]", () => {
 });
 
 describe("uploadedNames [RELEASE-004]", () => {
-  it("drops assets whose state is not uploaded and keeps those without a state", () => {
-    const assets = [{ name: "a", state: "uploaded" }, { name: "b", state: "starter" }, { name: "c" }];
-    expect(uploadedNames(assets)).toEqual(["a", "c"]);
+  it("drops assets whose state is not uploaded and keeps those with a null or no state", () => {
+    const assets = [{ name: "a", state: "uploaded" }, { name: "b", state: "starter" }, { name: "c" }, { name: "d", state: null }];
+    expect(uploadedNames(assets)).toEqual(["a", "c", "d"]);
   });
 });
 
@@ -195,6 +205,7 @@ describe("delta.mjs plan [RELEASE-004]", () => {
 const fs = require("node:fs");
 const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
+fs.writeFileSync(${JSON.stringify(join(dir, "cwd"))}, process.cwd());
 const out = (s) => process.stdout.write(s);
 const fail = (s) => { process.stderr.write(s + "\\n"); process.exit(1); };
 ${answer}
@@ -202,15 +213,21 @@ ${answer}
     );
     chmodSync(gh, 0o755);
     const r = spawnSync("node", [script, "plan", ...args], {
+      cwd: dir,
       encoding: "utf8",
-      env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}`, GH_REPO: "o/r", GH_TOKEN: "t" },
+      env: testEnv({ PATH: `${dir}${delimiter}${process.env["PATH"]}`, GH_REPO: "o/r", GH_TOKEN: "t" }),
     });
     const calls = existsSync(log) ? readFileSync(log, "utf8") : "";
-    return { ...r, calls };
+    return { ...r, calls, dir, cwd: existsSync(join(dir, "cwd")) ? readFileSync(join(dir, "cwd"), "utf8") : "" };
   }
 
   const NOT_FOUND = `fail("gh: Not Found (HTTP 404)");`;
   const REF = (type: string, sha: string) => `out(JSON.stringify({ object: { type: "${type}", sha: "${sha}" } }));`;
+
+  it("runs from a directory of its own, not the repository", () => {
+    const r = run(REF("commit", A), ["--event", "schedule", "--head", A]);
+    expect(realpathSync(r.cwd)).toBe(realpathSync(r.dir));
+  });
 
   it("push and workflow_dispatch build without calling gh", () => {
     for (const event of ["push", "workflow_dispatch"]) {
@@ -342,6 +359,13 @@ else fail("unexpected " + s);`;
     expect(r.status).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr).toContain("HTTP 500");
+  });
+
+  it("[RELEASE-009] prints the gh error escaped", () => {
+    const r = run(`fail("gh: Server Error (HTTP 500)\\n::error::x");`, ["--event", "schedule", "--head", A]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(escapeForLog("gh: Server Error (HTTP 500)\n::error::x"));
+    for (const line of r.stderr.split("\n")) expect(line.startsWith("::"), line).toBe(false);
   });
 
   it("an authentication failure exits 1", () => {
