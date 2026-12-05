@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { checkVersion, compareVersions, planPush } from "../scripts/release.mjs";
 import { testEnv } from "./helpers/env.js";
-import { BAD_IDS, BAD_SHAS, nestedTag, type GitObject } from "./helpers/workflow.js";
+import { BAD_IDS, BAD_SHAS, GOOD_IDS, nestedTag, type GitObject } from "./helpers/workflow.js";
 
 const scripts = join(import.meta.dirname, "..", "scripts");
 const HOSTILE = "\n::error::x##[error]y";
@@ -665,7 +665,7 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
   function gh(routes: [string, unknown][]): { path: string; calls: () => string } {
     const dir = tempDir("log-gh-");
     const log = join(dir, "calls");
-    const body = `const fs = require("node:fs");\nconst s = process.argv.slice(2).join(" ");\nfs.appendFileSync(${JSON.stringify(log)}, s + "\\n");\nconst routes = ${JSON.stringify(routes)};\nconst r = routes.find(([k]) => s.includes(k));\nif (!r) { process.stderr.write("unexpected " + s + "\\n"); process.exit(1); }\nprocess.stdout.write(JSON.stringify(r[1]));`;
+    const body = `const fs = require("node:fs");\nconst s = process.argv.slice(2).join(" ");\nfs.appendFileSync(${JSON.stringify(log)}, s + "\\n");\nconst routes = ${JSON.stringify(routes)};\nconst r = routes.find(([k]) => s.includes(k));\nif (!r) { process.stderr.write("unexpected " + s + "\\n"); process.exit(1); }\nconst v = r[1];\nprocess.stdout.write(v !== null && typeof v === "object" && Object.hasOwn(v, "raw") ? v.raw : JSON.stringify(v));`;
     writeFileSync(join(dir, "gh"), `#!${process.execPath}\n${body}\n`);
     chmodSync(join(dir, "gh"), 0o755);
     return { path: dir, calls: () => (existsSync(log) ? readFileSync(log, "utf8") : "") };
@@ -693,6 +693,29 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
       expectEscaped(plan(g.path), U);
     });
 
+    it("[RELEASE-009] rejects an answer for the delta tag without an object", () => {
+      // Kills reading a 200 without `object` as a missing tag: only a 404 means there is no tag.
+      const g = gh([["git/ref/tags/delta", {}]]);
+      expectQuotedMessage(plan(g.path), "delta: the delta tag's object must be a commit or a tag, got \"undefined\"");
+      expect(g.calls()).not.toContain("releases/");
+    });
+
+    it("[RELEASE-009] fails when a nested tag object is missing", () => {
+      // Kills reading a 404 for a tag object the ref names as a missing delta tag.
+      const T = "c".repeat(40);
+      const dir = tempDir("log-gh-");
+      const ref = JSON.stringify({ object: { type: "tag", sha: T } });
+      writeFileSync(
+        join(dir, "gh"),
+        `#!${process.execPath}\nconst a = process.argv.slice(2).join(" ");\nif (a.includes("git/ref/tags/delta")) process.stdout.write(${JSON.stringify(ref)});\nelse { process.stderr.write("gh: Not Found (HTTP 404)\\n"); process.exit(1); }\n`,
+      );
+      chmodSync(join(dir, "gh"), 0o755);
+      const r = plan(dir);
+      expect(r.status, r.stderr).toBe(1);
+      expect(r.stdout).toBe("");
+      expect(r.stderr).toBe(`delta: gh api ${escapeForLog(`repos/o/r/git/tags/${T}`)} found no tag object\n`);
+    });
+
     it("[RELEASE-009] rejects a sha that is not a string", () => {
       const g = gh([["git/ref/tags/delta", { object: { type: "commit", sha: 7 } }]]);
       expectQuoted(plan(g.path), "7");
@@ -702,7 +725,8 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
       const g = gh([
         ["git/ref/tags/delta", { object: { type: "tag", sha: "c".repeat(40) } }],
         ["git/tags/" + "c".repeat(40), { object: { type: "commit", sha: SHA } }],
-        ["releases/tags/delta", null],
+        ["releases/tags/delta", { id: 7 }],
+        ["releases/7/assets", [[]]],
       ]);
       const r = plan(g.path);
       expect(r.status, r.stderr).toBe(0);
@@ -776,7 +800,7 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
         ["releases/tags/delta", { id: 7 }],
         ["releases/7/assets", [[null]]],
       ]);
-      expectQuotedMessage(plan(g.path), 'delta: "');
+      expectQuotedMessage(plan(g.path), 'delta: an asset must be an object, got "null"');
     });
 
     it("[RELEASE-009] deltaCommit rejects a repository that is not owner/name before calling gh", () => {
@@ -811,6 +835,20 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
       });
     }
 
+    it.each<[string, unknown]>([
+      ["null", null],
+      ["false", false],
+      ["0", 0],
+      ["an array", [{ id: 7 }]],
+    ])("[RELEASE-009] refuses a delta release that is %s, which only a 404 may leave out", (_n, body) => {
+      // Kills `if (!release) return undefined` and `if (!isObject(release))` dropped: a 200 that isn't an object fails.
+      const g = gh([REF, ["releases/tags/delta", body]]);
+      const r = plan(g.path);
+      expect(r.status, r.stderr).toBe(1);
+      expect(r.stderr).toBe(`delta: the delta release must be an object, got ${escapeForLog(JSON.stringify(body))}\n`);
+      expect(g.calls()).not.toContain("/assets");
+    });
+
     /** A row of BAD_IDS as gh would print it: a JSON number when the text is one, else a string. */
     const asJson = (text: string): unknown => (/^-?(0|[1-9]\d*)$/.test(text) ? Number(text) : text);
     it.each(BAD_IDS)("[RELEASE-009] refuses a release id that is %s, as the workflow does", (_n, bad) => {
@@ -822,6 +860,15 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
       const g = gh([REF, ["releases/tags/delta", { id: 7 }], ["releases/7/assets", [BUILD(asJson(bad))]]]);
       expectQuotedMessage(plan(g.path), "delta: the version asset id must be a positive integer, got ");
       expect(g.calls()).not.toContain("releases/assets/");
+    });
+
+    it.each(GOOD_IDS)("[RELEASE-009] reads a release id and a version asset id that are %s in decimal, as the workflow does", (_n, text, id) => {
+      const assets = JSON.stringify([BUILD(0)]).replace('"id":0', `"id":${text}`);
+      const g = gh([REF, ["releases/tags/delta", { raw: `{"id":${text}}` }], [`releases/${id}/assets`, { raw: assets }], [`releases/assets/${id}`, { channel: "delta" }]]);
+      const r = plan(g.path);
+      expect(r.status, r.stderr).toBe(0);
+      expect(g.calls()).toContain(`releases/${id}/assets?`);
+      expect(g.calls()).toContain(`releases/assets/${id} `);
     });
 
     it("[RELEASE-009] downloads the version asset by a valid id", () => {

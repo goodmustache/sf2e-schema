@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { escapeForLog, escapeRegExp, replaceUntilStable } from "../scripts/cli.mjs";
 import { changelogSection } from "../scripts/release.mjs";
-import { evaluate, interpolate, loadWorkflow, removeTempDirs, root, runJob, shells, tempDir, type Job, type Need, type State, type Step } from "./helpers/workflow.js";
+import { evaluate, interpolate, loadWorkflow, removeTempDirs, root, runJob, shells, tempDir, type Job, type Need, type State, type Step, type Workflow } from "./helpers/workflow.js";
+import { lex } from "./helpers/source.js";
 import { testEnv } from "./helpers/env.js";
 
 const workflow = loadWorkflow("publish.yml");
@@ -111,12 +112,34 @@ describe("publish order [RELEASE-004]", () => {
     expect(read(".github/workflows/publish.yml")).not.toContain("--clobber");
   });
 
-  it("[RELEASE-004] only pruning may fail without failing a publish job", () => {
-    const tolerant = PUBLISH.flatMap((name) => {
-      expect(jobs[name]).not.toHaveProperty("continue-on-error");
-      return jobs[name]!.steps.filter((s) => "continue-on-error" in s).map((s) => [name, s.name, s["continue-on-error"]]);
-    });
+  it("[RELEASE-004] only pruning may fail without failing its job, in either workflow", () => {
+    const tolerant = [workflow, ci].flatMap((wf) =>
+      Object.entries(wf.jobs).flatMap(([name, job]) => {
+        expect(job, name).not.toHaveProperty("continue-on-error");
+        return job.steps.filter((s) => "continue-on-error" in s).map((s) => [name, s.name, s["continue-on-error"]]);
+      }),
+    );
     expect(tolerant).toEqual([["publish-delta", "Prune old assets", true]]);
+  });
+
+  it.each([
+    ["publish.yml", "build-delta"],
+    ["publish.yml", "build-semver"],
+    ["ci.yml", "check"],
+  ])("[RELEASE-007] no check or build step of %s %s can be skipped", (file, name) => {
+    const job = loadWorkflow(file).jobs[name]!;
+    const conditional = job.steps.filter((s) => s.run !== undefined && "if" in s).map((s) => s.name ?? s.run);
+    expect(conditional).toEqual([]);
+  });
+
+  it.each([
+    ["publish.yml", "build-delta"],
+    ["publish.yml", "build-semver"],
+    ["ci.yml", "check"],
+  ])("[RELEASE-007] no check or build step of %s %s can be skipped", (file, name) => {
+    const job = loadWorkflow(file).jobs[name]!;
+    const conditional = job.steps.filter((s) => s.run !== undefined && "if" in s).map((s) => s.name ?? s.run);
+    expect(conditional).toEqual([]);
   });
 
   it("[RELEASE-003] generated notes are used only with a start tag", () => {
@@ -152,9 +175,8 @@ describe("channel independence and permissions [RELEASE-007]", () => {
   });
 
   it("[RELEASE-007] strips nested parentheses before looking for a top-level ||", () => {
-    const strip = withoutGroups;
-    expect(strip("a && (b || (c || d))")).toBe("a && ");
-    expect(strip("a && (b || (c || d)) || e")).toContain("||");
+    expect(withoutGroups("a && (b || (c || d))")).toBe("a && ");
+    expect(withoutGroups("a && (b || (c || d)) || e")).toContain("||");
   });
 
   it("[RELEASE-007] no delta job needs a semver job or the reverse", () => {
@@ -196,9 +218,10 @@ describe("channel independence and permissions [RELEASE-007]", () => {
     }
   });
 
-  it("[RELEASE-007] run blocks use bash and take values only from the environment", () => {
-    expect(workflow.defaults).toEqual({ run: { shell: "bash" } });
-    const steps: Step[] = Object.values(jobs).flatMap((j) => j.steps);
+  it.each(["publish.yml", "ci.yml"])("[RELEASE-007] %s run blocks use bash and take values only from the environment", (file) => {
+    const wf = loadWorkflow(file);
+    expect(wf.defaults).toEqual({ run: { shell: "bash" } });
+    const steps: Step[] = Object.values(wf.jobs).flatMap((j) => j.steps);
     for (const s of steps) {
       expect(s.shell).toBeUndefined();
       expect(s.run ?? "").not.toContain("${{");
@@ -235,34 +258,92 @@ describe("the publish workflow", () => {
 
   const runSteps = Object.entries(jobs).flatMap(([job, j]) => j.steps.filter((s) => s.run !== undefined).map((s): [string, string] => [`${job}: ${s.name}`, s.run!]));
   const code = (run: string) => run.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+  /** A direct call of gh or jq: the word, quoted or not, after a start of command, a substitution or a pipe. */
+  const DIRECT = /(^|[\s;&|(!$`"'{])["']?(gh|jq)["']?(?=[\s;|&)`]|$)/m;
+
+  it.each([
+    ["gh api x", true],
+    ["`gh api x`", true],
+    ['"gh" api x', true],
+    ["'jq' .", true],
+    ["x=$(gh api x)", true],
+    ["x | jq .", true],
+    ["a && jq", true],
+    ["run_gh '' api x", false],
+    ["run_jq -r .id", false],
+    ['run_jq -r "$escape_jq"', false],
+    ['run_jq -r "$id_jq"\' .id | id\'', false],
+    ["gh pr list --jq .x", true],
+    ["run_gh '' pr list --jq .x", false],
+  ])("[RELEASE-009] the direct-call check reads %j as a direct call: %s", (line, direct) => {
+    expect(DIRECT.test(code(line))).toBe(direct);
+  });
+
+  it("[RELEASE-009] the direct-call check skips comments", () => {
+    expect(DIRECT.test(code("# gh api x\nrun_gh '' api x"))).toBe(false);
+  });
 
   it.each(runSteps)("[RELEASE-009] %s calls gh and jq only through run_gh and run_jq", (_name, run) => {
-    expect(code(run)).not.toMatch(/(^|[\s;&|(!$])(gh|jq)(\s|$)/m);
-    expect(run).not.toMatch(/\b(escape|relay|run_gh|run_jq)\(\)/);
-    if (/\b(run_gh|run_jq|escape)\b/.test(run)) expect(run).toMatch(/^set -euo pipefail\neval "\$GH_HELPERS"$/m);
+    expect(code(run)).not.toMatch(DIRECT);
+    expect(run).not.toMatch(/\b(relay|run_gh|run_jq)\(\)/);
+    expect(run).not.toMatch(/\b(escape_jq|id_jq)=/);
+    if (/\b(run_gh|run_jq|relay|escape_jq|id_jq)\b/.test(run)) expect(run).toMatch(/^set -euo pipefail\neval "\$GH_HELPERS"$/m);
   });
 
   it("[RELEASE-009] defines the helpers once, in the workflow's env", () => {
     const helpers = workflow.env?.["GH_HELPERS"] ?? "";
-    for (const f of ["escape", "relay", "run_gh", "run_jq"]) expect(helpers).toMatch(new RegExp(`^${escapeRegExp(f)}\\(\\) `, "m"));
+    for (const f of ["relay", "run_gh", "run_jq"]) expect(helpers).toMatch(new RegExp(`^${escapeRegExp(f)}\\(\\) `, "m"));
+    for (const v of ["escape_jq", "id_jq"]) expect(helpers).toMatch(new RegExp(`^${escapeRegExp(v)}='`, "m"));
     for (const j of Object.values(jobs)) expect(j.env ?? {}).not.toHaveProperty("GH_HELPERS");
   });
 
-  it.each(shells)("[RELEASE-009] escape in %s writes what escapeForLog writes", (bash) => {
+  /** Runs `script` under `bash` with the workflow's helpers loaded. */
+  const helpers = (bash: string, script: string, args: string[], vars: Record<string, string> = {}) =>
+    spawnSync(bash, ["--noprofile", "--norc", "-eo", "pipefail", "-c", `eval "$GH_HELPERS"; ${script}`, "bash", ...args], {
+      encoding: "utf8",
+      env: testEnv({ GH_HELPERS: workflow.env?.["GH_HELPERS"], ...vars }),
+      maxBuffer: 64 * 1024 * 1024,
+    });
+
+  it.each(shells)("[RELEASE-009] escape_jq in %s writes what escapeForLog writes", (bash) => {
     const inputs = [
       ...Array.from({ length: 0x7f }, (_, i) => `a${String.fromCharCode(i + 1)}b`),
       "##[error]x",
       "::error::x\n::warning::y",
       "a\u2028b\u2029c",
-      "é😀",
+      "\u00e9\u{1f600}",
       "",
     ];
-    const r = spawnSync(bash, ["--noprofile", "--norc", "-eo", "pipefail", "-c", 'eval "$GH_HELPERS"; for a in "$@"; do escape "$a"; done', "bash", ...inputs], {
-      encoding: "utf8",
-      env: testEnv({ GH_HELPERS: workflow.env?.["GH_HELPERS"] }),
-    });
+    const r = helpers(bash, `for a in "$@"; do printf '%s' "$a" | jq -Rrs "$escape_jq"; done`, inputs);
     expect(r.stderr).toBe("");
     expect(r.stdout.split("\n").slice(0, -1)).toEqual(inputs.map(escapeForLog));
+  });
+
+  it.each(shells)("[RELEASE-009] relay in %s ends the step with the tool's stderr escaped, a NUL included", (bash) => {
+    const temp = tempDir("relay-");
+    const content = "a\u0000b\n::error::x##[error]y\u2028";
+    writeFileSync(join(temp, "stderr"), content);
+    const r = helpers(bash, "relay gh; echo after", [], { RUNNER_TEMP: temp });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toBe(`::error::gh failed: ${escapeForLog(content)}\n`);
+  });
+
+  it.each(shells)("[RELEASE-009] relay in %s drops the report's trailing line breaks only", (bash) => {
+    const temp = tempDir("relay-");
+    writeFileSync(join(temp, "stderr"), "a\n\n\nb\n\n");
+    const r = helpers(bash, "relay gh", [], { RUNNER_TEMP: temp });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe(`::error::gh failed: ${escapeForLog("a\n\n\nb")}\n`);
+  });
+
+  it.each(shells)("[RELEASE-009] relay in %s relays a report of more than 2 MB whole", (bash) => {
+    const temp = tempDir("relay-");
+    const content = `${"x".repeat(3 * 1024 * 1024)}#end`;
+    writeFileSync(join(temp, "stderr"), content);
+    const r = helpers(bash, "relay jq", [], { RUNNER_TEMP: temp });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe(`::error::jq failed: ${escapeForLog(content)}\n`);
   });
 });
 
@@ -500,9 +581,16 @@ describe("wiring", () => {
   });
 });
 
+const WORKFLOWS: [string, Workflow][] = [
+  ["publish.yml", workflow],
+  ["ci.yml", ci],
+];
+
 describe.each(shells)("run blocks under %s", (shell) => {
-  const blocks = Object.entries(jobs).flatMap(([name, job]) =>
-    job.steps.flatMap((s, i) => (s.run ? [[`${name}: ${s.name ?? s.id ?? i}`, s.run] as const] : [])),
+  const blocks = WORKFLOWS.flatMap(([file, wf]) =>
+    Object.entries(wf.jobs).flatMap(([name, job]) =>
+      job.steps.flatMap((s, i) => (s.run ? [[`${file} ${name}: ${s.name ?? s.id ?? i}`, s.run] as const] : [])),
+    ),
   );
   it.each(blocks)("[RELEASE-007] %s is valid bash", (_name, run) => {
     const r = spawnSync(shell, ["-n"], { input: run, encoding: "utf8", env: testEnv() });
@@ -512,7 +600,7 @@ describe.each(shells)("run blocks under %s", (shell) => {
 });
 
 describe("pinned actions and replaced workflows", () => {
-  it("[RELEASE-007] uses the agreed action versions", () => {
+  it.each(WORKFLOWS)("[RELEASE-007] %s uses the agreed action versions", (_file, wf) => {
     const allowed = new Set([
       "actions/checkout@v7",
       "actions/setup-node@v7",
@@ -524,7 +612,7 @@ describe("pinned actions and replaced workflows", () => {
       "actions/upload-pages-artifact@v5",
       "actions/deploy-pages@v5",
     ]);
-    const steps = Object.values(jobs).flatMap((j) => j.steps);
+    const steps = Object.values(wf.jobs).flatMap((j) => j.steps);
     for (const s of steps) if (s.uses) expect(allowed).toContain(s.uses);
     for (const s of steps.filter((x) => x.uses?.startsWith("actions/setup-node@"))) expect(s.with).toMatchObject({ "node-version": 26 });
   });
@@ -536,6 +624,19 @@ describe("pinned actions and replaced workflows", () => {
 });
 
 describe("CI and changelog", () => {
+  it("[RELEASE-007] the check job has a timeout and nothing turns it off", () => {
+    const job = ci.jobs["check"]!;
+    expect(job["timeout-minutes"]).toBe(15);
+    expect(job["continue-on-error"]).toBeUndefined();
+    expect(job.if).toBeUndefined();
+  });
+
+  it("[RELEASE-001] the check job checks out the full history without keeping credentials", () => {
+    const checkout = uses(ci.jobs["check"]!, "actions/checkout");
+    expect(checkout).toHaveLength(1);
+    expect(checkout[0]!.with).toEqual({ "fetch-depth": 0, "persist-credentials": false });
+  });
+
   it("[RELEASE-001] the check job runs release:check with the full history", () => {
     const job = ci.jobs["check"]!;
     expect(uses(job, "actions/checkout")[0]!.with).toMatchObject({ "fetch-depth": 0 });
@@ -593,11 +694,16 @@ describe("fork independence [RELEASE-006]", () => {
 
   /** Reads of the environment in a script, other than of a named variable that is allowed. */
   const ALLOWED_ENV = ["GITHUB_REPOSITORY", "GH_REPO", "BUF_BREAKING_AGAINST"];
-  const otherReads = (source: string) =>
-    [...source.matchAll(/node:process|["']process["']|\bprocess\s*\[|\bprocess\?|[=(]\s*process\b(?!\.)|\bprocess\.env\b(?:\.(\w+))?[^\n]?/g)]
+  const otherReads = (source: string) => {
+    const { stripped, masked } = lex(source);
+    // A module specifier is a whole string literal; everything else is read from the code with literals and comments masked.
+    const specifiers = [...stripped.matchAll(/(["'])(?:node:)?process\1/g)].map(([text]) => text);
+    const reads = [...masked.matchAll(/\bprocess\s*\[|\bprocess\?|[=(]\s*process\b(?!\.)|\bprocess\.env\b(?:\.(\w+))?[^\n]?/g)]
       // The whole environment, passed on to a child process.
       .filter(([text, name]) => (name === undefined ? !/^process\.env[,)]$/.test(text) : !ALLOWED_ENV.includes(name)))
       .map(([text]) => text);
+    return [...specifiers, ...reads];
+  };
 
   it("[RELEASE-006] the environment check finds every kind of read", () => {
     for (const source of [
@@ -614,17 +720,18 @@ describe("fork independence [RELEASE-006]", () => {
       expect(otherReads(source), source).not.toEqual([]);
     }
     expect(otherReads("f(process.cwd(), process.env, process.env.GH_REPO); g(process.env);\nprocess.exit(1)")).toEqual([]);
+    expect(otherReads("const s = \"process.env.SF2E_OTHER\"; // process.env.SF2E_OTHER\n/* process[\"env\"] */ const t = `process.env.SF2E_OTHER`;")).toEqual([]);
   });
 
   it.each(scripts)("[RELEASE-006] scripts/%s reads only the variables it may", (file) => {
     expect(otherReads(read(`scripts/${file}`))).toEqual([]);
   });
 
-  it("[RELEASE-006] the workflow takes its repository from the running repository", () => {
-    const text = read(".github/workflows/publish.yml");
+  it.each(WORKFLOWS)("[RELEASE-006] %s takes its repository from the running repository", (file) => {
+    const text = read(join(".github/workflows", file));
     expect(text).not.toMatch(/goodmustache/);
     const repos = [...text.matchAll(/^\s*GH_REPO:\s*(.+)$/gm)].map((m) => m[1]);
-    expect(repos.length).toBeGreaterThan(0);
+    if (file === "publish.yml") expect(repos.length).toBeGreaterThan(0);
     for (const r of repos) expect(r).toBe("${{ github.repository }}");
   });
 });

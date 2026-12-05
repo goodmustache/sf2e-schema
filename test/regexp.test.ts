@@ -193,6 +193,21 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
     }
   });
 
+  it("[RELEASE-009] a parameter typed RegExp may be a pattern argument; a string or untyped one may not", () => {
+    expect(violations("const spans = (regex: RegExp, text: string) => [...text.matchAll(regex)];")).toEqual([]);
+    expect(violations("function f(text: string, regex: RegExp) { return text.search(regex); }")).toEqual([]);
+    for (const source of [
+      "const spans = (regex: string, text: string) => [...text.matchAll(regex)];",
+      "const spans = (regex: RegExp | string, text: string) => [...text.matchAll(regex)];",
+      "const spans = (regex, text) => [...text.matchAll(regex)];",
+      "const f = (regex: RegExp) => 1;\nconst g = (regex: string, t: string) => t.match(regex);",
+      "const f = (regex: RegExp) => 1;\nconst regex = userText;\nt.match(regex);",
+      "function f(regex: RegExp) { regex = userText; return t.match(regex); }",
+    ]) {
+      expect(violations(source), source).not.toEqual([]);
+    }
+  });
+
   it("[RELEASE-009] the scan flags a function replacement that escapes, a RegExp string and a one-character class", () => {
     for (const source of [
       'x.replace(/[.*]/g, (c) => "\\\\" + c);',

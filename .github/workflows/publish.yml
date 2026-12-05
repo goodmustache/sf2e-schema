@@ -25,13 +25,16 @@ env:
   # Loaded by every run block that calls gh or jq, with eval "$GH_HELPERS". Each call goes through run_gh or run_jq, so the
   # log gets what the tool wrote to stderr as one escaped line (RELEASE-009).
   GH_HELPERS: |
-    # escape <text>: <text> as one JSON string, written as escapeForLog in scripts/cli.mjs writes it.
-    escape() {
-      jq -nr --arg text "$1" '$text | @json | gsub("#"; "\\u0023") | gsub("\u2028"; "\\u2028") | gsub("\u2029"; "\\u2029")'
-    }
-    # relay <tool>: ends the step with what <tool> wrote to stderr, escaped.
+    # escape_jq: a jq filter that writes its input string as escapeForLog in scripts/cli.mjs writes it.
+    escape_jq='@json | gsub("#"; "\\u0023") | gsub("\u2028"; "\\u2028") | gsub("\u2029"; "\\u2029")'
+    # id_jq: defines id, a jq filter that writes an id as checkId in scripts/delta.mjs reads it: a positive safe
+    # integer, in decimal. Anything else is written as "invalid " and its JSON, which the ^[1-9][0-9]*$ check after it
+    # rejects. JSON alone would pass it for an integer above the safe ones, which jq keeps exact.
+    id_jq='def id: if type == "number" and . >= 1 and . <= 9007199254740991 and . == floor then floor | tostring else "invalid " + tojson end;'
+    # relay <tool>: ends the step with what <tool> wrote to stderr, escaped, without its trailing line breaks. jq reads
+    # the file itself, so a NUL or a long report reaches the log whole.
     relay() {
-      echo "::error::$1 failed: $(escape "$(cat "$RUNNER_TEMP/stderr")")" >&2
+      echo "::error::$1 failed: $(jq -Rrs 'sub("\n+\\z"; "") | '"$escape_jq" "$RUNNER_TEMP/stderr")" >&2
       exit 1
     }
     # run_gh <allowed> <arg>...: 0 when gh succeeds, 1 when it fails with stderr holding a line of <allowed>. Any other
@@ -212,7 +215,7 @@ jobs:
           set -euo pipefail
           eval "$GH_HELPERS"
           run_gh '' api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          release=$(run_jq -r 'first(.[][] | select((.draft | not) and .tag_name == "delta") | .id)' "$RUNNER_TEMP/releases.json")
+          release=$(run_jq -r "$id_jq"'first(.[][] | select(.draft != true and .tag_name == "delta") | .id | id)' "$RUNNER_TEMP/releases.json")
           echo '[]' > "$RUNNER_TEMP/assets.json"
           if [ -n "$release" ] && ! [[ $release =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::the delta release has no id" >&2
@@ -243,7 +246,7 @@ jobs:
         run: |
           set -euo pipefail
           eval "$GH_HELPERS"
-          run_jq -r '.[][] | select(.draft and .tag_name == "delta") | .id' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/drafts"
+          run_jq -r "$id_jq"'.[][] | select(.draft == true and .tag_name == "delta") | .id | id' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/drafts"
           while read -r id; do
             if ! [[ $id =~ ^[1-9][0-9]*$ ]]; then
               echo "::error::a draft release has no id" >&2
@@ -283,16 +286,16 @@ jobs:
           set -euo pipefail
           eval "$GH_HELPERS"
           run_gh '' api "repos/$GH_REPO/releases/tags/delta" > "$RUNNER_TEMP/release.json"
-          release=$(run_jq -er .id "$RUNNER_TEMP/release.json")
+          release=$(run_jq -er "$id_jq"'.id | id' "$RUNNER_TEMP/release.json")
           if ! [[ $release =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::the delta release has no id" >&2
             exit 1
           fi
           run_gh '' api --paginate --slurp "repos/$GH_REPO/releases/$release/assets?per_page=100" > "$RUNNER_TEMP/assets.json"
           new="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          run_jq -r --arg name "$BUILD_ASSET" --arg new "$new" --arg previous "$PREVIOUS" '
+          run_jq -r --arg name "$BUILD_ASSET" --arg new "$new" --arg previous "$PREVIOUS" "$id_jq"'
             .[][]
-            | .id as $id
+            | (.id | id) as $id
             | .name
             | capture($name)
             | select((.kind == "version") == (.extension == "json"))
@@ -468,7 +471,7 @@ jobs:
           fi
 
           run_gh '' api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          published=$(run_jq --arg tag "$TAG" 'any(.[][]; (.draft | not) and .tag_name == $tag)' "$RUNNER_TEMP/releases.json")
+          published=$(run_jq --arg tag "$TAG" 'any(.[][]; .draft != true and .tag_name == $tag)' "$RUNNER_TEMP/releases.json")
           if [ "$published" = false ] && ! grep -q '[^[:space:]]' notes/notes.md; then
             fail "CHANGELOG.md on main has no \"## $version\" section, so $TAG has no release notes"
           fi
@@ -481,7 +484,7 @@ jobs:
             if [ "$status" != identical ] && [ "$status" != behind ]; then fail "$commit is not on main, so $TAG isn't released"; fi
           fi
           site=$(run_jq --arg tag "$TAG" '
-            any(.[][] | select((.draft | not) and .tag_name == $tag) | .assets[];
+            any(.[][] | select(.draft != true and .tag_name == $tag) | .assets[];
               (.state == null or .state == "uploaded")
               and (.name | test("\\Asite(-(0|[1-9][0-9]*)-(0|[1-9][0-9]*))?\\.tar\\.gz\\z")))' "$RUNNER_TEMP/releases.json")
 
@@ -499,7 +502,7 @@ jobs:
           fi
           higher=$(run_jq --arg tag "$TAG" "$version_key"'
             ($tag | key) as $this
-            | any(.[][] | select((.draft or .prerelease) | not) | .tag_name | key; . > $this)' "$RUNNER_TEMP/releases.json")
+            | any(.[][] | select(.draft != true and .prerelease != true) | .tag_name | key; . > $this)' "$RUNNER_TEMP/releases.json")
           echo "site=$site" >> "$GITHUB_OUTPUT"
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
           echo "higher=$higher" >> "$GITHUB_OUTPUT"
@@ -523,7 +526,7 @@ jobs:
             echo "::notice::$TAG is already published with a site"
             exit 0
           fi
-          run_jq -r --arg tag "$TAG" '.[][] | select(.draft and .tag_name == $tag) | .id' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/drafts"
+          run_jq -r --arg tag "$TAG" "$id_jq"'.[][] | select(.draft == true and .tag_name == $tag) | .id | id' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/drafts"
           while read -r id; do
             if ! [[ $id =~ ^[1-9][0-9]*$ ]]; then
               echo "::error::a draft release has no id" >&2

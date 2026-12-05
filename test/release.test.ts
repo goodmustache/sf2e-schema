@@ -1,4 +1,7 @@
 // Tests for docs/specs/release.md (RELEASE-001 to RELEASE-003).
+import { testEnv } from "./helpers/env.js";
+import { escapeForLog } from "../scripts/cli.mjs";
+import { BAD_VERSIONS } from "./helpers/workflow.js";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,12 +13,10 @@ import {
   compareVersions,
   parseVersion,
   planManual,
+  tagVersion,
   planPush,
   releaseTags,
-  tagVersion,
 } from "../scripts/release.mjs";
-import { escapeForLog } from "../scripts/cli.mjs";
-import { testEnv } from "./helpers/env.js";
 
 const script = join(import.meta.dirname, "..", "scripts", "release.mjs");
 const dirs: string[] = [];
@@ -49,7 +50,7 @@ function commitVersion(r: { dir: string; git: (...args: string[]) => string }, v
 }
 
 function cli(dir: string, ...args: string[]) {
-  const env = { ...ENV, GIT_CEILING_DIRECTORIES: dirname(dir) };
+  const env = testEnv({ GIT_CEILING_DIRECTORIES: dirname(dir) });
   return spawnSync("node", [script, ...args], { cwd: dir, encoding: "utf8", env });
 }
 
@@ -241,12 +242,6 @@ describe("planPush", () => {
 describe("planManual", () => {
   const hasScript = () => true;
 
-  it("[RELEASE-009] prints a tag without the script escaped", () => {
-    expect(() => planManual({ version: "0.2.0", tags: ["v0.2.0"], changelog, hasScript: () => false })).toThrow(
-      `${escapeForLog("v0.2.0")} does not contain`,
-    );
-  });
-
   it("[RELEASE-002] releases an untagged version", () => {
     expect(planManual({ version: "0.3.0", tags: ["v0.2.0"], changelog, hasScript })).toEqual({
       release: true,
@@ -278,6 +273,23 @@ describe("planManual", () => {
 
   it("[RELEASE-002] throws when the tag to rebuild lacks scripts/release.mjs", () => {
     expect(() => planManual({ version: "0.2.0", tags: ["v0.2.0"], changelog, hasScript: () => false })).toThrow(/v0\.2\.0/);
+  });
+
+  it("[RELEASE-009] prints a tag without the script escaped", () => {
+    expect(() => planManual({ version: "0.2.0", tags: ["v0.2.0"], changelog, hasScript: () => false })).toThrow(
+      `${escapeForLog("v0.2.0")} does not contain`,
+    );
+  });
+
+  it("[RELEASE-001] rejects a version that is not a string, even one whose text is a tagged version", () => {
+    expect(() => planManual({ version: ["1.0.0"] as unknown as string, tags: ["v1.0.0"], changelog: "## 1.0.0\n\nx\n", hasScript })).toThrow(
+      `version ${escapeForLog("1.0.0")} is not X.Y.Z`,
+    );
+  });
+
+  it.each(BAD_VERSIONS)("[RELEASE-001] rejects a version with %s before reading the tags", (_n, bad) => {
+    const tags = { get length(): number { throw new Error("read the tags"); } } as unknown as string[];
+    expect(() => planManual({ version: bad as string, tags, changelog, hasScript })).toThrow(`version ${escapeForLog(String(bad))} is not X.Y.Z`);
   });
 });
 

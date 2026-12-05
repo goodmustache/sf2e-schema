@@ -30,12 +30,23 @@ function semverSite(release) {
   return rebuilt ?? names.find((n) => n === SEMVER_SITE);
 }
 
-/** Picks the site archives for the Pages root and `/delta/`. Throws if neither exists. */
+/** A release that is neither a draft nor a prerelease. Only `true` counts, as in the workflow's jq, so a `"false"` string is neither. */
+const published = (r) => r.draft !== true && r.prerelease !== true;
+
+/**
+ * Picks the site archives for the Pages root and `/delta/`. Throws if neither exists, and, as the workflow's jq
+ * does, when a published release's `tag_name` or an uploaded asset's name isn't a string.
+ */
 export function chooseSites({ releases, deltaCommit: commit }) {
+  for (const r of releases) {
+    if (published(r) && typeof r.tag_name !== "string") {
+      throw new Error(`a release's tag_name must be a string, got ${escapeForLog(String(r.tag_name))}`);
+    }
+  }
   const semver = releases
-    .filter((r) => !r.draft && !r.prerelease && tagVersion(r.tag_name) && semverSite(r))
+    .filter((r) => published(r) && tagVersion(r.tag_name) && semverSite(r))
     .sort((a, b) => compareVersions(tagVersion(b.tag_name), tagVersion(a.tag_name)))[0];
-  const deltaRelease = commit === undefined ? undefined : releases.find((r) => r.tag_name === "delta" && !r.draft);
+  const deltaRelease = commit === undefined ? undefined : releases.find((r) => r.tag_name === "delta" && r.draft !== true);
   const deltaSite = deltaRelease && latestBuild(uploadedNames(deltaRelease.assets), commit)?.site;
   const delta = deltaSite ? { tag: "delta", asset: deltaSite } : undefined;
   const root = semver ? { tag: semver.tag_name, asset: semverSite(semver) } : delta;
@@ -51,7 +62,7 @@ function run(cmd, args) {
 }
 
 function listReleases(repo) {
-  const out = api([`repos/${repo}/releases?per_page=100`, "--paginate", "--slurp"]);
+  const out = api([`repos/${repo}/releases?per_page=100`, "--paginate", "--slurp"], process.env);
   if (out === undefined) throw new Error(`repository ${escapeForLog(repo)} not found`);
   return parseJson(out, "the releases listing").flat();
 }
@@ -61,10 +72,16 @@ function download(site, dir) {
   return join(dir, site.asset);
 }
 
+/** The top-level entry GNU tar extracts `member` into: it strips leading slashes and everything through the last `..`. */
+function topLevel(member) {
+  const parts = member.split("/");
+  return parts.slice(parts.lastIndexOf("..") + 1).find((p) => p !== "" && p !== ".");
+}
+
 function hasTopLevelDelta(archive) {
   return run("tar", ["-tzf", archive])
     .split("\n")
-    .some((l) => l.replace(/^(\.\/)+/, "").split("/")[0] === "delta");
+    .some((l) => topLevel(l) === "delta");
 }
 
 function unpack(archive, dir) {
@@ -79,7 +96,7 @@ function assemble({ repo, out }) {
     throw new Error(`out ${escapeForLog(outDir)} must be absent or an empty directory`);
   }
   // The tag before the releases: assets are added before the tag moves, and pruning keeps the build before.
-  const commit = deltaCommit(repo);
+  const commit = deltaCommit(repo, process.env);
   const chosen = chooseSites({ releases: listReleases(repo), deltaCommit: commit });
   const tmp = mkdtempSync(join(tmpdir(), "pages-"));
   try {

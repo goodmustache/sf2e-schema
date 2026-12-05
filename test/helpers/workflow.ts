@@ -21,6 +21,7 @@ export interface Step {
 }
 
 export interface Job {
+  name?: string;
   if?: string;
   "continue-on-error"?: boolean;
   needs?: string | string[];
@@ -69,8 +70,9 @@ export function removeTempDirs(): void {
 export interface StubRelease {
   id: number;
   tag_name: string;
-  draft: boolean;
-  prerelease: boolean;
+  /** GitHub sends booleans; a string tests that the scripts count only `true`. */
+  draft: boolean | string;
+  prerelease: boolean | string;
   assets: { id: number; name: string; state?: string | null; text?: string }[];
 }
 
@@ -99,14 +101,29 @@ export const BAD_SHAS: [string, string][] = [
   ["a leading line break", `\n${"b".repeat(40)}`],
   ["a path", "../x"],
 ];
-/** Release and asset ids, as the text gh prints, that both the workflow and `delta.mjs` must refuse. */
+/**
+ * Release and asset ids, as the text gh prints, that both the workflow and `delta.mjs` must refuse: anything
+ * but a JSON number that is a safe positive integer, as `Number.isSafeInteger` reads it after `JSON.parse`.
+ */
 export const BAD_IDS: [string, string][] = [
-  ["a path", "1/../2"],
+  ["a path", "\"1/../2\""],
   ["a leading zero", "01"],
   ["zero", "0"],
   ["negative", "-1"],
-  ["a line break", "::error::pwn\n7"],
-  ["text", "latest"],
+  ["a line break", "\"::error::pwn\\n7\""],
+  ["text", "\"latest\""],
+  ["a string of digits", "\"7\""],
+  ["a fraction", "1.5"],
+  ["above the safe integers", "9007199254740993"],
+  ["an exponent beyond the safe integers", "1e20"],
+  ["null", "null"],
+];
+/** Release and asset ids, as the text gh prints, that both accept, with the id each puts in a path. */
+export const GOOD_IDS: [string, string, string][] = [
+  ["an integer", "7", "7"],
+  ["a whole number with a fraction part", "7.0", "7"],
+  ["an exponent", "7e2", "700"],
+  ["the largest safe integer", "9007199254740991", "9007199254740991"],
 ];
 /** `version.json` versions that both the workflow and `release.mjs` must refuse. */
 export const BAD_VERSIONS: [string, unknown][] = [
@@ -115,6 +132,11 @@ export const BAD_VERSIONS: [string, unknown][] = [
   ["a leading zero", "00.3.0"],
   ["a value that isn't a string", { a: "pwn" }],
 ];
+
+/** A stub answer printed as `raw`, as it is. */
+export interface RawAnswer {
+  raw: string;
+}
 
 /** What the stub `gh` answers from and writes to. `compare` maps `base...head` to a status; others are 404. */
 export interface State {
@@ -128,7 +150,10 @@ export interface State {
    * create leaves a draft.
    */
   fail: { match: string; status: number; message?: string; after?: number }[];
-  /** Fixed answers, keyed by method and path below `repos/o/r/` (e.g. `GET releases/tags/delta`), printed as JSON. */
+  /**
+   * Fixed answers, keyed by method and path below `repos/o/r/` (e.g. `GET releases/tags/delta`), printed as
+   * JSON. A `RawAnswer` is printed as its text, for JSON that `JSON.stringify` doesn't write, such as `7.0`.
+   */
   answers?: Record<string, unknown>;
 }
 
@@ -152,7 +177,7 @@ const failure = state.fail.find((f) => new RegExp(f.match).test(argv.join(" ")))
 const fail = () => { save(); httpError(failure.status, failure.message || "Server Error"); };
 if (failure && failure.after === undefined) fail();
 const nextId = () => 1 + Math.max(1000, ...state.releases.flatMap((r) => [r.id, ...r.assets.map((a) => a.id)]));
-const published = (tag) => state.releases.find((r) => !r.draft && r.tag_name === tag);
+const published = (tag) => state.releases.find((r) => r.draft !== true && r.tag_name === tag);
 // As gh does: every check first, then (with --clobber) every delete, then the uploads one by one.
 function attach(release, files, clobber) {
   for (const f of files) if (!fs.existsSync(f)) die("no matches found for " + f);
@@ -216,7 +241,11 @@ if (argv[0] === "release" && (argv[1] === "create" || argv[1] === "upload")) {
     out(flags["--slurp"] ? list : list.flat());
   };
   let m;
-  if (state.answers && Object.hasOwn(state.answers, method + " " + p)) out(state.answers[method + " " + p]);
+  if (state.answers && Object.hasOwn(state.answers, method + " " + p)) {
+    const answer = state.answers[method + " " + p];
+    if (answer !== null && typeof answer === "object" && Object.hasOwn(answer, "raw")) process.stdout.write(answer.raw);
+    else out(answer);
+  }
   else if (method === "GET" && (m = /^git\\/matching-refs\\/(.+)$/.exec(p))) {
     pages(Object.keys(state.refs).filter((r) => r.startsWith(m[1])).map((r) => ({ ref: "refs/" + r, object: state.refs[r] })));
   } else if (method === "GET" && (m = /^git\\/ref\\/(.+)$/.exec(p))) {

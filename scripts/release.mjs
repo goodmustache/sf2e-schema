@@ -114,8 +114,9 @@ export function planPush({ version, before, tags, merged, changelog, head, tagge
   return { release: true, rebuild: false, tag };
 }
 
-/** Plans a manual semver run. Throws when planning must fail. */
+/** Plans a manual semver run. Throws when planning must fail, and first when `version` is not a string in X.Y.Z form. */
 export function planManual({ version, tags, changelog, hasScript }) {
+  if (!parseVersion(version)) throw new Error(`version ${escapeForLog(String(version))} is not X.Y.Z without leading zeros`);
   if (version === ZERO) throw new Error(`version ${ZERO} is unreleased`);
   const sorted = sortTags(tags);
   const tag = `v${version}`;

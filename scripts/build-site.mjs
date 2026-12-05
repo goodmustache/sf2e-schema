@@ -49,7 +49,7 @@ export function buildSite({ channel, commit, repository, root = ".", out }) {
   if (!out) throw new Error("missing out");
   const rootDir = resolve(root);
   const outDir = resolve(out);
-  const version = parseJson(readFileSync(join(rootDir, "package.json"), "utf8"), "package.json").version;
+  const version = parseJson(readFileSync(join(rootDir, "package.json"), "utf8"), "package.json")?.version;
   if (!parseVersion(version)) throw new Error(`version ${escapeForLog(String(version))} is not X.Y.Z without leading zeros`);
   const schemaDir = join(rootDir, "gen", "jsonschema");
   const files = existsSync(schemaDir) ? readdirSync(schemaDir).filter((f) => f.endsWith(".json")).sort() : [];

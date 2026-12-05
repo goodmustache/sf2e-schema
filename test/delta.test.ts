@@ -52,7 +52,7 @@ describe("parseVersionInfo [RELEASE-005]", () => {
   });
 });
 
-const build = (sha: string, run: number | string, attempt: number | string) => [
+const build = (sha: string, run: number | string, attempt: number | string): [string, string, string] => [
   `site-${sha}-${run}-${attempt}.tar.gz`,
   `version-${sha}-${run}-${attempt}.json`,
   `sf2e-schema-${sha}-${run}-${attempt}.tar.gz`,
@@ -97,12 +97,25 @@ describe("parseAssetName [RELEASE-004]", () => {
   });
 });
 
+describe("asset names that are not strings [RELEASE-009]", () => {
+  it.each([null, 7, ["site-x"], { name: "x" }])("parseAssetName throws on %j, as the workflow's jq does", (name) => {
+    expect(() => parseAssetName(name as unknown as string)).toThrow(new Error(`an asset name must be a string, got ${escapeForLog(String(name))}`));
+  });
+
+  it("latestBuild throws on a name that is not a string", () => {
+    expect(() => latestBuild([...build(A, 1, 1), 7 as unknown as string], A)).toThrow(new Error('an asset name must be a string, got "7"'));
+  });
+});
+
 describe("uploadedNames [RELEASE-004]", () => {
   it("drops assets whose state is not uploaded and keeps those with a null or no state", () => {
     const assets = [{ name: "a", state: "uploaded" }, { name: "b", state: "starter" }, { name: "c" }, { name: "d", state: null }];
     expect(uploadedNames(assets)).toEqual(["a", "c", "d"]);
   });
-});
+
+  it.each([null, "x", 7, ["a"]])("[RELEASE-009] throws on an asset %j that is not an object, as the workflow's jq does", (a) => {
+    expect(() => uploadedNames([{ name: "a" }, a as unknown as { name: string }])).toThrow(new Error(`an asset must be an object, got ${escapeForLog(String(a))}`));
+  });});
 
 describe("latestBuild [RELEASE-004]", () => {
   it("returns the three names and the id of a complete build", () => {
@@ -223,6 +236,14 @@ ${answer}
 
   const NOT_FOUND = `fail("gh: Not Found (HTTP 404)");`;
   const REF = (type: string, sha: string) => `out(JSON.stringify({ object: { type: "${type}", sha: "${sha}" } }));`;
+
+  it("[RELEASE-006] --head is escaped in the error", () => {
+    const r = run(`fail("must not be called");`, ["--event", "push", "--head", "a\nb\x1b[31m"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(String.raw`got "a\nb\u001b[31m"`);
+    expect(r.stderr).not.toContain("\x1b");
+    expect(r.stderr.trimEnd().split("\n")).toHaveLength(1);
+  });
 
   it("runs from a directory of its own, not the repository", () => {
     const r = run(REF("commit", A), ["--event", "schedule", "--head", A]);
@@ -364,8 +385,7 @@ else fail("unexpected " + s);`;
   it("[RELEASE-009] prints the gh error escaped", () => {
     const r = run(`fail("gh: Server Error (HTTP 500)\\n::error::x");`, ["--event", "schedule", "--head", A]);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain(escapeForLog("gh: Server Error (HTTP 500)\n::error::x"));
-    for (const line of r.stderr.split("\n")) expect(line.startsWith("::"), line).toBe(false);
+    expect(r.stderr).toBe(`delta: gh api "repos/o/r/git/ref/tags/delta" failed (exit 1): ${escapeForLog("gh: Server Error (HTTP 500)\n::error::x")}\n`);
   });
 
   it("an authentication failure exits 1", () => {
