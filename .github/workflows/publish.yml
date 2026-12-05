@@ -27,7 +27,7 @@ env:
   GH_HELPERS: |
     # escape <text>: <text> as one JSON string, written as escapeForLog in scripts/cli.mjs writes it.
     escape() {
-      jq -nr --arg text "$1" '$text | @json | gsub("#"; "\\u0023") | gsub(" "; "\\u2028") | gsub(" "; "\\u2029")'
+      jq -nr --arg text "$1" '$text | @json | gsub("#"; "\\u0023") | gsub("\u2028"; "\\u2028") | gsub("\u2029"; "\\u2029")'
     }
     # relay <tool>: ends the step with what <tool> wrote to stderr, escaped.
     relay() {

@@ -42,6 +42,19 @@ function scriptsRepo(): string {
 vi.setConfig({ testTimeout: 30_000 });
 afterAll(removeTempDirs);
 
+describe("YAML files other tools read [RELEASE-004]", () => {
+  // GitHub and buf read YAML as 1.1, where U+0085, U+2028 and U+2029 are line breaks. Requiring printable ASCII rules those out, along with anything else a 1.1 parser could read differently.
+  const workflows = readdirSync(join(root, ".github", "workflows")).map((f) => join(".github", "workflows", f));
+  it.each([...workflows, "buf.yaml", "buf.gen.yaml", "buf.lock"])("[RELEASE-004] %s is printable ASCII", (file) => {
+    const lines = readFileSync(join(root, file), "utf8").split("\n");
+    const bad = lines.flatMap((line, i) => (/[^\t\x20-\x7e]/.test(line) ? [`${i + 1}: ${JSON.stringify(line)}`] : []));
+    expect(bad).toEqual([]);
+  });
+  it("[RELEASE-004] checks both workflows", () => {
+    expect(workflows).toEqual(expect.arrayContaining([join(".github", "workflows", "ci.yml"), join(".github", "workflows", "publish.yml")]));
+  });
+});
+
 describe("triggers [RELEASE-004]", () => {
   it("[RELEASE-004] runs on pushes to main, one schedule and manually per channel", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
@@ -240,7 +253,7 @@ describe("the publish workflow", () => {
       ...Array.from({ length: 0x7f }, (_, i) => `a${String.fromCharCode(i + 1)}b`),
       "##[error]x",
       "::error::x\n::warning::y",
-      "a b c",
+      "a\u2028b\u2029c",
       "é😀",
       "",
     ];
