@@ -8,10 +8,10 @@
 // index.html and version.json, with links relative to the site.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { parseOptions } from "./cli.mjs";
+import { parseVersion } from "./release.mjs";
+import { checkRepository, errorForLog, escapeForLog, parseJson, parseOptions } from "./cli.mjs";
 
 const DEFAULT_REPOSITORY = "goodmustache/sf2e-schema";
-const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{40}$/;
 const CHANNELS = new Set(["delta", "semver"]);
 
@@ -42,19 +42,20 @@ function renderIndex({ channel, version, repository, files }) {
 
 /** Builds one channel's site into `out`, which must be absent or an empty directory. Throws before writing on invalid input. */
 export function buildSite({ channel, commit, repository, root = ".", out }) {
-  if (!CHANNELS.has(channel)) throw new Error(`unknown channel "${channel}"`);
-  if (typeof commit !== "string" || !SHA.test(commit)) throw new Error(`commit must be 40 lowercase hex characters, got "${commit}"`);
+  if (!CHANNELS.has(channel)) throw new Error(`unknown channel ${escapeForLog(String(channel))}`);
+  if (typeof commit !== "string" || !SHA.test(commit)) throw new Error(`commit must be 40 lowercase hex characters, got ${escapeForLog(String(commit))}`);
   const repo = repository || DEFAULT_REPOSITORY;
-  if (!REPOSITORY.test(repo)) throw new Error(`repository must be owner/name, got "${repo}"`);
+  checkRepository(repo);
   if (!out) throw new Error("missing out");
   const rootDir = resolve(root);
   const outDir = resolve(out);
-  const version = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")).version;
+  const version = parseJson(readFileSync(join(rootDir, "package.json"), "utf8"), "package.json").version;
+  if (!parseVersion(version)) throw new Error(`version ${escapeForLog(String(version))} is not X.Y.Z without leading zeros`);
   const schemaDir = join(rootDir, "gen", "jsonschema");
   const files = existsSync(schemaDir) ? readdirSync(schemaDir).filter((f) => f.endsWith(".json")).sort() : [];
   if (files.length === 0) throw new Error("no files in gen/jsonschema");
   if (existsSync(outDir) && (!statSync(outDir).isDirectory() || readdirSync(outDir).length > 0)) {
-    throw new Error(`out "${outDir}" must be absent or an empty directory`);
+    throw new Error(`out ${escapeForLog(outDir)} must be absent or an empty directory`);
   }
 
   mkdirSync(join(outDir, "v1"), { recursive: true });
@@ -73,7 +74,7 @@ if (import.meta.main) {
       repository: process.env.GITHUB_REPOSITORY,
     });
   } catch (e) {
-    console.error(`build-site: ${e.message}`);
+    console.error(`build-site: ${errorForLog(e)}`);
     process.exit(1);
   }
 }

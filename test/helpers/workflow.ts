@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { parse } from "yaml";
+import { testEnv } from "./env.js";
 
 export const root = join(import.meta.dirname, "..", "..");
 
@@ -45,7 +46,7 @@ export function loadWorkflow(name: string): Workflow {
   return parse(readFileSync(join(root, ".github", "workflows", name), "utf8")) as Workflow;
 }
 
-const which = (cmd: string) => spawnSync("sh", ["-c", `command -v ${cmd}`], { encoding: "utf8" }).stdout.trim();
+const which = (cmd: string) => spawnSync("sh", ["-c", `command -v ${cmd}`], { encoding: "utf8", env: testEnv() }).stdout.trim();
 
 /** The bash on PATH, and the system bash where that is another one (3.2 on macOS). */
 export const shells = [...new Set([which("bash"), "/bin/bash"].filter((p) => p && existsSync(p)).map((p) => realpathSync(p)))];
@@ -70,13 +71,50 @@ export interface StubRelease {
   tag_name: string;
   draft: boolean;
   prerelease: boolean;
-  assets: { id: number; name: string; state?: string; text?: string }[];
+  assets: { id: number; name: string; state?: string | null; text?: string }[];
 }
 
 export interface GitObject {
   type: string;
   sha: string;
 }
+
+/**
+ * A tag ref's object and the tag objects behind it: `levels` annotated tags nested in one another, the
+ * innermost pointing at `end`. With no levels, the ref's object is `end`.
+ */
+export function nestedTag(levels: number, end: GitObject): { object: GitObject; tags: Record<string, GitObject> } {
+  const shas = Array.from({ length: levels }, (_, i) => "e".repeat(38) + i.toString(16).padStart(2, "0"));
+  const tags = Object.fromEntries(shas.map((sha, i) => [sha, i + 1 < levels ? { type: "tag", sha: shas[i + 1]! } : end]));
+  return { object: levels === 0 ? end : { type: "tag", sha: shas[0]! }, tags };
+}
+
+/** A value from tool output that would start a workflow command if it reached the log. */
+export const BAD = "x\n::error::pwn";
+/** Tag object shas that both the workflow and `delta.mjs` must refuse. */
+export const BAD_SHAS: [string, string][] = [
+  ["a line break", BAD],
+  ["a short sha", "abc"],
+  ["upper case", "A".repeat(40)],
+  ["a leading line break", `\n${"b".repeat(40)}`],
+  ["a path", "../x"],
+];
+/** Release and asset ids, as the text gh prints, that both the workflow and `delta.mjs` must refuse. */
+export const BAD_IDS: [string, string][] = [
+  ["a path", "1/../2"],
+  ["a leading zero", "01"],
+  ["zero", "0"],
+  ["negative", "-1"],
+  ["a line break", "::error::pwn\n7"],
+  ["text", "latest"],
+];
+/** `version.json` versions that both the workflow and `release.mjs` must refuse. */
+export const BAD_VERSIONS: [string, unknown][] = [
+  ["a line break", "0.3.0\n::error::pwn"],
+  ["no patch", "0.3"],
+  ["a leading zero", "00.3.0"],
+  ["a value that isn't a string", { a: "pwn" }],
+];
 
 /** What the stub `gh` answers from and writes to. `compare` maps `base...head` to a status; others are 404. */
 export interface State {
@@ -90,6 +128,8 @@ export interface State {
    * create leaves a draft.
    */
   fail: { match: string; status: number; message?: string; after?: number }[];
+  /** Fixed answers, keyed by method and path below `repos/o/r/` (e.g. `GET releases/tags/delta`), printed as JSON. */
+  answers?: Record<string, unknown>;
 }
 
 // Pages hold two items, so a script that reads only the first page is caught.
@@ -102,7 +142,7 @@ fs.appendFileSync(path.join(dir, "calls.log"), JSON.stringify(argv) + "\\n");
 const state = JSON.parse(fs.readFileSync(path.join(dir, "state.json"), "utf8"));
 const save = () => fs.writeFileSync(path.join(dir, "state.json"), JSON.stringify(state));
 const httpError = (status, message) => {
-  if (argv[0] === "api") process.stdout.write(JSON.stringify({ message, status: String(status) }));
+  if (argv[0] === "api" && !argv.includes("--silent")) process.stdout.write(JSON.stringify({ message, status: String(status) }));
   process.stderr.write("gh: " + message + " (HTTP " + status + ")\\n");
   process.exit(1);
 };
@@ -157,6 +197,8 @@ if (argv[0] === "release" && (argv[1] === "create" || argv[1] === "upload")) {
     attach(release, files, false);
     release.draft = false;
     state.refs["tags/" + tag] ||= { type: "commit", sha: flags["--target"] ? flags["--target"][0] : "main" };
+    // As gh does: the new release's URL, which holds the tag.
+    process.stdout.write("https://github.com/o/r/releases/tag/" + tag + "\\n");
   }
   save();
 } else if (argv[0] === "api") {
@@ -174,7 +216,8 @@ if (argv[0] === "release" && (argv[1] === "create" || argv[1] === "upload")) {
     out(flags["--slurp"] ? list : list.flat());
   };
   let m;
-  if (method === "GET" && (m = /^git\\/matching-refs\\/(.+)$/.exec(p))) {
+  if (state.answers && Object.hasOwn(state.answers, method + " " + p)) out(state.answers[method + " " + p]);
+  else if (method === "GET" && (m = /^git\\/matching-refs\\/(.+)$/.exec(p))) {
     pages(Object.keys(state.refs).filter((r) => r.startsWith(m[1])).map((r) => ({ ref: "refs/" + r, object: state.refs[r] })));
   } else if (method === "GET" && (m = /^git\\/ref\\/(.+)$/.exec(p))) {
     if (!state.refs[m[1]]) httpError(404, "Not Found");
@@ -301,7 +344,7 @@ const isWrite = (c: string[]) => c[0] === "release" || c.includes("-X");
 /** Runs a command without blocking, so tests can run concurrently. */
 function exec(file: string, args: string[], opts: { cwd: string; env: Record<string, string> }) {
   return new Promise<{ status: number; stdout: string; stderr: string }>((done) => {
-    execFile(file, args, opts, (e, stdout, stderr) => done({ status: e === null ? 0 : typeof e.code === "number" ? e.code : 1, stdout, stderr }));
+    execFile(file, args, { cwd: opts.cwd, env: opts.env }, (e, stdout, stderr) => done({ status: e === null ? 0 : typeof e.code === "number" ? e.code : 1, stdout, stderr }));
   });
 }
 
@@ -362,7 +405,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
     writeFileSync(script, step.run);
     const r = await exec(input.shell, ["--noprofile", "--norc", "-eo", "pipefail", script], {
       cwd: work,
-      env: {
+      env: testEnv({
         PATH: `${stub}${delimiter}${process.env["PATH"]}`,
         HOME: work,
         RUNNER_TEMP: temp,
@@ -378,7 +421,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
         ...expand(workflow.env),
         ...expand(job.env),
         ...expand(step.env),
-      },
+      }) as Record<string, string>,
     });
     output += r.stdout + r.stderr;
     if (step.id) steps[step.id] = { outputs: parseFile(outputs) };

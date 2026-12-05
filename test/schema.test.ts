@@ -10,6 +10,7 @@ import { file_sf2e_v1_common } from "../gen/ts/sf2e/v1/common_pb.js";
 import { file_sf2e_v1_entity } from "../gen/ts/sf2e/v1/entity_pb.js";
 import { License, SourceKind, SourceSchema, file_sf2e_v1_source } from "../gen/ts/sf2e/v1/source_pb.js";
 import { file_sf2e_v1_text } from "../gen/ts/sf2e/v1/text_pb.js";
+import { bufEnv, testEnv } from "./helpers/env.js";
 
 const root = join(import.meta.dirname, "..");
 const jsonSchemaDir = join(root, "gen", "jsonschema");
@@ -37,10 +38,10 @@ const sampleSourceJson = {
 
 describe("schema tooling", () => {
   it("[SCHEMA-001] protos pass buf lint and buf format", () => {
-    const lint = spawnSync("buf", ["lint"], { cwd: root, encoding: "utf8" });
+    const lint = spawnSync("buf", ["lint"], { cwd: root, encoding: "utf8", env: bufEnv() });
     expect(lint.stdout + lint.stderr).toBe("");
     expect(lint.status).toBe(0);
-    const fmt = spawnSync("buf", ["format", "--diff", "--exit-code"], { cwd: root, encoding: "utf8" });
+    const fmt = spawnSync("buf", ["format", "--diff", "--exit-code"], { cwd: root, encoding: "utf8", env: bufEnv() });
     expect(fmt.stdout + fmt.stderr).toBe("");
     expect(fmt.status).toBe(0);
   });
@@ -117,7 +118,7 @@ describe("schema tooling", () => {
       execFileSync("buf", ["generate", "--output", out], {
         cwd: root,
         stdio: "pipe",
-        env: { ...process.env, PATH: `${join(root, "node_modules", ".bin")}:${process.env.PATH}` },
+        env: bufEnv({ PATH: `${join(root, "node_modules", ".bin")}:${process.env["PATH"]}` }),
       });
       const committed = join(root, "gen");
       const fresh = join(out, "gen");
@@ -140,10 +141,10 @@ describe("[SCHEMA-005] ORC scope in LEGAL.md", () => {
   function guardIn(legal: string) {
     const dir = mkdtempSync(join(tmpdir(), "sf2e-guard-"));
     dirs.push(dir);
-    execFileSync("git", ["init", "-q"], { cwd: dir });
+    execFileSync("git", ["init", "-q"], { cwd: dir, env: testEnv() });
     for (const f of ["LICENSE", "NOTICE"]) writeFileSync(join(dir, f), readFileSync(join(root, f)));
     writeFileSync(join(dir, "LEGAL.md"), legal);
-    return spawnSync("node", [guard], { cwd: dir, encoding: "utf8" });
+    return spawnSync("node", [guard], { cwd: dir, encoding: "utf8", env: testEnv() });
   }
 
   it("[SCHEMA-005] LEGAL.md keeps game mechanics under ORC, not Apache-2.0", () => {

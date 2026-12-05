@@ -2,7 +2,7 @@ export interface Release {
   tag_name: string;
   draft: boolean;
   prerelease: boolean;
-  assets: { name: string; state?: string }[];
+  assets: { name: string; state?: string | null }[];
 }
 export interface Site {
   tag: string;

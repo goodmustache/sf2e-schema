@@ -3,8 +3,10 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { escapeForLog, escapeRegExp, replaceUntilStable } from "../scripts/cli.mjs";
 import { changelogSection } from "../scripts/release.mjs";
 import { evaluate, interpolate, loadWorkflow, removeTempDirs, root, runJob, shells, tempDir, type Job, type Need, type State, type Step } from "./helpers/workflow.js";
+import { testEnv } from "./helpers/env.js";
 
 const workflow = loadWorkflow("publish.yml");
 const ci = loadWorkflow("ci.yml");
@@ -24,7 +26,7 @@ const stepIndex = (job: Job, text: string) => {
 };
 
 const git = (dir: string, ...args: string[]) => {
-  const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, encoding: "utf8" });
+  const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, encoding: "utf8", env: testEnv() });
   expect(r.stderr).toBe("");
   expect(r.status).toBe(0);
   return r.stdout.trim();
@@ -84,8 +86,8 @@ describe("triggers [RELEASE-004]", () => {
 describe("publish order [RELEASE-004]", () => {
   it("[RELEASE-004] publish-delta uploads assets before it moves the tag, and prunes after", () => {
     const job = jobs["publish-delta"]!;
-    const create = stepIndex(job, "gh release create delta");
-    const upload = stepIndex(job, "gh release upload delta");
+    const create = stepIndex(job, "release create delta");
+    const upload = stepIndex(job, "release upload delta");
     const move = stepIndex(job, "git/refs/tags/delta");
     const prune = stepIndex(job, "releases/assets/");
     expect(Math.max(create, upload)).toBeLessThan(move);
@@ -119,6 +121,9 @@ describe("publish order [RELEASE-004]", () => {
   });
 });
 
+/** `text` without its parenthesised groups, nested ones included. */
+const withoutGroups = (text: string) => replaceUntilStable(text, /\([^()]*\)/g, "");
+
 describe("channel independence and permissions [RELEASE-007]", () => {
   it("[RELEASE-007] has exactly the planned jobs", () => {
     expect(Object.keys(jobs).sort()).toEqual(
@@ -127,9 +132,16 @@ describe("channel independence and permissions [RELEASE-007]", () => {
   });
 
   it.each(Object.keys(jobs))("[RELEASE-007] %s runs only on main", (name) => {
-    expect(jobs[name]!.if).toMatch(new RegExp(`^${GUARD.replace(/\./g, "\\.")}( && |$)`));
+    const condition = jobs[name]!.if!;
+    expect(condition === GUARD || condition.startsWith(`${GUARD} && `)).toBe(true);
     // A top-level || would bypass the guard.
-    expect(jobs[name]!.if!.replace(/\([^()]*\)/g, "")).not.toContain("||");
+    expect(withoutGroups(jobs[name]!.if!)).not.toContain("||");
+  });
+
+  it("[RELEASE-007] strips nested parentheses before looking for a top-level ||", () => {
+    const strip = withoutGroups;
+    expect(strip("a && (b || (c || d))")).toBe("a && ");
+    expect(strip("a && (b || (c || d)) || e")).toContain("||");
   });
 
   it("[RELEASE-007] no delta job needs a semver job or the reverse", () => {
@@ -207,6 +219,38 @@ describe("the publish workflow", () => {
   it.each(Object.keys(jobs))("[RELEASE-007] %s has a timeout", (name) => {
     expect(jobs[name]!["timeout-minutes"]).toBe(name.startsWith("build-") || name === "deploy" ? 15 : 10);
   });
+
+  const runSteps = Object.entries(jobs).flatMap(([job, j]) => j.steps.filter((s) => s.run !== undefined).map((s): [string, string] => [`${job}: ${s.name}`, s.run!]));
+  const code = (run: string) => run.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+
+  it.each(runSteps)("[RELEASE-009] %s calls gh and jq only through run_gh and run_jq", (_name, run) => {
+    expect(code(run)).not.toMatch(/(^|[\s;&|(!$])(gh|jq)(\s|$)/m);
+    expect(run).not.toMatch(/\b(escape|relay|run_gh|run_jq)\(\)/);
+    if (/\b(run_gh|run_jq|escape)\b/.test(run)) expect(run).toMatch(/^set -euo pipefail\neval "\$GH_HELPERS"$/m);
+  });
+
+  it("[RELEASE-009] defines the helpers once, in the workflow's env", () => {
+    const helpers = workflow.env?.["GH_HELPERS"] ?? "";
+    for (const f of ["escape", "relay", "run_gh", "run_jq"]) expect(helpers).toMatch(new RegExp(`^${escapeRegExp(f)}\\(\\) `, "m"));
+    for (const j of Object.values(jobs)) expect(j.env ?? {}).not.toHaveProperty("GH_HELPERS");
+  });
+
+  it.each(shells)("[RELEASE-009] escape in %s writes what escapeForLog writes", (bash) => {
+    const inputs = [
+      ...Array.from({ length: 0x7f }, (_, i) => `a${String.fromCharCode(i + 1)}b`),
+      "##[error]x",
+      "::error::x\n::warning::y",
+      "a b c",
+      "é😀",
+      "",
+    ];
+    const r = spawnSync(bash, ["--noprofile", "--norc", "-eo", "pipefail", "-c", 'eval "$GH_HELPERS"; for a in "$@"; do escape "$a"; done', "bash", ...inputs], {
+      encoding: "utf8",
+      env: testEnv({ GH_HELPERS: workflow.env?.["GH_HELPERS"] }),
+    });
+    expect(r.stderr).toBe("");
+    expect(r.stdout.split("\n").slice(0, -1)).toEqual(inputs.map(escapeForLog));
+  });
 });
 
 describe("builds", () => {
@@ -241,7 +285,7 @@ describe("builds", () => {
     for (const s of job.steps.filter((x) => x.run && /build-site|git archive/.test(x.run))) {
       const script = join(tempDir("script-"), "step.sh");
       writeFileSync(script, s.run!);
-      const env = { PATH: process.env["PATH"], HOME: dir, GITHUB_SHA: runSha, GITHUB_REPOSITORY: "o/r", TAG: "v1.2.3" };
+      const env = testEnv({ HOME: dir, GITHUB_SHA: runSha, GITHUB_REPOSITORY: "o/r", TAG: "v1.2.3" });
       const r = spawnSync(shells[0]!, ["--noprofile", "--norc", "-eo", "pipefail", script], { cwd: dir, encoding: "utf8", env });
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
@@ -250,7 +294,7 @@ describe("builds", () => {
     expect(uploaded).toMatchObject({ name: channel, "if-no-files-found": "error" });
     const out = join(dir, String(uploaded["path"]));
     expect(readdirSync(out).sort()).toEqual([...assets].sort());
-    const list = (a: string) => spawnSync("tar", ["-tzf", join(out, a)], { encoding: "utf8" }).stdout.split("\n").filter((l) => l && !l.endsWith("/")).sort();
+    const list = (a: string) => spawnSync("tar", ["-tzf", join(out, a)], { encoding: "utf8", env: testEnv() }).stdout.split("\n").filter((l) => l && !l.endsWith("/")).sort();
     expect(list(assets[0]!)).toEqual(["./index.html", "./v1/a.json", "./version.json"]);
     const prefix = `sf2e-schema-${label.replace("SHA", sha)}`;
     expect(list(assets[2]!)).toEqual(
@@ -448,7 +492,7 @@ describe.each(shells)("run blocks under %s", (shell) => {
     job.steps.flatMap((s, i) => (s.run ? [[`${name}: ${s.name ?? s.id ?? i}`, s.run] as const] : [])),
   );
   it.each(blocks)("[RELEASE-007] %s is valid bash", (_name, run) => {
-    const r = spawnSync(shell, ["-n"], { input: run, encoding: "utf8" });
+    const r = spawnSync(shell, ["-n"], { input: run, encoding: "utf8", env: testEnv() });
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
   });
