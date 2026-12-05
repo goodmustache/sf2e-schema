@@ -1,26 +1,92 @@
 #!/usr/bin/env node
-// Repository hygiene checks run in CI (zero dependencies):
-//   - no source PDFs or raw extraction output are tracked
+// Repository hygiene checks (zero dependencies). By default, as CI runs it:
+//   - no source PDFs or raw extraction output are tracked (SCHEMA-006)
 //   - required legal files exist and contain the required notices
+// With --staged, as .githooks/pre-commit runs it: no source PDFs or raw extraction output are staged (SCHEMA-007).
+// With --commits <revisions>, as .githooks/reference-transaction and CI run it: no commit that `git rev-list <revisions>`
+// lists adds one (SCHEMA-006, SCHEMA-007).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { errorForLog, escapeForLog } from "./cli.mjs";
 
-function main() {
-  const errors = [];
-  const ls = spawnSync("git", ["ls-files", "-z"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
-  const stderr = String(ls.stderr ?? "").trim();
+/** True for a path that must never be committed: a PDF, or anything under a `raw/` directory, in any case. */
+export const forbidden = (path) => /\.pdf$/i.test(path) || /(^|\/)raw\//i.test(path);
+
+/**
+ * The paths `git <args>` lists, NUL-separated. Paths come from `-z`, so a path git would quote (non-ASCII, control
+ * characters) is matched as written. Exits on a git failure.
+ */
+function gitPaths(args, label) {
+  return gitOutput(args, label).split("\0").filter(Boolean);
+}
+
+/**
+ * The environment of every git call: this process's (a hook's GIT_DIR and GIT_INDEX_FILE included) with replace refs
+ * off, so `git replace` can't make a commit read as another one.
+ */
+const GIT_ENV = { ...process.env, GIT_NO_REPLACE_OBJECTS: "1" };
+
+/** What `git <args>` prints. Exits on a git failure, printing git's stderr escaped. */
+function gitOutput(args, label) {
+  const r = spawnSync("git", args, { encoding: "utf8", env: GIT_ENV, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+  const stderr = String(r.stderr ?? "").trim();
   if (stderr) console.error(`repo-guard: ${escapeForLog(stderr)}`);
-  if (ls.error || ls.status !== 0) {
-    console.error(`repo-guard: git ls-files failed: ${ls.error ? errorForLog(ls.error) : escapeForLog(ls.signal ? `signal ${ls.signal}` : `exit ${ls.status}`)}`);
+  if (r.error || r.status !== 0) {
+    console.error(`repo-guard: ${label} failed: ${r.error ? errorForLog(r.error) : escapeForLog(r.signal ? `signal ${r.signal}` : `exit ${r.status}`)}`);
     process.exit(1);
   }
-  // Tracked files come from `ls-files -z`, so a path git would quote (non-ASCII, control characters) is matched as written.
-  const tracked = ls.stdout.split("\0").filter(Boolean);
+  return r.stdout;
+}
 
-  for (const f of tracked) {
-    if (/\.pdf$/i.test(f) || /(^|\/)raw\//.test(f)) errors.push(`forbidden file is tracked: ${escapeForLog(f)}`);
+/** The lines `git <args>` prints. Exits on a git failure. */
+function gitLines(args, label) {
+  return gitOutput(args, label).split("\n").filter(Boolean);
+}
+
+function finish(errors) {
+  for (const e of errors) console.log(`ERROR ${e}`);
+  if (!errors.length) console.log("repo-guard: ok");
+  process.exit(errors.length ? 1 : 0);
+}
+
+/** The staged additions, copies, modifications and renames (a rename or copy lists its new path) that are forbidden. */
+function staged() {
+  const paths = gitPaths(["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"], "git diff --cached");
+  finish(paths.filter(forbidden).map((f) => `forbidden file is staged: ${escapeForLog(f)}`));
+}
+
+const SHA = /^[0-9a-f]{40}$/;
+/** A revision `--commits` passes to `git rev-list`: a full SHA, a range of two, or `--not`, `--branches` or `--tags`. */
+const revision = (arg) => SHA.test(arg) || /^[0-9a-f]{40}\.\.[0-9a-f]{40}$/.test(arg) || ["--not", "--branches", "--tags"].includes(arg);
+
+/** The commits `revisions` list that add, copy, modify or rename into a forbidden path, merges against each parent. */
+function commits(revisions) {
+  const bad = revisions.find((r) => !revision(r));
+  if (bad !== undefined) {
+    console.error(`repo-guard: --commits takes full SHAs, A..B of full SHAs, --not, --branches and --tags, not ${escapeForLog(bad)}`);
+    process.exit(1);
   }
+  if (revisions.every((r) => r.startsWith("--"))) {
+    console.error("repo-guard: --commits needs a commit");
+    process.exit(1);
+  }
+  const listed = gitLines(["rev-list", ...revisions, "--"], "git rev-list");
+  const errors = [];
+  for (const sha of listed) {
+    if (!SHA.test(sha)) {
+      console.error(`repo-guard: git rev-list printed ${escapeForLog(sha)}, not a full SHA`);
+      process.exit(1);
+    }
+    const paths = gitPaths(["diff-tree", "-r", "--root", "-m", "--name-only", "-z", "--no-commit-id", "--diff-filter=ACMR", sha], "git diff-tree");
+    for (const f of [...new Set(paths)].filter(forbidden)) errors.push(`forbidden file in commit ${sha}: ${escapeForLog(f)}`);
+  }
+  finish(errors);
+}
+
+function tracked() {
+  const errors = gitPaths(["ls-files", "-z"], "git ls-files")
+    .filter(forbidden)
+    .map((f) => `forbidden file is tracked: ${escapeForLog(f)}`);
 
   for (const f of ["LICENSE", "NOTICE", "LEGAL.md"]) {
     if (!existsSync(f)) errors.push(`missing required file: ${f}`);
@@ -40,14 +106,24 @@ function main() {
     for (const r of required) if (!legal.includes(r)) errors.push(`LEGAL.md is missing required notice text: "${r}"`);
   }
 
-  for (const e of errors) console.log(`ERROR ${e}`);
-  if (!errors.length) console.log("repo-guard: ok");
-  process.exit(errors.length ? 1 : 0);
+  finish(errors);
 }
 
-try {
-  main();
-} catch (e) {
-  console.error(`repo-guard: ${errorForLog(e)}`);
-  process.exit(1);
+function main(args) {
+  if (args.length === 0) tracked();
+  else if (args.length === 1 && args[0] === "--staged") staged();
+  else if (args[0] === "--commits") commits(args.slice(1));
+  else {
+    console.error(`repo-guard: unknown argument ${escapeForLog(args.find((a) => a !== "--staged") ?? args[0])}`);
+    process.exit(1);
+  }
+}
+
+if (import.meta.main) {
+  try {
+    main(process.argv.slice(2));
+  } catch (e) {
+    console.error(`repo-guard: ${errorForLog(e)}`);
+    process.exit(1);
+  }
 }

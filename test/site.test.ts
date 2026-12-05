@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseVersionInfo } from "../scripts/delta.mjs";
 import { buildSite } from "../scripts/build-site.mjs";
+import { escapeForLog } from "../scripts/cli.mjs";
 import { testEnv } from "./helpers/env.js";
 
 const repoRoot = join(import.meta.dirname, "..");
@@ -177,6 +178,30 @@ describe("buildSite", () => {
     writeFileSync(join(empty, "gen", "jsonschema", "readme.txt"), "");
     expect(() => buildSite({ channel: "delta", commit: SHA, root: empty, out })).toThrow(/gen\/jsonschema/);
     expect(existsSync(out)).toBe(false);
+  });
+
+  it("[RELEASE-005] writes nothing when package.json has no X.Y.Z version", () => {
+    const parseError = (() => {
+      try {
+        JSON.parse("{ nope");
+      } catch (e) {
+        return (e as Error).message;
+      }
+    })();
+    const cases: [string, string][] = [
+      ["{ nope", `package.json is not valid JSON: ${escapeForLog(parseError)}`],
+      ["null", 'version "undefined" is not X.Y.Z without leading zeros'],
+      ['{"version":["1.2.3"]}', 'version "1.2.3" is not X.Y.Z without leading zeros'],
+      ['{"version":"1.2.3\\n::error::x"}', `version ${escapeForLog("1.2.3\n::error::x")} is not X.Y.Z without leading zeros`],
+      ['{"version":"01.2.3"}', 'version "01.2.3" is not X.Y.Z without leading zeros'],
+    ];
+    for (const [text, message] of cases) {
+      const root = fakeRoot();
+      writeFileSync(join(root, "package.json"), text);
+      const out = join(tempDir("site-out-"), "site");
+      expect(() => buildSite({ channel: "delta", commit: SHA, root, out }), text).toThrow(new Error(message));
+      expect(existsSync(out)).toBe(false);
+    }
   });
 
   it("[RELEASE-006] links to the default repository when none is given", () => {

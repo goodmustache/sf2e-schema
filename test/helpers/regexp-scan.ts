@@ -87,11 +87,22 @@ function isLiteralSource(lexed: Lexed, argument: string): boolean {
   return found.length > 0 && found.every((d) => d.keyword === "const" && REGEX_LITERAL.test(d.initializer));
 }
 
+/**
+ * True if `name` is only ever a parameter typed exactly `RegExp`, never declared or assigned in the text: a
+ * RegExp value comes from a regex literal or a `RegExp(` call, and the scan checks each where it is written.
+ */
+function isRegExpParameter(lexed: Lexed, name: string): boolean {
+  if (!new RegExp(`[(,]\\s*${escapeRegExp(name)}\\s*:\\s*RegExp\\s*[,)]`).test(lexed.masked)) return false;
+  if (new RegExp(`[(,]\\s*${escapeRegExp(name)}\\s*:(?!\\s*RegExp\\s*[,)])`).test(lexed.masked)) return false;
+  return declarations(lexed, name).length === 0 && !new RegExp(`(?<![\\w$.])${escapeRegExp(name)}\\s*=(?![=>])`).test(lexed.masked);
+}
+
 /** Why a pattern argument is unsafe, or undefined if it is a literal, a constant holding one, a stub match, built only from escaped text, or the `source` of a constant regex literal. */
 function problem(lexed: Lexed, argument: string): string | undefined {
   if (isLiteralSource(lexed, argument)) return undefined;
   if (STUB_FIELD.test(argument) || LITERAL.test(argument) || PLAIN_TEMPLATE.test(argument) || /^new\s+RegExp\(/.test(argument)) return undefined;
   if (IDENTIFIER.test(argument) && isLiteralConstant(lexed, argument, true, true)) return undefined;
+  if (IDENTIFIER.test(argument) && isRegExpParameter(lexed, argument)) return undefined;
   if (TEMPLATE.test(argument)) {
     const safe = (e: string): boolean => isEscapeCall(e) || isLiteralSource(lexed, e) || (CONSTANT.test(e) && isLiteralConstant(lexed, e, false, true));
     const bad = interpolations(argument).find((e) => !safe(e));

@@ -4,7 +4,7 @@ import { escapeForLog } from "../scripts/cli.mjs";
 import { latestBuild, parseAssetName, uploadedNames } from "../scripts/delta.mjs";
 import { chooseSites } from "../scripts/pages.mjs";
 import { compareVersions, parseVersion, tagVersion } from "../scripts/release.mjs";
-import { BAD, BAD_IDS, BAD_SHAS, BAD_VERSIONS, nestedTag, removeTempDirs, requireJq, runJob, shells, type GitObject, type State, type StubRelease } from "./helpers/workflow.js";
+import { BAD, BAD_IDS, BAD_SHAS, BAD_VERSIONS, GOOD_IDS, nestedTag, removeTempDirs, requireJq, runJob, shells, type GitObject, type State, type StubRelease } from "./helpers/workflow.js";
 
 const OLD = "0".repeat(39) + "1";
 const PREV = "a".repeat(40);
@@ -275,6 +275,18 @@ describe.concurrent.each(shells)("publish-delta under %s [RELEASE-004]", (shell)
     expect(joined(r.calls).filter((c) => c.includes("../") || c.includes("pwn"))).toEqual([]);
   });
 
+  // jq reads the invalid JSON 01 as 1, so that row can't reach the workflow as written; delta.mjs refuses it as not JSON.
+  it.each(BAD_IDS.filter(([, text]) => text !== "01"))(
+    "[RELEASE-009] a delta release id from the prune's read that is %s, as gh prints it, is refused as delta.mjs refuses it",
+    async (_name, text) => {
+      const r = await run(published({ answers: { "GET releases/tags/delta": { raw: `{"id":${text}}` } } }));
+      expect(r.ok).toBe(true);
+      expect(r.tolerated).toEqual(["Prune old assets"]);
+      expect(r.output).toContain("::error::the delta release has no id\n");
+      expect(joined(r.calls).filter((c) => /releases\/[^/]*\/assets/.test(c) && !c.includes("releases/1/assets"))).toEqual([]);
+    },
+  );
+
   it.each([1, 5])("[RELEASE-004] a delta tag nested %i annotated tags deep is peeled", async (levels) => {
     const { object, tags } = nestedTag(levels, commit(PREV));
     const r = await run(published({ refs: { "tags/delta": object }, tags }));
@@ -360,6 +372,16 @@ describe.concurrent.each(shells)("publish-delta under %s [RELEASE-004]", (shell)
     expect(r.state.releases.map((x) => x.id)).toEqual([11, 12, 1, 3]);
   });
 
+  it('[RELEASE-004] a published delta release with a draft of "false" is not deleted as a leftover draft', async () => {
+    // Kills `select(.draft and .tag_name == "delta")` (it deletes the release) and `select((.draft | not) and ...)` (it
+    // creates a second one) in the workflow's jq: "false" is truthy to both.
+    const base = published();
+    const want = await run(base);
+    const r = await run({ ...base, releases: base.releases!.map((x) => ({ ...x, draft: "false" })) });
+    expect(r.ok).toBe(true);
+    expect(joined(r.writes)).toEqual(joined(want.writes));
+  });
+
   it("[RELEASE-004] a tag without a release gets one, and then moves", async () => {
     const r = await run(published({ releases: [] }));
     expect(r.ok).toBe(true);
@@ -422,6 +444,16 @@ describe.concurrent.each(shells)("publish-delta under %s [RELEASE-004]", (shell)
       expect(r.output).not.toContain("pwn");
       expect(joined(r.writes).filter((w) => w.includes("DELETE") && w.includes("assets"))).toEqual([]);
     });
+  });
+
+  it.each(GOOD_IDS)("[RELEASE-009] a delta release id that is %s is used in decimal, as delta.mjs reads it", async (_n, text, id) => {
+    const listed = `[[{"id":${text},"tag_name":"delta","draft":false,"prerelease":true}]]`;
+    const answers = { "GET releases": { raw: listed }, "GET releases/tags/delta": { raw: `{"id":${text}}` } };
+    const r = await run(published({ releases: [release(Number(id), "delta", [...build(OLD, "4-1"), ...build(PREV, "5-1")], { prerelease: true })], answers }));
+    expect(r.ok).toBe(true);
+    expect(r.tolerated).toEqual([]);
+    expect(joined(r.calls).filter((c) => c.includes(`releases/${id}/assets`))).toHaveLength(2);
+    expect(r.state.releases.find((x) => x.id === Number(id))!.assets.map((a) => a.name).sort()).toEqual([...build(PREV, "5-1"), ...build(SHA)].sort());
   });
 });
 
@@ -495,9 +527,11 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
     ["a higher release on the second page", [release(1, "v0.1.0", []), release(2, "v0.2.0", []), release(3, "v1.0.0", [])], true],
     ["a higher prerelease", [release(1, "v0.4.0", [], { prerelease: true })], false],
     ["a higher draft", [release(1, "v0.4.0", [], { draft: true })], false],
+    // Kills `select((.draft | not) and (.prerelease | not))`: "false" is truthy to jq, so the release would not count.
+    ['a higher release with a draft and prerelease of "false"', [release(1, "v0.4.0", [], { draft: "false", prerelease: "false" })], true],
     ["tags that aren't versions", ["delta", "v1.0.0-rc.1", "v01.0.0", "vendor", "v9"].map((x, i) => release(i + 1, x, [])), false],
   ])("[RELEASE-003] is marked latest unless a higher version is published: %s", async (_name, releases, higher) => {
-    const published = releases.filter((x) => !x.draft && !x.prerelease && tagVersion(x.tag_name) !== undefined);
+    const published = releases.filter((x) => x.draft !== true && x.prerelease !== true && tagVersion(x.tag_name) !== undefined);
     expect(published.some((x) => compareVersions(tagVersion(x.tag_name)!, tagVersion(TAG)!) > 0)).toBe(higher);
     const r = await run({ releases });
     expect(r.ok).toBe(true);
@@ -715,7 +749,7 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
     expect(chooseSites({ releases: r.state.releases, deltaCommit: undefined }).root.asset).toBe(NEW_SITE);
   });
 
-  it.each<[string, [string, (string | null)?][], boolean]>([
+  it.each<[string, [string, (string | null)?][], boolean, Partial<StubRelease>?]>([
     ["site.tar.gz", [["site.tar.gz"]], true],
     ["site.tar.gz uploaded", [["site.tar.gz", "uploaded"]], true],
     ["site.tar.gz with a null state", [["site.tar.gz", null]], true],
@@ -726,8 +760,12 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
     ["a rebuilt site without an attempt", [["site-3.tar.gz"]], false],
     ["a delta site", [[`site-${SHA}-3-1.tar.gz`]], false],
     ["other names", [["my-site.tar.gz"], ["site.tar.gz.sig"], ["site.tgz"]], false],
-  ])("[RELEASE-005] the workflow and pages.mjs agree whether a published release has a site: %s", async (_name, listed, site) => {
-    const releases = [release(1, TAG, [], { assets: listed.map(([n, s]) => asset(n, s)) })];
+    // Kills `(.draft | not)` in the workflow's jq or `!r.draft` in pages.mjs: "false" is truthy to both.
+    ["site.tar.gz on a draft of \"false\"", [["site.tar.gz"]], true, { draft: "false" }],
+    // Kills `(.draft or .prerelease) | not` in the workflow's jq or `!r.prerelease` in pages.mjs.
+    ["site.tar.gz on a prerelease of \"false\"", [["site.tar.gz"]], true, { prerelease: "false" }],
+  ])("[RELEASE-005] the workflow and pages.mjs agree whether a published release has a site: %s", async (_name, listed, site, over = {}) => {
+    const releases = [release(1, TAG, [], { assets: listed.map(([n, s]) => asset(n, s)), ...over })];
     const pages = (() => {
       try {
         return chooseSites({ releases, deltaCommit: undefined }).root.tag === TAG;
@@ -746,6 +784,15 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
     expect(r.ok).toBe(true);
     expect(joined(r.writes)[0]).toBe("api -X DELETE repos/o/r/releases/2 --silent");
     expect(joined(r.writes)[1]).toMatch(/^release upload/);
+  });
+
+  it('[RELEASE-005] a rebuild of a release with a draft of "false" adds the site and deletes nothing', async () => {
+    // Kills `select(.draft and .tag_name == $tag)` in the leftover-draft cleanup: "false" is truthy to jq.
+    const base = existing();
+    const want = await run(base, { rebuild: true });
+    const r = await run({ ...base, releases: base.releases!.map((x) => ({ ...x, draft: "false" })) }, { rebuild: true });
+    expect(r.ok).toBe(true);
+    expect(joined(r.writes)).toEqual(joined(want.writes));
   });
 
   it("[RELEASE-002] a rebuild of a tag without a release creates it", async () => {

@@ -39,7 +39,11 @@ export function needsDelta(i: {
   info?: VersionInfo;
   upstreams: Record<string, string>;
 }): boolean;
-/** Runs `gh api` (GH_TOKEN from the environment). Returns stdout, or undefined on HTTP 404. Throws on any other failure. */
-export function api(args: string[]): string | undefined;
-/** Commit the `delta` tag points at, peeling annotated tags, or undefined when the tag is absent. */
-export function deltaCommit(repo: string): string | undefined;
+/** Runs `gh api` with `env` (GH_TOKEN from it; the default is this process's environment). Returns stdout, or undefined on HTTP 404. Throws on any other failure. */
+export function api(args: string[], env?: NodeJS.ProcessEnv): string | undefined;
+/**
+ * Commit the `delta` tag points at, peeling at most 5 nested annotated tags, or undefined when the tag is
+ * absent. An answer without a commit or tag object, a missing tag object or a deeper nest throws, as it
+ * does in the workflow. `gh` runs with `env`.
+ */
+export function deltaCommit(repo: string, env?: NodeJS.ProcessEnv): string | undefined;

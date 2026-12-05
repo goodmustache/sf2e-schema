@@ -21,6 +21,7 @@ const ASSET = /^(site|version|sf2e-schema)-(?:([0-9a-f]{40})-)?(0|[1-9]\d*)-(0|[
 const KINDS = { site: "site", version: "version", "sf2e-schema": "bundle" };
 
 function splitName(name) {
+  if (typeof name !== "string") throw new Error(`an asset name must be a string, got ${escapeForLog(String(name))}`);
   const m = ASSET.exec(name);
   if (!m) return undefined;
   const kind = KINDS[m[1]];
@@ -32,7 +33,8 @@ function splitName(name) {
 /**
  * Reads a build asset name: `site-<sha>-<run>-<attempt>.tar.gz`, `version-<sha>-<run>-<attempt>.json` or
  * `sf2e-schema-<sha>-<run>-<attempt>.tar.gz`, and a semver rebuild's `site-<run>-<attempt>.tar.gz` (no sha).
- * Run and attempt are decimal integers without leading zeros. Anything else is undefined.
+ * Run and attempt are decimal integers without leading zeros. Any other string is undefined, and a name that
+ * isn't a string throws, as the workflow's jq does.
  */
 export function parseAssetName(name) {
   const p = splitName(name);
@@ -50,8 +52,12 @@ export function compareAssetNames(a, b) {
   return compareBuilds(splitName(a), splitName(b));
 }
 
-/** Names of the assets that are uploaded; an asset with a null or no `state` counts as uploaded, as jq's `.state == null` does in the workflow. */
+/**
+ * Names of the assets that are uploaded; an asset with a null or no `state` counts as uploaded, as jq's
+ * `.state == null` does in the workflow. An item that isn't an object throws, as it does in jq.
+ */
 export function uploadedNames(assets) {
+  for (const a of assets) if (!isObject(a)) throw new Error(`an asset must be an object, got ${escapeForLog(String(a))}`);
   return assets.filter((a) => a.state == null || a.state === "uploaded").map((a) => a.name);
 }
 
@@ -101,9 +107,9 @@ export function needsDelta({ event, head, deltaCommit, info, upstreams }) {
   return Object.entries(upstreams).some(([name, commit]) => info.upstreams[name]?.commit !== commit);
 }
 
-/** Runs `gh api`. Returns stdout, or undefined on HTTP 404. Throws on any other failure. */
-export function api(args) {
-  const r = spawnSync("gh", ["api", ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+/** Runs `gh api` with `env`. Returns stdout, or undefined on HTTP 404. Throws on any other failure. */
+export function api(args, env) {
+  const r = spawnSync("gh", ["api", ...args], { env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.error) throw new Error(`gh failed: ${escapeForLog(r.error.message)}`);
   if (r.status === 0) return r.stdout;
   const stderr = r.stderr.trim();
@@ -111,8 +117,8 @@ export function api(args) {
   throw new Error(`gh api ${escapeForLog(args[0])} failed (exit ${r.status}): ${escapeForLog(stderr)}`);
 }
 
-function apiJson(path) {
-  const out = api([path]);
+function apiJson(path, env) {
+  const out = api([path], env);
   return out === undefined ? undefined : parseJson(out, `gh api ${escapeForLog(path)} output`);
 }
 
@@ -128,17 +134,22 @@ function gitObject(object) {
   return object;
 }
 
-/** Commit the `delta` tag points at, peeling annotated tags, or undefined when the tag is absent. */
-export function deltaCommit(repo) {
+/**
+ * Commit the `delta` tag points at, peeling at most 5 nested annotated tags, or undefined when the tag is
+ * absent. An answer without a commit or tag object, a missing tag object or a deeper nest throws, as it
+ * does in the workflow. `gh` runs with `env`.
+ */
+export function deltaCommit(repo, env) {
   checkRepository(repo);
-  const first = apiJson(`repos/${repo}/git/ref/tags/delta`)?.object;
-  if (first === undefined) return undefined;
-  let ref = gitObject(first);
+  const answer = apiJson(`repos/${repo}/git/ref/tags/delta`, env);
+  if (answer === undefined) return undefined;
+  let ref = gitObject(answer?.object);
   for (let depth = 0; ref.type === "tag"; depth++) {
     if (depth === MAX_TAG_DEPTH) throw new Error(`the delta tag is an annotated tag nested more than ${MAX_TAG_DEPTH} levels`);
-    const next = apiJson(`repos/${repo}/git/tags/${ref.sha}`)?.object;
-    if (next === undefined) return undefined;
-    ref = gitObject(next);
+    const path = `repos/${repo}/git/tags/${ref.sha}`;
+    const object = apiJson(path, env);
+    if (object === undefined) throw new Error(`gh api ${escapeForLog(path)} found no tag object`);
+    ref = gitObject(object?.object);
   }
   return ref.sha;
 }
@@ -151,17 +162,18 @@ function checkId(id, what) {
 
 /**
  * Text of the version file of `head`'s current build on the `delta` release, or undefined when the
- * release, a complete build or the file is absent.
+ * release, a complete build or the file is absent. `gh` runs with `env`.
  */
-function versionText(repo, head) {
-  const release = apiJson(`repos/${repo}/releases/tags/delta`);
-  if (!release) return undefined;
-  const listed = api([`repos/${repo}/releases/${checkId(release.id, "the delta release id")}/assets?per_page=100`, "--paginate", "--slurp"]);
+function versionText(repo, head, env) {
+  const release = apiJson(`repos/${repo}/releases/tags/delta`, env);
+  if (release === undefined) return undefined;
+  if (!isObject(release)) throw new Error(`the delta release must be an object, got ${escapeForLog(JSON.stringify(release))}`);
+  const listed = api([`repos/${repo}/releases/${checkId(release.id, "the delta release id")}/assets?per_page=100`, "--paginate", "--slurp"], env);
   const assets = (listed === undefined ? [] : parseJson(listed, "the asset listing")).flat();
   const build = latestBuild(uploadedNames(assets), head);
   if (!build) return undefined;
   const id = checkId(assets.find((a) => a.name === build.version)?.id, "the version asset id");
-  return api([`repos/${repo}/releases/assets/${id}`, "-H", "Accept: application/octet-stream"]);
+  return api([`repos/${repo}/releases/assets/${id}`, "-H", "Accept: application/octet-stream"], env);
 }
 
 /** What a scheduled run needs from GitHub: the `delta` tag's commit and, when it is the head, its version info. */
@@ -170,8 +182,8 @@ function scheduleFacts(head) {
   if (!repo) throw new Error("GH_REPO is not set");
   checkRepository(repo);
   // A 404 anywhere, a missing repository included, reads as missing and so builds.
-  const commit = deltaCommit(repo);
-  const info = commit === head ? parseVersionInfo(versionText(repo, head)) : undefined;
+  const commit = deltaCommit(repo, process.env);
+  const info = commit === head ? parseVersionInfo(versionText(repo, head, process.env)) : undefined;
   return { deltaCommit: commit, info };
 }
 

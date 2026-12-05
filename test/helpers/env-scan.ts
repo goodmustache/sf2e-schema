@@ -58,7 +58,7 @@ function wholeEnvironment({ masked, stripped }: Lexed): string[] {
     if (chain.length === 0 && /\btypeof\s+$/.test(masked.slice(0, m.index))) continue;
     if (chain.length === 0) out.push(`\`process\` used as a value, so the whole environment can be reached: \`${show(m.index, m[0].length)}\``);
     else if (chain[0] === null) out.push("a computed member of `process`");
-    else if (chain[0] === "env" && (chain.length === 1 || (chain[1] !== null && OBJECT_MEMBERS.has(chain[1])))) {
+    else if (chain[0] === "env" && (chain.length === 1 || (typeof chain[1] === "string" && OBJECT_MEMBERS.has(chain[1])))) {
       out.push(`the whole environment of the test run: \`process.env${chain[1] === undefined ? "" : `.${chain[1]}`}\``);
     }
   }

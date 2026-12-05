@@ -1,7 +1,8 @@
 export interface Release {
   tag_name: string;
-  draft: boolean;
-  prerelease: boolean;
+  /** Only `true` counts as a draft or a prerelease; any other value, such as the string "false", is neither. */
+  draft: unknown;
+  prerelease: unknown;
   assets: { name: string; state?: string | null }[];
 }
 export interface Site {
