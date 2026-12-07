@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Version logic for the semver channel (docs/specs/release.md).
 //
 //   release.mjs check

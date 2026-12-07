@@ -15,20 +15,20 @@ sf2e-schema is the versioned, tool-neutral data model for Starfinder Second Edit
 ## Commands
 
 ```sh
-pnpm install
-pnpm generate     # buf generate -> gen/ (commit the result)
-pnpm lint         # buf lint + buf format --diff --exit-code (fix with: buf format -w)
-pnpm breaking     # buf breaking against the latest v* tag (skips if none)
-pnpm typecheck    # tsc (TypeScript 7 native compiler)
-pnpm test         # vitest; SKIP_BUF_GENERATE=1 skips only the rate-limited SCHEMA-004 regeneration test (CI always runs it)
-pnpm spec:check   # spec <-> test traceability
-pnpm guard        # repo hygiene and legal notices
-pnpm release:check  # package.json version vs. tags and CHANGELOG.md (CI runs it)
+bun install
+bun run generate     # buf generate -> gen/ (commit the result)
+bun run lint         # type-aware oxlint (.oxlintrc.json), then buf lint + buf format --diff --exit-code (fix with: buf format -w)
+bun run breaking     # buf breaking against the latest v* tag (skips if none)
+bun run typecheck    # tsc (TypeScript 7 native compiler)
+bun run test         # vitest; SKIP_BUF_GENERATE=1 skips only the rate-limited SCHEMA-004 regeneration test (CI always runs it)
+bun run spec:check   # spec <-> test traceability
+bun run guard        # repo hygiene and legal notices
+bun run release:check  # package.json version vs. tags and CHANGELOG.md (CI runs it)
 ```
 
-Scripts behind the release workflow: `node scripts/release.mjs plan ...` (versions), `node scripts/delta.mjs plan ...` (when delta rebuilds), `node scripts/build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>` (a channel's site) and `node scripts/pages.mjs --out <dir>` (assembles Pages from release assets; needs `GH_REPO` and `GH_TOKEN`). The site scripts need an absent or empty output directory.
+Scripts behind the release workflow: `bun scripts/release.mjs plan ...` (versions), `bun scripts/delta.mjs plan ...` (when delta rebuilds), `bun scripts/build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>` (a channel's site) and `bun scripts/pages.mjs --out <dir>` (assembles Pages from release assets; needs `GH_REPO` and `GH_TOKEN`). The site scripts need an absent or empty output directory.
 
-`pnpm generate` uses the remote Buf plugin `buf.build/bufbuild/protoschema-jsonschema` (needs network) and the local `protoc-gen-es` from `node_modules`.
+`bun run generate` uses the remote Buf plugin `buf.build/bufbuild/protoschema-jsonschema` (needs network) and the local `protoc-gen-es` from `node_modules`; protoc-gen-es runs on Bun through `scripts/protoc-gen-es`.
 
 ## Releases
 
@@ -37,7 +37,7 @@ Two channels, both published by `.github/workflows/publish.yml` (`docs/specs/rel
 - **delta**: every push to `main`. Prerelease and moving tag `delta`; Pages `/delta/`. `git fetch --tags` refuses to update an existing local `delta` without `--force`.
 - **semver**: a push that changes `version`, usually a merged PR. A version below the highest merged release tag fails, unless it is already released, which releases nothing. Lightweight, unsigned tag and release `vX.Y.Z`; Pages root, which serves delta until a first semver release with a site exists.
 
-A release is cut by merging a PR that sets `version` in `package.json`, the `## X.Y.Z` section of `CHANGELOG.md` and every `sf2e-schema#vX.Y.Z` pin in `README.md` and `docs/versioning.md`. Nothing else is manual for a normal release (see `docs/versioning.md` for a refused tag and a force-push); `pnpm release:check` and a test enforce it. An intentional `0.x` break carries the MINOR bump in the same PR.
+A release is cut by merging a PR that sets `version` in `package.json`, the `## X.Y.Z` section of `CHANGELOG.md` and every `sf2e-schema#vX.Y.Z` pin in `README.md` and `docs/versioning.md`. Nothing else is manual for a normal release (see `docs/versioning.md` for a refused tag and a force-push); `bun run release:check` and a test enforce it. An intentional `0.x` break carries the MINOR bump in the same PR.
 
 Don't merge workflow edits while a release is pending: GitHub may refuse to tag a commit whose workflow files differ from `main`'s. Don't tag by hand otherwise. Forking needs no code change; see `README.md`.
 
@@ -50,7 +50,7 @@ Don't merge workflow edits while a release is pending: GitHub may refuse to tag 
 - **`0.x` exception (see `docs/versioning.md`).** Before the first tag (`v0.1.0`) nothing is released, so the model may be restructured: removed fields go straight into `reserved` without a deprecation cycle. After it and before `1.0.0`, an intentional break follows the procedure in `docs/versioning.md` ("The breaking gate"). From `1.0.0` the two rules above are strict.
 - **Semver tags `vX.Y.Z`**, created by the publish workflow. MAJOR is a new proto package, MINOR is additive, PATCH is docs or comments. See `docs/versioning.md`.
 - Dates are ISO-8601 strings (`YYYY-MM-DD`), not `google.type.Date`, so YAML stays readable.
-- After every proto change, run `pnpm generate` and commit `gen/` in the same commit. CI fails if `gen/` is stale.
+- After every proto change, run `bun run generate` and commit `gen/` in the same commit. CI fails if `gen/` is stale.
 - The S1 core model (typed entity bodies, effects, overrides, release bundles) is described in `docs/model.md`: release order, stacking, overrides, choice scope, reference conventions, core formulas and the validation layers. Fixtures are in `test/fixtures/`. `docs/migration/s2-sf2e-data.md` covers moving sf2e-data onto it.
 
 ## Project family
@@ -71,7 +71,7 @@ Every feature and every bug fix follows this loop, using the **Superpowers** plu
 2. **Update the living spec first.** Edit `docs/specs/<capability>.md` (conventions are in `docs/specs/README.md`) before writing any code.
 3. **Plan** with `superpowers:writing-plans`. The plan goes in `docs/superpowers/plans/`. The last task of every plan is "update living specs and run spec-gap-audit".
 4. **Implement with TDD** (`superpowers:test-driven-development`, `superpowers:subagent-driven-development`). Tests cite requirement IDs as `[AREA-NNN]`.
-5. **Verify.** Run `node scripts/spec-check.mjs`, the `spec-gap-audit` skill (or the `spec-auditor` agent), and `node scripts/repo-guard.mjs`. Run `legal-check` when game data, UI text, branding, network calls or dependencies change.
+5. **Verify.** Run `bun scripts/spec-check.mjs`, the `spec-gap-audit` skill (or the `spec-auditor` agent), and `bun scripts/repo-guard.mjs`. Run `legal-check` when game data, UI text, branding, network calls or dependencies change.
 
 **Bugs.** Classify each bug before fixing it: *spec missing*, *spec wrong* or *code violates spec*. Fix the spec where needed, then add a regression test that cites the ID.
 
@@ -79,7 +79,7 @@ Every feature and every bug fix follows this loop, using the **Superpowers** plu
 
 ## Hard rules
 
-- **Never commit source PDFs** or raw extraction output (`*.pdf`, `raw/`). The user's books live outside the repos, at `~/Downloads/Starfinder PDFs`. The pre-commit and reference-transaction hooks in `.githooks/` refuse a commit or a branch update that would add them, a Claude Code hook blocks commands that would add them or turn those hooks off, and CI, which checks the tree and every commit a push or pull request brings, is the gate.
+- **Never commit source PDFs** or raw extraction output (`*.pdf`, `raw/`). The user's books live outside the repos, at `~/Downloads/Starfinder PDFs`. The pre-commit and reference-transaction hooks in `.githooks/` refuse a commit or a branch update that would add them, a Claude Code hook blocks commands that would add them or turn those hooks off, and CI is the gate: its per-commit step runs the base branch's copy of repo-guard over every commit a push or pull request brings, so the pull request can't change it. CI's "Repo guard" and `bun run spec:check` steps run the pull request's own scripts on its tree, so a pull request can change their result (it always could, by editing the scripts); like a manual run on an untrusted branch, they are advisory.
 - **Legal.**
   - Keep the Paizo Community Use Policy (CUP) notice verbatim, along with the ORC notice and attribution in `LEGAL.md`. In telescope, the app's footer and `/legal` page also carry them.
   - Game *mechanics* text may be reproduced verbatim under ORC, with attribution.
@@ -95,5 +95,5 @@ Every feature and every bug fix follows this loop, using the **Superpowers** plu
 - **No force-pushes**, and only push when the user asks you to.
 
 ## Tooling
-- Node 26+, pnpm, `jq` and `bash` (the workflow tests need them), TypeScript 7 (native compiler, invoked as `tsc`), and buf for the schema.
+- Bun 1.4.5, `jq` and `bash` (the workflow tests need them), TypeScript 7 (native compiler, invoked as `tsc`), Oxlint 1.96.0 with oxlint-tsgolint (type-aware lint), and buf for the schema.
 - Run `scripts/setup-claude.sh` once per clone. It sets `core.hooksPath` to `.githooks` (the pre-commit and reference-transaction hooks; the Claude Code hook blocks commits and branch moves until it is set) and installs the Claude Code plugins enabled in `.claude/settings.json` (Superpowers and the TypeScript LSP).

@@ -48,7 +48,7 @@ describe("parseVersionInfo [RELEASE-005]", () => {
     ["upstream without commit", JSON.stringify(info({ upstreams: { d: { repo: "o/d", ref: "main" } } }))],
     ["upstream bad commit", JSON.stringify(info({ upstreams: { d: { repo: "o/d", ref: "main", commit: "x" } } }))],
   ])("rejects %s", (_name, text) => {
-    expect(parseVersionInfo(text as string | undefined)).toBeUndefined();
+    expect(parseVersionInfo(text)).toBeUndefined();
   });
 });
 
@@ -98,8 +98,8 @@ describe("parseAssetName [RELEASE-004]", () => {
 });
 
 describe("asset names that are not strings [RELEASE-009]", () => {
-  it.each([null, 7, ["site-x"], { name: "x" }])("parseAssetName throws on %j, as the workflow's jq does", (name) => {
-    expect(() => parseAssetName(name as unknown as string)).toThrow(new Error(`an asset name must be a string, got ${escapeForLog(String(name))}`));
+  it.each([null, 7, ["site-x"], { name: "x" }])("parseAssetName throws on %j, as the workflow's jq does", (name: unknown) => {
+    expect(() => parseAssetName(name as string)).toThrow(new Error(`an asset name must be a string, got ${escapeForLog(String(name))}`));
   });
 
   it("latestBuild throws on a name that is not a string", () => {
@@ -214,7 +214,7 @@ describe("delta.mjs plan [RELEASE-004]", () => {
     const gh = join(dir, "gh");
     writeFileSync(
       gh,
-      `#!/usr/bin/env node
+      `#!${process.execPath} --no-env-file
 const fs = require("node:fs");
 const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
@@ -225,7 +225,7 @@ ${answer}
 `,
     );
     chmodSync(gh, 0o755);
-    const r = spawnSync("node", [script, "plan", ...args], {
+    const r = spawnSync(process.execPath, ["--no-env-file", script, "plan", ...args], {
       cwd: dir,
       encoding: "utf8",
       env: testEnv({ PATH: `${dir}${delimiter}${process.env["PATH"]}`, GH_REPO: "o/r", GH_TOKEN: "t" }),

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Runs `buf breaking` against the latest released `v*` tag.
 //
 // Base ref: $BUF_BREAKING_AGAINST, else the highest release tag `vX.Y.Z`

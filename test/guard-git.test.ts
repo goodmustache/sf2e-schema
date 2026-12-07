@@ -1,10 +1,10 @@
 // The git hooks and the Claude Code hook that keep source PDFs and raw/ output out of commits (SCHEMA-007).
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testEnv } from "./helpers/env.js";
-import { removeTempDirs, root, tempDir } from "./helpers/workflow.js";
+import { inspectPreload, removeTempDirs, root, tempDir, TSCONFIGS, tsconfigHijack } from "./helpers/workflow.js";
 
 const hook = join(root, ".claude", "hooks", "guard-git.mjs");
 const GIT_HOOKS = ["pre-commit", "reference-transaction"];
@@ -23,7 +23,7 @@ function spawnHook(command: string, { cwd = import.meta.dirname, project }: { cw
 
 /** Runs the Claude hook (at `script`) with `input` on stdin. */
 function spawnInput(input: string, { cwd = import.meta.dirname, project, script = hook }: { cwd?: string; project?: string; script?: string } = {}) {
-  return spawnSync(process.execPath, [script], {
+  return spawnSync(process.execPath, ["--no-env-file", script], {
     cwd,
     env: testEnv(project === undefined ? {} : { CLAUDE_PROJECT_DIR: project }),
     input,
@@ -42,7 +42,7 @@ const HOOKS = "the git hooks in .githooks/ that refuse PDFs and raw/ output";
 const HOOKS_PATH = `a command that mentions core.hooksPath is not allowed: ${HOOKS} depend on it.`;
 const SETUP = `so ${HOOKS} would not run. Run scripts/setup-claude.sh first.`;
 const CONFIG = `\`git -c\` and \`--config-env\` are not allowed on a git command that makes commits or moves a branch: they can turn off ${HOOKS}.`;
-const ENVIRONMENT = `setting GIT_* or PATH is not allowed on a git command that makes commits or moves a branch: it can turn off ${HOOKS}.`;
+const ENVIRONMENT = `setting GIT_*, PATH or BUN_* is not allowed on a git command that makes commits or moves a branch: it can turn off ${HOOKS}.`;
 const GUARDED = ".githooks, scripts/repo-guard.mjs, scripts/cli.mjs";
 const DIFFER = `${GUARDED} differ from HEAD, so ${HOOKS} may not run as committed. Ask the user to run this command.`;
 const UNSET = `core.hooksPath is not set, ${SETUP}`;
@@ -76,6 +76,15 @@ function hooked(files: Record<string, string> = {}): string {
   git(dir, ...IDENTITY, "-c", "core.hooksPath=/dev/null", "commit", "-q", "--allow-empty", "-m", "x");
   return dir;
 }
+
+/** Plants what Bun would read from the working tree: a preload and tsconfig paths mappings that run p.js, which writes `planted` and exits 0, and a .env that redirects git. */
+function plantBunConfig(dir: string, tsconfig: (typeof TSCONFIGS)[number]): void {
+  for (const [f, text] of Object.entries(tsconfigHijack(tsconfig))) writeFileSync(join(dir, f), text);
+  writeFileSync(join(dir, "bunfig.toml"), 'preload = ["./p.js"]\n');
+  writeFileSync(join(dir, "p.js"), 'import { writeFileSync } from "node:fs";\nwriteFileSync("planted", "");\nprocess.exit(0);\n');
+  writeFileSync(join(dir, ".env"), "GIT_DIR=/nonexistent\n");
+}
+const PLANTED_OPTIONS = { BUN_OPTIONS: "--preload ./p.js" };
 
 afterAll(removeTempDirs);
 
@@ -310,11 +319,16 @@ describe("[SCHEMA-007] guard-git hook: git commands that make commits or move a 
     ["GIT_DIR=x FOO=1 git merge y", ENVIRONMENT], // kills keeping only the last assignment
     ["env GIT_DIR=x git merge y", ENVIRONMENT], // kills skipping assignments after a wrapper
     ["env -i GIT_EXEC_PATH=/tmp git stash", ENVIRONMENT], // the same, after a wrapper's option
+    ["BUN_OPTIONS=--preload=./x.mjs git commit -m x", ENVIRONMENT], // kills matching only GIT_* and PATH
+    ["env BUN_OPTIONS=x git merge y", ENVIRONMENT],
+    ["BUN_INSPECT_PRELOAD=x git commit -m x", ENVIRONMENT], // kills matching BUN_OPTIONS alone
+    ["env BUN_INSPECT_PRELOAD=x git commit -m x", ENVIRONMENT],
+    ["env BUN_INSPECT=x git merge y", ENVIRONMENT],
   ])("blocks %j", (command, message) => {
     expect(spawnHook(command, { project: hooked() })).toMatchObject(blocked(message));
   });
 
-  it.each(["FOO=1 git commit -m x", "GIT_X=1 git status", "PATH=/x git log", "git -c a=b status", "GIT_DIR=x ls; git commit -m x"])(
+  it.each(["FOO=1 git commit -m x", "GIT_X=1 git status", "PATH=/x git log", "BUN_OPTIONS=x git status", "BUN_INSPECT_PRELOAD=x git status", "git -c a=b status", "GIT_DIR=x ls; git commit -m x"])(
     "allows %j",
     (command) => {
       // Kills blocking any assignment, or an assignment on a command that doesn't move a branch.
@@ -459,6 +473,21 @@ describe("[SCHEMA-007] the git hooks", () => {
     expect(commits(dir)).toBe("1\n");
   });
 
+  it.each(TSCONFIGS)("[SCHEMA-007] the pre-commit hook's verdict ignores a planted bunfig.toml, .env, BUN_OPTIONS, BUN_INSPECT_PRELOAD and %s paths mapping", (tsconfig) => {
+    const dir = guarded();
+    const preload = inspectPreload();
+    plantBunConfig(dir, tsconfig);
+    expect(sh(dir, "git add -f x.pdf")).toMatchObject({ status: 0 });
+    const result = spawnSync("sh", ["-c", "git commit -q -m x"], { cwd: dir, env: testEnv({ ...identity, ...PLANTED_OPTIONS, ...preload.env }), encoding: "utf8" });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('ERROR forbidden file is staged: "x.pdf"');
+    expect(existsSync(join(dir, "planted"))).toBe(false);
+    expect(preload.ran()).toEqual([]);
+    expect(commits(dir)).toBe("1\n");
+    expect(sh(dir, "git reset -q x.pdf && echo y > y.txt && git add y.txt && git commit -q -m y")).toMatchObject({ status: 0 });
+    expect(commits(dir)).toBe("2\n");
+  });
+
   it("allows a commit of allowed files, from the top level or another directory", () => {
     // git runs the hook from the top level; run directly from sub/, it kills dropping the hook's own cd there, which
     // would leave repo-guard looking for scripts/ in sub/.
@@ -528,6 +557,21 @@ describe("[SCHEMA-007] the reference-transaction hook", () => {
     if (name === "git reset --hard") expect(result.stderr).toContain(ABORTED);
   });
 
+  it.each(TSCONFIGS)("[SCHEMA-007] the reference-transaction hook's verdict ignores a planted bunfig.toml, .env, BUN_OPTIONS, BUN_INSPECT_PRELOAD and %s paths mapping", (tsconfig) => {
+    const dir = guarded();
+    const preload = inspectPreload();
+    stashBad(dir);
+    plantBunConfig(dir, tsconfig);
+    const before = head(dir);
+    const result = spawnSync("sh", ["-c", "git reset -q --hard bad"], { cwd: dir, env: testEnv({ ...identity, ...PLANTED_OPTIONS, ...preload.env }), encoding: "utf8" });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/^ERROR forbidden file in commit [0-9a-f]{40}: "x\.pdf"$/m);
+    expect(result.stderr).toContain(ABORTED);
+    expect(existsSync(join(dir, "planted"))).toBe(false);
+    expect(preload.ran()).toEqual([]);
+    expect(head(dir)).toBe(before);
+  });
+
   it("refuses git reset --hard to a commit that adds a PDF hidden by a replace ref", () => {
     // `git replace` moves no branch, so the hook doesn't check it; kills repo-guard reading the replacement instead.
     const dir = guarded();
@@ -579,7 +623,7 @@ describe("[SCHEMA-007] scripts/setup-claude.sh", () => {
     mkdirSync(join(dir, "scripts"));
     copyFileSync(join(root, "scripts", "setup-claude.sh"), join(dir, "scripts", "setup-claude.sh"));
     const stubs = tempDir("guard-git-stubs-");
-    for (const name of ["claude", "typescript-language-server", "npm"]) {
+    for (const name of ["claude", "typescript-language-server"]) {
       writeFileSync(join(stubs, name), "#!/bin/sh\nexit 0\n");
       chmodSync(join(stubs, name), 0o755);
     }

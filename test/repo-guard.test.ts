@@ -35,14 +35,14 @@ describe("repository hygiene", () => {
 
   it("[SCHEMA-006] repo-guard passes on a repository with only allowed files", () => {
     const dir = guarded({ "proto/a.proto": "x" });
-    const res = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
     expect(res).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 
   it("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked", () => {
     for (const bad of ["book.pdf", "raw/extract.txt"]) {
       const dir = guarded({ [bad]: "x" });
-      const res = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
+      const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
       expect(res).toMatchObject({ status: 1, stdout: `ERROR forbidden file is tracked: ${JSON.stringify(bad)}\n`, stderr: "" });
     }
   });
@@ -55,7 +55,7 @@ describe("repository hygiene", () => {
     return dir;
   }
   const staged = (cwd: string) =>
-    spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--staged"], { cwd, encoding: "utf8", env: testEnv() });
+    spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--staged"], { cwd, encoding: "utf8", env: testEnv() });
 
   it("[SCHEMA-007] repo-guard --staged passes with only allowed files staged, and runs no legal checks", () => {
     // Kills running the legal checks in --staged mode: the repository has no LICENSE, NOTICE or LEGAL.md.
@@ -77,7 +77,7 @@ describe("repository hygiene", () => {
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "x"], { cwd: dir, env: testEnv() });
     execFileSync("git", ["mv", "notes.txt", "book.pdf"], { cwd: dir, env: testEnv() });
     expect(staged(dir)).toMatchObject({ status: 1, stdout: `ERROR forbidden file is staged: "book.pdf"\n`, stderr: "" });
-    const copies = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--staged"], {
+    const copies = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--staged"], {
       cwd: dir,
       encoding: "utf8",
       env: testEnv({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "diff.renames", GIT_CONFIG_VALUE_0: "copies" }),
@@ -121,7 +121,7 @@ describe("repository hygiene", () => {
     return { dir, sha };
   }
   const commits = (cwd: string, ...args: string[]) =>
-    spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--commits", ...args], { cwd, encoding: "utf8", env: testEnv() });
+    spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--commits", ...args], { cwd, encoding: "utf8", env: testEnv() });
   const inCommit = (sha: string | undefined, f: string) => `ERROR forbidden file in commit ${sha}: ${escapeForLog(f)}\n`;
 
   it("[SCHEMA-006] repo-guard --commits finds a PDF added in one commit and deleted in the next", () => {
@@ -131,7 +131,7 @@ describe("repository hygiene", () => {
       ["b", "echo x > book.pdf && git add -f book.pdf"],
       ["c", "git rm -q book.pdf"],
     ]);
-    expect(commits(dir, sha["c"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "book.pdf"), stderr: "" });
+    expect(commits(dir, sha["c"])).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "book.pdf"), stderr: "" });
     expect(commits(dir, `${sha["a"]}..${sha["c"]}`)).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "book.pdf"), stderr: "" });
     expect(commits(dir, `${sha["b"]}..${sha["c"]}`)).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
@@ -140,7 +140,7 @@ describe("repository hygiene", () => {
     // Kills dropping --root (the root commit would list nothing), dropping -r (only `sub` would be listed) and printing paths raw.
     const pdf = `${HOSTILE_NAME}.PdF`;
     const { dir, sha } = history([["a", `mkdir -p sub/RAW && echo x > sub/RAW/y.json && echo x > '${pdf}' && git add -f .`]]);
-    expect(commits(dir, sha["a"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["a"], "sub/RAW/y.json") + inCommit(sha["a"], pdf), stderr: "" });
+    expect(commits(dir, sha["a"])).toMatchObject({ status: 1, stdout: inCommit(sha["a"], "sub/RAW/y.json") + inCommit(sha["a"], pdf), stderr: "" });
   });
 
   it("[SCHEMA-006] repo-guard --commits checks what a merge commit adds against each parent", () => {
@@ -151,7 +151,7 @@ describe("repository hygiene", () => {
       ["main", "git checkout -q main && echo x > c.txt && git add c.txt"],
       ["merge", "git merge -q --no-commit side; echo x > m.pdf && git add -f m.pdf"],
     ]);
-    expect(commits(dir, sha["merge"]!, "--not", sha["side"]!, sha["main"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["merge"], "m.pdf"), stderr: "" });
+    expect(commits(dir, sha["merge"], "--not", sha["side"], sha["main"])).toMatchObject({ status: 1, stdout: inCommit(sha["merge"], "m.pdf"), stderr: "" });
   });
 
   it("[SCHEMA-007] repo-guard --commits leaves out commits on a branch or a tag", () => {
@@ -160,9 +160,9 @@ describe("repository hygiene", () => {
       ["a", "echo x > a.pdf && git add -f a.pdf"],
       ["b", "echo x > b.txt && git add b.txt"],
     ]);
-    execFileSync("git", ["tag", "t", sha["a"]!], { cwd: dir, env: testEnv() });
-    expect(commits(dir, sha["b"]!, "--not", "--tags")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
-    expect(commits(dir, sha["b"]!, "--not", "--branches")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    execFileSync("git", ["tag", "t", sha["a"]], { cwd: dir, env: testEnv() });
+    expect(commits(dir, sha["b"], "--not", "--tags")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    expect(commits(dir, sha["b"], "--not", "--branches")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 
   it("[SCHEMA-007] repo-guard --commits ignores replace refs", () => {
@@ -171,8 +171,8 @@ describe("repository hygiene", () => {
       ["a", "echo x > a.txt && git add a.txt"],
       ["b", "echo x > b.pdf && git add -f b.pdf"],
     ]);
-    execFileSync("git", ["replace", sha["b"]!, sha["a"]!], { cwd: dir, env: testEnv() });
-    expect(commits(dir, sha["b"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "b.pdf"), stderr: "" });
+    execFileSync("git", ["replace", sha["b"], sha["a"]], { cwd: dir, env: testEnv() });
+    expect(commits(dir, sha["b"])).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "b.pdf"), stderr: "" });
   });
 
   it.each<[string, string[]]>([
@@ -209,7 +209,7 @@ describe("repository hygiene", () => {
   });
 
   it("[SCHEMA-007] repo-guard refuses an argument it doesn't know, printed escaped", () => {
-    const res = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--stage\n::error::x"], { cwd: staging({}), encoding: "utf8", env: testEnv() });
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--stage\n::error::x"], { cwd: staging({}), encoding: "utf8", env: testEnv() });
     expect(res).toMatchObject({ status: 1, stdout: "", stderr: `repo-guard: unknown argument ${escapeForLog("--stage\n::error::x")}\n` });
   });
 });

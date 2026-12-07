@@ -22,24 +22,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: bufbuild/buf-action@v1
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 1.75.0
-          setup_only: true
+          bun-version: 1.4.5
 
-      - uses: pnpm/action-setup@v6
+      - name: No node
+        run: |
+          stub=${RUNNER_TEMP:?}/no-node
+          mkdir -p "$stub"
+          printf '#!/bin/sh\necho "node is not used here" >&2\nexit 1\n' > "$stub/node"
+          chmod +x "$stub/node"
+          echo "$stub" >> "$GITHUB_PATH"
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Repo guard
-        run: pnpm guard
-
-      # pnpm guard checks the tree; this checks every commit the push or pull request brings, so a forbidden file
+      # bun run guard, which follows, checks the tree; this checks every commit the push or pull request brings, so a forbidden file
       # added in one commit and deleted in a later one is still refused (SCHEMA-006). It runs the base commit's
       # repo-guard, so the commits it checks can't weaken it; the base copy is used when, run with a bare --commits,
       # it refuses with "needs a commit", which an older copy without --commits doesn't. Otherwise, and for a push
@@ -62,12 +57,18 @@ jobs:
             echo "::error::the event's commits are not full SHAs"
             exit 1
           fi
+          # The checkout is untrusted: its bunfig.toml, .env and tsconfig.json or jsconfig.json (whose paths can replace even an
+          # absolute entry script) must not change what runs, so bun reads an empty config and tsconfig outside it and no .env.
+          # The variables that make Bun run other code (BUN_OPTIONS, BUN_INSPECT, BUN_INSPECT_PRELOAD, BUN_INSPECT_CONNECT_TO)
+          # are unset.
+          cfg=${RUNNER_TEMP:?}/bunfig.toml
+          : > "$cfg"
           guard=scripts/repo-guard.mjs
           if [[ $base != 0000000000000000000000000000000000000000 ]]; then
             copy=${RUNNER_TEMP:?}/guard
             mkdir -p "$copy"
             if git archive "$base" scripts/repo-guard.mjs scripts/cli.mjs 2>/dev/null | tar -x -C "$copy" \
-              && ! probe=$(node "$copy/scripts/repo-guard.mjs" --commits 2>&1 >/dev/null) \
+              && ! probe=$(env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$cfg" --tsconfig-override="$cfg" "$copy/scripts/repo-guard.mjs" --commits 2>&1 >/dev/null) \
               && [[ $probe == "repo-guard: --commits needs a commit" ]]; then
               guard=$copy/scripts/repo-guard.mjs
             else
@@ -76,31 +77,46 @@ jobs:
           fi
           # A push that creates the branch has an all-zero before: check every commit on it.
           if [[ $base == 0000000000000000000000000000000000000000 ]]; then
-            node "$guard" --commits "$head"
+            env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$cfg" --tsconfig-override="$cfg" "$guard" --commits "$head"
           else
-            node "$guard" --commits "$base..$head"
+            env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$cfg" --tsconfig-override="$cfg" "$guard" --commits "$base..$head"
           fi
 
+      - name: Repo guard
+        run: bun run guard
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: 1.75.0
+          setup_only: true
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+
+      - run: bun install --frozen-lockfile
+
       - name: Spec traceability
-        run: pnpm spec:check
+        run: bun run spec:check
 
       - name: Release version and changelog
-        run: pnpm release:check
+        run: bun run release:check
 
-      - name: Buf lint and format
-        run: pnpm lint
+      - name: Lint
+        run: bun run lint
 
       - name: Buf breaking (against latest release tag)
-        run: pnpm breaking
+        run: bun run breaking
 
       - name: Generated code is up to date
         run: |
-          pnpm generate
+          bun run generate
           git add -N gen/
           git diff --exit-code -- gen/
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: bun run typecheck
 
       - name: Test
-        run: pnpm test
+        run: bun run test

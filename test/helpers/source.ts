@@ -25,23 +25,23 @@ const blank = (c: string): string => (c === "\n" || c === "\r" ? c : " ");
 /** The word that ends at `end` in `code`, and whether a `.` precedes it. */
 function wordBefore(code: string[], end: number): { word: string; member: boolean } {
   let start = end;
-  while (start > 0 && /[\w$]/.test(code[start - 1]!)) start--;
+  while (start > 0 && /[\w$]/.test(code[start - 1])) start--;
   let before = start;
-  while (before > 0 && /\s/.test(code[before - 1]!)) before--;
+  while (before > 0 && /\s/.test(code[before - 1])) before--;
   return { word: code.slice(start, end).join(""), member: code[before - 1] === "." };
 }
 
 /** True if a `/` after `code` (the masked text so far) opens a regex literal, not a division. `closedStatementParen` is true when the last `)` closed the parenthesis of `if`, `while`, `for` or `with`. */
 function regexAllowed(code: string[], closedStatementParen: boolean): boolean {
   let end = code.length;
-  while (end > 0 && /\s/.test(code[end - 1]!)) end--;
+  while (end > 0 && /\s/.test(code[end - 1])) end--;
   if (end === 0) return true;
-  const c = code[end - 1]!;
+  const c = code[end - 1];
   if (c === ")") return closedStatementParen;
   if (c === "!") {
     // A postfix non-null assertion (`a.length! / 2`) ends an expression; a prefix `!` starts one.
     let before = end - 1;
-    while (before > 0 && /\s/.test(code[before - 1]!)) before--;
+    while (before > 0 && /\s/.test(code[before - 1])) before--;
     const p = code[before - 1];
     if (p === ")" || p === "]") return false;
     if (p !== undefined && /[\w$]/.test(p)) return KEYWORDS_BEFORE_REGEX.has(wordBefore(code, before).word);
@@ -79,7 +79,7 @@ export function lex(source: string): Lexed {
   const templateText = (from: number): number => {
     let i = from;
     while (i < n) {
-      const c = source[i]!;
+      const c = source[i];
       if (c === "\\") {
         emit(source.slice(i, i + 2), true);
         i += 2;
@@ -98,7 +98,7 @@ export function lex(source: string): Lexed {
     return n;
   };
   for (let i = 0; i < n; ) {
-    const c = source[i]!;
+    const c = source[i];
     const d = source[i + 1];
     if (c === "/" && d === "/") {
       const end = source.indexOf("\n", i);
@@ -114,7 +114,7 @@ export function lex(source: string): Lexed {
       let j = i + 1;
       while (j < n && source[j] !== c && source[j] !== "\n") j += source[j] === "\\" ? 2 : 1;
       const stop = source[j] === c ? j + 1 : Math.min(j, n);
-      emit(source[i]!, false);
+      emit(source[i], false);
       emit(source.slice(i + 1, stop - (source[j] === c ? 1 : 0)), true);
       if (source[j] === c) emit(c, false);
       i = stop;
@@ -145,12 +145,12 @@ export function lex(source: string): Lexed {
     } else {
       if (c === "(") {
         let end = masked.length;
-        while (end > 0 && /\s/.test(masked[end - 1]!)) end--;
+        while (end > 0 && /\s/.test(masked[end - 1])) end--;
         const { word, member } = wordBefore(masked, end);
         parens.push(!member && KEYWORDS_BEFORE_PAREN.has(word));
       } else if (c === ")") closedStatementParen = parens.pop() ?? false;
-      if (braces.length > 0 && c === "{") braces[braces.length - 1]!++;
-      else if (braces.length > 0 && c === "}") braces[braces.length - 1]!--;
+      if (braces.length > 0 && c === "{") braces[braces.length - 1]++;
+      else if (braces.length > 0 && c === "}") braces[braces.length - 1]--;
       emit(c, false);
       i++;
     }
@@ -170,7 +170,7 @@ export function callArgs(lexed: Lexed, open: number): Arg[] {
     if (raw.trim() !== "") args.push({ text: stripped.slice(start + lead, end).trimEnd(), masked: raw.trim(), start: start + lead });
   };
   for (let i = open; i < masked.length; i++) {
-    const c = masked[i]!;
+    const c = masked[i];
     if ("([{".includes(c)) depth++;
     else if (")]}".includes(c) && --depth === 0) {
       push(i);
@@ -190,7 +190,7 @@ export function splitTop(text: string): Array<[number, number]> {
   let depth = 0;
   let start = 0;
   for (let i = 0; i < text.length; i++) {
-    const c = text[i]!;
+    const c = text[i];
     if ("([{".includes(c)) depth++;
     else if (")]}".includes(c)) depth--;
     else if (c === "," && depth === 0) {

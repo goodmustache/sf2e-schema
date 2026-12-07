@@ -67,6 +67,34 @@ export function removeTempDirs(): void {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 }
 
+/** The working-directory config files a planted-config test varies: Bun reads tsconfig.json, or jsconfig.json when there is none. */
+export const TSCONFIGS = ["tsconfig.json", "jsconfig.json"] as const;
+/**
+ * Working-directory files whose `"paths": {"*": ...}` makes Bun run ./p.js in place of the entry script, even an absolute
+ * one, unless it runs with --tsconfig-override: `cwd` (tsconfig.json also brings a jsconfig.json, which it shadows). Bun
+ * 1.4.5 reads only the working directory's tsconfig or jsconfig for this, not the one nearest the script, and every guard
+ * runs from the repository root. Keys are paths relative to the working directory.
+ */
+export function tsconfigHijack(cwd: (typeof TSCONFIGS)[number]): Record<string, string> {
+  const paths = `${JSON.stringify({ compilerOptions: { paths: { "*": ["./p.js"] } } })}\n`;
+  const files: Record<string, string> = { [cwd]: paths };
+  if (cwd === "tsconfig.json") files["jsconfig.json"] = paths;
+  return files;
+}
+
+/**
+ * A file outside any tree that Bun runs ahead of the entry script when BUN_INSPECT_PRELOAD names it, even with
+ * --no-env-file, --config and --tsconfig-override. It appends the entry script's path to `marker` beside it, then exits 0
+ * unless `exit` is false. `env` sets the variable; `ran()` lists the entry scripts it ran ahead of.
+ */
+export function inspectPreload(exit = true): { env: { BUN_INSPECT_PRELOAD: string }; ran: () => string[] } {
+  const dir = tempDir("inspect-preload-");
+  const file = join(dir, "preload.mjs");
+  const marker = join(dir, "marker");
+  writeFileSync(file, `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(marker)}, \`\${process.argv[1]}\\n\`);\n${exit ? "process.exit(0);\n" : ""}`);
+  return { env: { BUN_INSPECT_PRELOAD: file }, ran: () => (existsSync(marker) ? readFileSync(marker, "utf8").split("\n").filter((l) => l !== "") : []) };
+}
+
 export interface StubRelease {
   id: number;
   tag_name: string;
@@ -87,8 +115,8 @@ export interface GitObject {
  */
 export function nestedTag(levels: number, end: GitObject): { object: GitObject; tags: Record<string, GitObject> } {
   const shas = Array.from({ length: levels }, (_, i) => "e".repeat(38) + i.toString(16).padStart(2, "0"));
-  const tags = Object.fromEntries(shas.map((sha, i) => [sha, i + 1 < levels ? { type: "tag", sha: shas[i + 1]! } : end]));
-  return { object: levels === 0 ? end : { type: "tag", sha: shas[0]! }, tags };
+  const tags = Object.fromEntries(shas.map((sha, i) => [sha, i + 1 < levels ? { type: "tag", sha: shas[i + 1] } : end]));
+  return { object: levels === 0 ? end : { type: "tag", sha: shas[0] }, tags };
 }
 
 /** A value from tool output that would start a workflow command if it reached the log. */
@@ -158,7 +186,7 @@ export interface State {
 }
 
 // Pages hold two items, so a script that reads only the first page is caught.
-const STUB = `#!${process.execPath}
+const STUB = `#!${process.execPath} --no-env-file
 const fs = require("node:fs");
 const path = require("node:path");
 const dir = __dirname;
@@ -328,6 +356,8 @@ export interface JobInput {
   artifacts?: Record<string, Record<string, string>>;
   /** Where the job runs: what actions/checkout leaves there. Empty by default. */
   work?: string;
+  /** Runs these steps in place of the job's own. */
+  steps?: Step[];
 }
 
 export interface Need {
@@ -335,21 +365,35 @@ export interface Need {
   outputs: Record<string, string>;
 }
 
+/** The string input `key` of `step`'s `with`: `fallback` when absent, an error naming the step when missing without one or not a string. */
+function stepInput(step: Step, index: number, key: string, fallback?: string): string {
+  const value = step.with?.[key];
+  if (value === undefined && fallback !== undefined) return fallback;
+  if (typeof value === "string") return value;
+  throw new Error(`step ${index} (${step.uses ?? "run"}): with.${key} must be a string, got ${JSON.stringify(value) ?? "nothing"}`);
+}
+
+/** What `hashFiles()` returns here: the files aren't read. */
+export const HASH_FILES = "0".repeat(64);
+
 /**
  * Evaluates an Actions expression without its `${{ }}`: paths, strings, `== != && || !`, parentheses,
- * format() and cancelled() (never). Anything else, a missing job or step included, throws.
+ * format(), hashFiles() (HASH_FILES) and cancelled() (never). `runner.os` is "Linux" unless the context sets
+ * `runner`. Anything else, a missing job or step included, throws.
  */
 export function evaluate(expr: string, context: Record<string, unknown>): string | boolean {
   const get = (path: string) => {
     const [head, name] = path.split(".");
     let v: unknown = context;
     for (const key of path.split(".")) v = (v as Record<string, unknown> | undefined)?.[key];
-    if ((head === "needs" || head === "steps") && (context[head] as Record<string, unknown>)?.[name!] === undefined) {
+    if ((head === "needs" || head === "steps") && (context[head] as Record<string, unknown>)?.[name] === undefined) {
       throw new Error(`"${path}" refers to a missing ${head === "needs" ? "job" : "step"}`);
     }
     if ((head === "needs" || head === "steps") && v === undefined) throw new Error(`"${path}" doesn't exist`);
+    if (v === undefined && path === "runner.os") return "Linux";
     return v ?? "";
   };
+  const hashFiles = (..._patterns: string[]) => HASH_FILES;
   const format = (text: string, ...args: unknown[]) => text.replace(/\{(\d)\}/g, (_, i: string) => String(args[Number(i)]));
   const token = /\s*('[^']*'|==|!=|&&|\|\||[!(),]|[A-Za-z_][\w-]*(?:\.[\w-]+)*)/y;
   let js = "";
@@ -357,10 +401,10 @@ export function evaluate(expr: string, context: Record<string, unknown>): string
     const t = token.exec(expr)?.[1];
     if (t === undefined) throw new Error(`can't evaluate "${expr}"`);
     if (t.startsWith("'")) js += JSON.stringify(t.slice(1, -1));
-    else if (t === "format" || t === "cancelled") js += t;
+    else if (t === "format" || t === "hashFiles" || t === "cancelled") js += t;
     else js += /^\w/.test(t) ? `get(${JSON.stringify(t)})` : t;
   }
-  return new Function("get", "format", "cancelled", `return ${js};`)(get, format, () => false) as string | boolean;
+  return new Function("get", "format", "hashFiles", "cancelled", `return ${js};`)(get, format, hashFiles, () => false) as string | boolean;
 }
 
 /** Replaces each `${{ }}` in `text`. */
@@ -380,7 +424,7 @@ function exec(file: string, args: string[], opts: { cwd: string; env: Record<str
 /** Runs a job of publish.yml as Actions would: one bash per `run` step, sharing GITHUB_OUTPUT and GITHUB_ENV. */
 export async function runJob(input: JobInput): Promise<JobRun> {
   const workflow = loadWorkflow("publish.yml");
-  const job = workflow.jobs[input.job]!;
+  const job = workflow.jobs[input.job];
   const stub = tempDir("stub-");
   const work = input.work ?? tempDir("work-");
   const temp = tempDir("temp-");
@@ -393,6 +437,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
   const event = input.event ?? "push";
   const github = { token: "t", repository: "o/r", event_name: event, sha: input.sha ?? "", event: { before: input.before ?? "" } };
   const context = { github, needs: input.needs ?? {}, steps };
+  const githubPath = join(temp, "path");
   const expand = (env: Record<string, string> = {}) =>
     Object.fromEntries(Object.entries(env).map(([k, v]) => [k, interpolate(v, context)]));
   const parseFile = (file: string) =>
@@ -408,21 +453,23 @@ export async function runJob(input: JobInput): Promise<JobRun> {
   const tolerated: string[] = [];
   const uploads: Record<string, string[]> = {};
   const githubEnv = join(temp, "env");
-  for (const [i, step] of job.steps.entries()) {
+  /** Directories steps added to GITHUB_PATH, last written first. */
+  const pathDirs = () => (existsSync(githubPath) ? readFileSync(githubPath, "utf8").split("\n").filter(Boolean) : []);
+  for (const [i, step] of (input.steps ?? job.steps).entries()) {
     if (step.if !== undefined && !evaluate(step.if, context)) continue;
-    if (/^actions\/(checkout|setup-node)@/.test(step.uses ?? "")) continue;
+    if (/^(actions\/(checkout|cache)|oven-sh\/setup-bun)@/.test(step.uses ?? "")) continue;
     if (step.uses?.startsWith("actions/upload-artifact@")) {
-      const path = join(work, String(step.with?.["path"]));
+      const path = join(work, stepInput(step, i, "path"));
       if (!existsSync(path)) throw new Error(`no files at ${path}`);
-      uploads[String(step.with?.["name"])] = statSync(path).isDirectory() ? readdirSync(path).sort() : [String(step.with?.["path"])];
+      uploads[stepInput(step, i, "name")] = statSync(path).isDirectory() ? readdirSync(path).sort() : [stepInput(step, i, "path")];
       continue;
     }
     if (step.uses?.startsWith("actions/download-artifact@")) {
-      const name = String(step.with?.["name"]);
+      const name = stepInput(step, i, "name");
       const files = input.artifacts?.[name];
       if (!files) throw new Error(`no artifact "${name}"`);
       for (const [file, text] of Object.entries(files)) {
-        const target = join(work, String(step.with?.["path"] ?? "."), file);
+        const target = join(work, stepInput(step, i, "path", "."), file);
         mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, text);
       }
@@ -435,7 +482,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
     const r = await exec(input.shell, ["--noprofile", "--norc", "-eo", "pipefail", script], {
       cwd: work,
       env: testEnv({
-        PATH: `${stub}${delimiter}${process.env["PATH"]}`,
+        PATH: [...pathDirs().reverse(), stub, process.env["PATH"]].join(delimiter),
         HOME: work,
         RUNNER_TEMP: temp,
         GITHUB_ACTIONS: "true",
@@ -446,6 +493,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
         GITHUB_RUN_ATTEMPT: input.attempt ?? "1",
         GITHUB_OUTPUT: outputs,
         GITHUB_ENV: githubEnv,
+        GITHUB_PATH: githubPath,
         ...parseFile(githubEnv),
         ...expand(workflow.env),
         ...expand(job.env),

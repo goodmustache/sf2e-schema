@@ -29,7 +29,7 @@ const build = (sha: string, id = `${RUN_ID}-1`) => [`site-${sha}-${id}.tar.gz`, 
 const names = (state: State, tag: string) => {
   const found = state.releases.filter((r) => r.tag_name === tag && !r.draft);
   expect(found).toHaveLength(1);
-  return found[0]!.assets.map((a) => a.name).sort();
+  return found[0].assets.map((a) => a.name).sort();
 };
 const joined = (calls: string[][]) => calls.map((c) => c.join(" "));
 const current = (state: State, sha: string) => latestBuild(uploadedNames(state.releases.find((r) => r.tag_name === "delta" && !r.draft)!.assets), sha)?.id;
@@ -119,7 +119,7 @@ describe.concurrent.each(shells)("publish-delta under %s [RELEASE-004]", (shell)
     const create = r.writes.find((c) => c[1] === "create")!;
     expect(create.slice(0, 3)).toEqual(["release", "create", "delta"]);
     expect(create).toEqual(expect.arrayContaining(["--prerelease", "--latest=false", "--target", SHA]));
-    expect(create.filter((a) => a.includes(SHA) && a !== SHA).map((a) => a.split("/").pop()).sort()).toEqual(build(SHA).sort());
+    expect(create.filter((a) => a.includes(SHA) && a !== SHA).map((a) => a.split("/").pop() ?? "").sort()).toEqual(build(SHA).sort());
     expect(r.writes[0]).toBe(create);
     expect(r.state.refs["tags/delta"]).toEqual(commit(SHA));
     expect(names(r.state, "delta")).toEqual(build(SHA).sort());
@@ -437,7 +437,7 @@ describe.concurrent.each(shells)("publish-delta under %s [RELEASE-004]", (shell)
       refused(r);
     });
     it("[RELEASE-009] an asset id is refused in the prune, which deletes nothing", async () => {
-      const old = { id: asId(bad), name: build(OLD, "4-1")[0]! };
+      const old = { id: asId(bad), name: build(OLD, "4-1")[0] };
       const r = await run(published({ releases: [release(1, "delta", [...build(PREV, "5-1")], { prerelease: true, assets: [old, ...build(PREV, "5-1").map((n) => asset(n))] })] }));
       expect(r.tolerated).toEqual(["Prune old assets"]);
       expect(r.output).toMatch(/^::error::/m);
@@ -472,7 +472,7 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
       ...(over.attempt === undefined ? {} : { attempt: over.attempt }),
       needs: { "plan-semver": { outputs: { release: String(!over.rebuild), rebuild: String(!!over.rebuild), tag: TAG } } },
       artifacts: {
-        semver: { [ASSETS[0]!]: "x", [ASSETS[1]!]: over.info ?? info(), [ASSETS[2]!]: "x" },
+        semver: { [ASSETS[0]]: "x", [ASSETS[1]]: over.info ?? info(), [ASSETS[2]]: "x" },
         notes: { "notes.md": over.notes ?? "Added things." },
       },
     });
@@ -480,8 +480,8 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
   const create = (calls: string[][]) => {
     expect(calls).toHaveLength(1);
     const [c] = calls;
-    expect(c!.slice(0, 3)).toEqual(["release", "create", TAG]);
-    return c!;
+    expect(c.slice(0, 3)).toEqual(["release", "create", TAG]);
+    return c;
   };
   const value = (c: string[], flag: string) => (c.includes(flag) ? c[c.indexOf(flag) + 1] : undefined);
 
@@ -553,7 +553,7 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
     });
     expect(r.ok).toBe(true);
     const [c] = r.writes;
-    expect(value(c!, "--notes-start-tag")).toBe("v0.9.0");
+    expect(value(c, "--notes-start-tag")).toBe("v0.9.0");
     expect(c).toContain("--latest=false");
   });
 
@@ -714,8 +714,8 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
     expect(r.ok).toBe(true);
     expect(r.writes).toHaveLength(1);
     const [c] = r.writes;
-    expect(c!.slice(0, 3)).toEqual(["release", "upload", TAG]);
-    expect(c!.slice(3).map((a) => a.split("/").pop())).toEqual([NEW_SITE]);
+    expect(c.slice(0, 3)).toEqual(["release", "upload", TAG]);
+    expect(c.slice(3).map((a) => a.split("/").pop())).toEqual([NEW_SITE]);
     expect(names(r.state, TAG)).toEqual([...ASSETS, NEW_SITE].sort());
     expect(chooseSites({ releases: r.state.releases, deltaCommit: undefined }).root.asset).toBe(NEW_SITE);
   });
@@ -724,7 +724,7 @@ describe.concurrent.each(shells)("publish-semver under %s [RELEASE-003]", (shell
     const before = existing();
     const r = await run({ ...before, fail: [{ match: "^release upload", status: 500, after: 0 }] }, { rebuild: true });
     expect(r.ok).toBe(false);
-    expect(r.state.releases[0]!.assets).toEqual(expect.arrayContaining(before.releases![0]!.assets));
+    expect(r.state.releases[0].assets).toEqual(expect.arrayContaining(before.releases![0].assets));
     expect(chooseSites({ releases: r.state.releases, deltaCommit: undefined }).root.asset).toBe("site.tar.gz");
     const again = await run({ ...r.state, fail: [] }, { rebuild: true, attempt: "2" });
     expect(again.ok).toBe(true);
