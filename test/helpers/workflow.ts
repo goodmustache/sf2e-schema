@@ -67,6 +67,34 @@ export function removeTempDirs(): void {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 }
 
+/** The working-directory config files a planted-config test varies: Bun reads tsconfig.json, or jsconfig.json when there is none. */
+export const TSCONFIGS = ["tsconfig.json", "jsconfig.json"] as const;
+/**
+ * Working-directory files whose `"paths": {"*": ...}` makes Bun run ./p.js in place of the entry script, even an absolute
+ * one, unless it runs with --tsconfig-override: `cwd` (tsconfig.json also brings a jsconfig.json, which it shadows). Bun
+ * 1.4.5 reads only the working directory's tsconfig or jsconfig for this, not the one nearest the script, and every guard
+ * runs from the repository root. Keys are paths relative to the working directory.
+ */
+export function tsconfigHijack(cwd: (typeof TSCONFIGS)[number]): Record<string, string> {
+  const paths = `${JSON.stringify({ compilerOptions: { paths: { "*": ["./p.js"] } } })}\n`;
+  const files: Record<string, string> = { [cwd]: paths };
+  if (cwd === "tsconfig.json") files["jsconfig.json"] = paths;
+  return files;
+}
+
+/**
+ * A file outside any tree that Bun runs ahead of the entry script when BUN_INSPECT_PRELOAD names it, even with
+ * --no-env-file, --config and --tsconfig-override. It appends the entry script's path to `marker` beside it, then exits 0
+ * unless `exit` is false. `env` sets the variable; `ran()` lists the entry scripts it ran ahead of.
+ */
+export function inspectPreload(exit = true): { env: { BUN_INSPECT_PRELOAD: string }; ran: () => string[] } {
+  const dir = tempDir("inspect-preload-");
+  const file = join(dir, "preload.mjs");
+  const marker = join(dir, "marker");
+  writeFileSync(file, `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(marker)}, \`\${process.argv[1]}\\n\`);\n${exit ? "process.exit(0);\n" : ""}`);
+  return { env: { BUN_INSPECT_PRELOAD: file }, ran: () => (existsSync(marker) ? readFileSync(marker, "utf8").split("\n").filter((l) => l !== "") : []) };
+}
+
 export interface StubRelease {
   id: number;
   tag_name: string;
