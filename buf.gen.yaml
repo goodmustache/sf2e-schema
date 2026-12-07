@@ -1,11 +1,11 @@
 # Code generation. Output under gen/ is committed; CI checks it is current.
-# Run via `pnpm generate` so the local protoc-gen-es from node_modules is on PATH.
+# Run via `bun run generate`; protoc-gen-es runs on Bun through scripts/protoc-gen-es.
 version: v2
 clean: true
 plugins:
   # TypeScript (protobuf-es v2): ESM .js + .d.ts, so consumers can import from
   # node_modules without a TS loader (Node will not type-strip node_modules).
-  - local: protoc-gen-es
+  - local: scripts/protoc-gen-es
     out: gen/ts
     opt:
       - target=js+dts

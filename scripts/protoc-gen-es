@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the installed protoc-gen-es on Bun, so buf never picks up an npm shim that needs Node.
+exec bun "$(dirname "$0")/../node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es" "$@"

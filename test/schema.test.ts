@@ -1,11 +1,12 @@
 // Tests for docs/specs/schema-tooling.md.
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { delimiter, join, relative } from "node:path";
+import { parse } from "yaml";
 import { create, fromJson, toJson, equals } from "@bufbuild/protobuf";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, onTestFinished } from "vitest";
 import { file_sf2e_v1_common } from "../gen/ts/sf2e/v1/common_pb.js";
 import { file_sf2e_v1_entity } from "../gen/ts/sf2e/v1/entity_pb.js";
 import { License, SourceKind, SourceSchema, file_sf2e_v1_source } from "../gen/ts/sf2e/v1/source_pb.js";
@@ -112,13 +113,34 @@ describe("schema tooling", () => {
     const out = mkdtempSync(join(tmpdir(), "sf2e-schema-gen-"));
     afterAll(() => rmSync(out, { recursive: true, force: true }));
 
+    it("[SCHEMA-004] buf runs protoc-gen-es through the Bun wrapper", () => {
+      const config = parse(readFileSync(join(root, "buf.gen.yaml"), "utf8")) as { plugins: { local?: string }[] };
+      expect(config.plugins[0]?.local).toBe("scripts/protoc-gen-es");
+      const wrapper = join(root, "scripts", "protoc-gen-es");
+      expect(readFileSync(wrapper, "utf8")).toBe(
+        [
+          "#!/bin/sh",
+          "# Runs the installed protoc-gen-es on Bun, so buf never picks up an npm shim that needs Node.",
+          'exec bun "$(dirname "$0")/../node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es" "$@"',
+          "",
+        ].join("\n"),
+      );
+      expect(statSync(wrapper).mode & 0o111).toBe(0o111);
+      const staged = execFileSync("git", ["ls-files", "-s", "scripts/protoc-gen-es"], { cwd: root, encoding: "utf8", env: testEnv() });
+      expect(staged.startsWith("100755 ")).toBe(true);
+    });
+
     // Buf's remote plugin is rate limited, so local and publish runs may set SKIP_BUF_GENERATE=1.
     // Only exactly "1" skips; CI never sets it, so it always runs there.
     it.skipIf(process.env.SKIP_BUF_GENERATE === "1")("[SCHEMA-004] matches a fresh buf generate", () => {
+      const stub = mkdtempSync(join(tmpdir(), "sf2e-no-node-"));
+      writeFileSync(join(stub, "node"), "#!/bin/sh\necho 'node is not used here'\nexit 1\n");
+      chmodSync(join(stub, "node"), 0o755);
+      onTestFinished(() => rmSync(stub, { recursive: true, force: true }));
       execFileSync("buf", ["generate", "--output", out], {
         cwd: root,
         stdio: "pipe",
-        env: bufEnv({ PATH: `${join(root, "node_modules", ".bin")}:${process.env["PATH"]}` }),
+        env: bufEnv({ PATH: `${stub}${delimiter}${process.env["PATH"]}` }),
       });
       const committed = join(root, "gen");
       const fresh = join(out, "gen");
