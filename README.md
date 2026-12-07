@@ -11,8 +11,10 @@ The schema doesn't contain any game data; that lives in [sf2e-data](https://gith
 Releases are git tags (`vX.Y.Z`), cut by merging a version bump. Depend on an exact tag; see [docs/versioning.md](docs/versioning.md) for what each bump means.
 
 ```sh
-pnpm add github:goodmustache/sf2e-schema#v0.2.0
+bun add github:goodmustache/sf2e-schema#v0.2.0
 ```
+
+Any package manager installs the same spec (`npm i`, `pnpm add` or `bun add`). The package has no install scripts, and the generated code is plain ESM that needs only `@bufbuild/protobuf` v2 at runtime, so consuming it doesn't need Bun.
 
 ### Using the protos
 
@@ -55,18 +57,18 @@ The schemas are exported under `./jsonschema/*` and published to GitHub Pages, f
 
 ## Development
 
-You need Node 26+, pnpm and [buf](https://buf.build/docs/cli/installation/).
+You need Bun 1.4.5+ and [buf](https://buf.build/docs/cli/installation/).
 
 ```sh
-pnpm install
-pnpm generate     # regenerate gen/ from proto/ (commit the result)
-pnpm lint         # buf lint + format check
-pnpm breaking     # buf breaking against the latest v* tag
-pnpm typecheck
-pnpm test
-pnpm spec:check
-pnpm guard
-pnpm release:check   # version, tags and CHANGELOG.md agree
+bun install
+bun run generate     # regenerate gen/ from proto/ (commit the result)
+bun run lint         # type-aware oxlint, then buf lint + format check
+bun run breaking     # buf breaking against the latest v* tag
+bun run typecheck
+bun run test
+bun run spec:check
+bun run guard
+bun run release:check   # version, tags and CHANGELOG.md agree
 ```
 
 The protos live in `proto/sf2e/v1/`. The generated output in `gen/` is committed, and CI fails if it is out of date.

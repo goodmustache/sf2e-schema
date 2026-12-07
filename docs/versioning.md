@@ -10,7 +10,7 @@ Merge a PR to `main` that sets all three of these, and nothing else is manual fo
 - The `## X.Y.Z` section of `CHANGELOG.md`, which becomes the start of the release notes.
 - Every documented `sf2e-schema#vX.Y.Z` pin, in `README.md` and this file.
 
-CI's `pnpm release:check` enforces the first two, and a test enforces the third. On the push, `.github/workflows/publish.yml` sees the changed version, builds it, tags the pushed commit, creates the release and updates the Pages root. The tag is lightweight and not signed; the commit is typically one that GitHub signed.
+CI's `bun run release:check` enforces the first two, and a test enforces the third. On the push, `.github/workflows/publish.yml` sees the changed version, builds it, tags the pushed commit, creates the release and updates the Pages root. The tag is lightweight and not signed; the commit is typically one that GitHub signed.
 
 GitHub may refuse to tag a commit whose workflow files differ from `main`'s. Don't merge a workflow edit until a pending release is published. If the tag is refused, push it by hand and re-run the workflow (this recovery is untested).
 
@@ -29,6 +29,8 @@ Every scheduled run also redeploys Pages, so a failed deploy is retried. Until a
 
 To run a channel by hand, start `publish.yml` with `channel` set to `delta` or `semver`. A manual semver run publishes the version on `main` if it has no tag, and otherwise rebuilds the highest tag, which must contain `scripts/release.mjs`. A rebuild adds a newer site to that tag's release and leaves the uploaded files in place. If the tag has no release yet, `## X.Y.Z` must exist in `CHANGELOG.md` on `main`.
 
+The workflow runs the tag's own `bun run guard`. In a tag cut with pnpm and Node (`v0.2.0`), that `guard` script calls `node`, which the workflow's `No node` stub refuses, so the rebuild fails at "Repo guard" with "node is not used here". That is by design: release 0.2.1 or later, and the rebuild picks the new tag.
+
 ## What each part of the version means
 
 | Bump | When | Examples |
@@ -43,7 +45,7 @@ While the version is `0.x`, the model is still being designed (roadmap item S1) 
 
 ## The breaking gate
 
-From `v0.1.0`, the first tag, the CI breaking gate is on: `pnpm breaking` runs `buf breaking` (FILE rules) against the highest `v*` tag, and a breaking change fails CI. Before the first tag there is nothing released to break, so the check skips.
+From `v0.1.0`, the first tag, the CI breaking gate is on: `bun run breaking` runs `buf breaking` (FILE rules) against the highest `v*` tag, and a breaking change fails CI. Before the first tag there is nothing released to break, so the check skips.
 
 An intentional `0.x` break is done like this. Warning: step 1 can't pass CI as written. The override compares the PR with its own pre-break base, which still reports the intended break. The procedure needs fixing before the next intentional break.
 
