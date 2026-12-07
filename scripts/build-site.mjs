@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Builds one channel's site (docs/specs/release.md), run from the repository root.
 //
 //   build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>

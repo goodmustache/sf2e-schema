@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Decides when the delta channel is rebuilt (docs/specs/release.md).
 //
 //   delta.mjs plan --event <event> --head <sha>

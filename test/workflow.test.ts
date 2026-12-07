@@ -647,7 +647,7 @@ describe("CI and changelog", () => {
       expect(x["continue-on-error"]).toBeUndefined();
     }
     const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
-    expect(scripts["release:check"]).toBe("node scripts/release.mjs check");
+    expect(scripts["release:check"]).toBe("bun scripts/release.mjs check");
   });
 
   it.each(["0.2.0", "0.1.0"])("[RELEASE-003] the changelog has a section for %s without generated notes", (v) => {

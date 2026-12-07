@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Assembles the Pages site from release assets (docs/specs/release.md), run in the deploy job.
 //
 //   pages.mjs --out <dir>
