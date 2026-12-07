@@ -511,7 +511,7 @@ describe("generated TypeScript", () => {
     for (const f of files) {
       const src = readFileSync(f, "utf8");
       for (const m of src.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) {
-        const spec = m[1]!;
+        const spec = m[1];
         if (spec.startsWith("@bufbuild/protobuf")) continue;
         expect(spec.startsWith("."), `${f}: ${spec}`).toBe(true);
         expect(() => readFileSync(join(dirname(f), spec)), `${f}: ${spec}`).not.toThrow();
@@ -767,13 +767,13 @@ describe("choice-equals terms (MODEL-027)", () => {
       });
     }
     expect(found, "fixture has a CHOICE_EQUALS term").toBeGreaterThan(0);
-    const { refs } = closureReport(b as unknown as BundleValue);
+    const { refs } = closureReport(b);
     expect(refs.has("spell.example-spark")).toBe(true);
-    const broken = structuredClone(b) as typeof b;
+    const broken = structuredClone<typeof b>(b);
     walkObjects(broken, (o) => {
       if (o.kind === "TERM_KIND_CHOICE_EQUALS") o.value = "spell.does-not-exist";
     });
-    expect(closureReport(broken as unknown as BundleValue).unresolved).toEqual(["spell.does-not-exist"]);
+    expect(closureReport(broken).unresolved).toEqual(["spell.does-not-exist"]);
   });
 });
 
@@ -794,7 +794,7 @@ describe("spellcasting id scope (MODEL-028)", () => {
       walkObjects(e, (o) => {
         if (o.target !== "SELECTOR_TARGET_SPELL_ATTACK" && o.target !== "SELECTOR_TARGET_SPELL_DC") return;
         if (o.key === undefined) return;
-        expect(owner.has(o.key as string), `${e.id}: ${String(o.target)} key ${String(o.key)}`).toBe(true);
+        expect(owner.has(o.key as string), `${e.id}: ${String(o.target)} key ${JSON.stringify(o.key)}`).toBe(true);
         if (owner.get(o.key as string) !== e.id) crossEntity++;
       });
     }
@@ -881,7 +881,7 @@ describe("entity bodies in containers (MODEL-008)", () => {
     const bundle = await messageSchema("ReleaseBundle");
     const good = l1();
     expect(protovalidateViolations(bundle, good)).toEqual([]);
-    const broken = structuredClone(good) as typeof good;
+    const broken = structuredClone<typeof good>(good);
     const first = broken.entities[0] as Record<string, unknown>;
     for (const k of Object.keys(first)) {
       if (!["id", "name", "rarity", "traits", "text", "effects", "provenance", "automation"].includes(k)) delete first[k];

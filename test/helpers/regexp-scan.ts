@@ -50,8 +50,8 @@ const SAFE_INITIALIZER = /^(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/(?:[^/\\
 /** Every declaration of `name` in the text, or none if it isn't declared (imported, a parameter): its keyword and the first line of its initializer. */
 function declarations(lexed: Lexed, name: string): Array<{ keyword: string; initializer: string }> {
   return [...lexed.masked.matchAll(new RegExp(`\\b(const|let|var)\\s+${escapeRegExp(name)}\\b\\s*(?::[^=;]+)?=(?!=)\\s*`, "g"))].map((m) => ({
-    keyword: m[1]!,
-    initializer: lexed.stripped.slice(m.index + m[0].length).split("\n", 1)[0]!,
+    keyword: m[1],
+    initializer: lexed.stripped.slice(m.index + m[0].length).split("\n", 1)[0],
   }));
 }
 
@@ -70,8 +70,8 @@ function isEscapeCall(expression: string): boolean {
   if (open === null) return false;
   let depth = 0;
   for (let i = open[0].length - 1; i < masked.length; i++) {
-    if ("([{".includes(masked[i]!)) depth++;
-    else if (")]}".includes(masked[i]!) && --depth === 0) return i === masked.length - 1 && masked.slice(open[0].length, i).trim() !== "";
+    if ("([{".includes(masked[i])) depth++;
+    else if (")]}".includes(masked[i]) && --depth === 0) return i === masked.length - 1 && masked.slice(open[0].length, i).trim() !== "";
   }
   return false;
 }
@@ -120,7 +120,7 @@ function removes(replacement: string): boolean {
   if (STRING_REMOVAL.test(replacement)) return true;
   if (!FUNCTION.test(replacement)) return false;
   const arrow = /=>\s*([\s\S]*)$/.exec(replacement);
-  if (arrow !== null && !arrow[1]!.startsWith("{")) return EMPTY.test(arrow[1]!.trim());
+  if (arrow !== null && !arrow[1].startsWith("{")) return EMPTY.test(arrow[1].trim());
   return /\breturn\s*(["'`])\1\s*[;}]/.test(replacement);
 }
 /** Pattern sources of a tag (`<…>`, not a lookbehind or named group), a Markdown link, a block comment, and an escaped-parenthesis group. */
@@ -132,7 +132,7 @@ function outsideClasses(source: string): string {
     if (/^\\/.test(m)) return m;
     const single = /^\[(?:([^\]\\^])|\\(.))\]$/.exec(m);
     if (single === null) return "[]";
-    const c = single[1] ?? single[2]!;
+    const c = single[1] ?? single[2];
     return /[\w\s<>&"'`!#%,:;=@~-]/.test(c) ? c : escapeRegExp(c);
   });
 }
@@ -142,7 +142,7 @@ function literalSource(text: string): string | undefined {
   const literal = /^\/((?:[^/\\\n]|\\.)+)\/[a-z]*/.exec(text);
   if (literal) return literal[1];
   const built = /^new\s+RegExp\(\s*(?:"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)')/.exec(text);
-  return built === null ? undefined : (built[1] ?? built[2]!).replace(/\\(.)/g, "$1");
+  return built === null ? undefined : (built[1] ?? built[2]).replace(/\\(.)/g, "$1");
 }
 
 /** The source of a regex literal or `new RegExp("…")` argument, or of the one a constant named by the argument holds. */

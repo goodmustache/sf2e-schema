@@ -18,7 +18,7 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
 const version = (JSON.parse(read("package.json")) as { version: string }).version;
 
 const needsOf = (job: Job) => (job.needs === undefined ? [] : [job.needs].flat());
-const transitive = (name: string): string[] => needsOf(jobs[name]!).flatMap((n) => [n, ...transitive(n)]);
+const transitive = (name: string): string[] => needsOf(jobs[name]).flatMap((n) => [n, ...transitive(n)]);
 const uses = (job: Job, action: string) => job.steps.filter((s) => s.uses?.startsWith(`${action}@`));
 const stepIndex = (job: Job, text: string) => {
   const i = job.steps.findIndex((s) => s.run?.includes(text));
@@ -62,27 +62,27 @@ describe("triggers [RELEASE-004]", () => {
     expect(workflow.on["push"]).toEqual({ branches: ["main"] });
     const schedule = workflow.on["schedule"] as { cron: string }[];
     expect(schedule).toHaveLength(1);
-    expect(schedule[0]!.cron).toMatch(/^([1-9]|[1-5]\d) \*\/6 \* \* \*$/);
+    expect(schedule[0].cron).toMatch(/^([1-9]|[1-5]\d) \*\/6 \* \* \*$/);
     const { inputs } = workflow.on["workflow_dispatch"] as { inputs: Record<string, { type: string; options: string[] }> };
     expect(Object.keys(inputs)).toEqual(["channel"]);
     expect(inputs["channel"]).toMatchObject({ type: "choice", options: ["delta", "semver"] });
   });
 
   it("[RELEASE-004] plans delta unless a manual run chose semver", () => {
-    expect(jobs["plan-delta"]!.if).toBe(`${GUARD} && inputs.channel != 'semver'`);
-    expect(jobs["build-delta"]!.if).toBe(`${GUARD} && needs.plan-delta.outputs.build == 'true'`);
+    expect(jobs["plan-delta"].if).toBe(`${GUARD} && inputs.channel != 'semver'`);
+    expect(jobs["build-delta"].if).toBe(`${GUARD} && needs.plan-delta.outputs.build == 'true'`);
   });
 
   it("[RELEASE-002] plans semver only on a push or a manual semver run", () => {
-    expect(jobs["plan-semver"]!.if).toBe(`${GUARD} && (github.event_name == 'push' || inputs.channel == 'semver')`);
-    expect(jobs["build-semver"]!.if).toBe(
+    expect(jobs["plan-semver"].if).toBe(`${GUARD} && (github.event_name == 'push' || inputs.channel == 'semver')`);
+    expect(jobs["build-semver"].if).toBe(
       `${GUARD} && (needs.plan-semver.outputs.release == 'true' || needs.plan-semver.outputs.rebuild == 'true')`,
     );
   });
 
   it("[RELEASE-002] plans semver with the full history, and passes the commit before the push", () => {
-    const job = jobs["plan-semver"]!;
-    expect(uses(job, "actions/checkout")[0]!.with).toMatchObject({ "fetch-depth": 0 });
+    const job = jobs["plan-semver"];
+    expect(uses(job, "actions/checkout")[0].with).toMatchObject({ "fetch-depth": 0 });
     const plan = job.steps.find((s) => s.run?.includes("release.mjs plan"))!;
     expect(plan.env).toEqual({ BEFORE: "${{ github.event.before }}" });
     expect(job.outputs).toEqual(
@@ -91,7 +91,7 @@ describe("triggers [RELEASE-004]", () => {
   });
 
   it("[RELEASE-002] a rebuild checks out the tag", () => {
-    expect(uses(jobs["build-semver"]!, "actions/checkout")[0]!.with!["ref"]).toBe(
+    expect(uses(jobs["build-semver"], "actions/checkout")[0].with!["ref"]).toBe(
       "${{ needs.plan-semver.outputs.rebuild == 'true' && format('refs/tags/{0}', needs.plan-semver.outputs.tag) || github.sha }}",
     );
   });
@@ -99,7 +99,7 @@ describe("triggers [RELEASE-004]", () => {
 
 describe("publish order [RELEASE-004]", () => {
   it("[RELEASE-004] publish-delta uploads assets before it moves the tag, and prunes after", () => {
-    const job = jobs["publish-delta"]!;
+    const job = jobs["publish-delta"];
     const create = stepIndex(job, "release create delta");
     const upload = stepIndex(job, "release upload delta");
     const move = stepIndex(job, "git/refs/tags/delta");
@@ -127,7 +127,7 @@ describe("publish order [RELEASE-004]", () => {
     ["publish.yml", "build-semver"],
     ["ci.yml", "check"],
   ])("[RELEASE-007] no check or build step of %s %s can be skipped", (file, name) => {
-    const job = loadWorkflow(file).jobs[name]!;
+    const job = loadWorkflow(file).jobs[name];
     const conditional = job.steps.filter((s) => s.run !== undefined && "if" in s).map((s) => s.name ?? s.run);
     expect(conditional).toEqual([]);
   });
@@ -137,7 +137,7 @@ describe("publish order [RELEASE-004]", () => {
     ["publish.yml", "build-semver"],
     ["ci.yml", "check"],
   ])("[RELEASE-007] no check or build step of %s %s can be skipped", (file, name) => {
-    const job = loadWorkflow(file).jobs[name]!;
+    const job = loadWorkflow(file).jobs[name];
     const conditional = job.steps.filter((s) => s.run !== undefined && "if" in s).map((s) => s.name ?? s.run);
     expect(conditional).toEqual([]);
   });
@@ -150,9 +150,9 @@ describe("publish order [RELEASE-004]", () => {
   });
 
   it("[RELEASE-003] the notes come from plan-semver in their own artifact", () => {
-    const plan = uses(jobs["plan-semver"]!, "actions/upload-artifact");
+    const plan = uses(jobs["plan-semver"], "actions/upload-artifact");
     expect(plan.map((s) => s.with)).toEqual([expect.objectContaining({ name: "notes", path: "notes.md" })]);
-    const names = uses(jobs["publish-semver"]!, "actions/download-artifact").map((s) => s.with!["name"]);
+    const names = uses(jobs["publish-semver"], "actions/download-artifact").map((s) => String(s.with!["name"]));
     expect(names.sort()).toEqual(["notes", "semver"]);
   });
 });
@@ -168,10 +168,10 @@ describe("channel independence and permissions [RELEASE-007]", () => {
   });
 
   it.each(Object.keys(jobs))("[RELEASE-007] %s runs only on main", (name) => {
-    const condition = jobs[name]!.if!;
+    const condition = jobs[name].if!;
     expect(condition === GUARD || condition.startsWith(`${GUARD} && `)).toBe(true);
     // A top-level || would bypass the guard.
-    expect(withoutGroups(jobs[name]!.if!)).not.toContain("||");
+    expect(withoutGroups(jobs[name].if!)).not.toContain("||");
   });
 
   it("[RELEASE-007] strips nested parentheses before looking for a top-level ||", () => {
@@ -201,7 +201,7 @@ describe("channel independence and permissions [RELEASE-007]", () => {
   });
 
   it.each(PUBLISH)("[RELEASE-007] %s doesn't check out the repository or run its dependencies", (name) => {
-    const job = jobs[name]!;
+    const job = jobs[name];
     expect(uses(job, "actions/checkout")).toEqual([]);
     expect(JSON.stringify(job)).not.toContain("pnpm");
     expect(job.steps.filter((s) => s.uses).every((s) => s.uses!.startsWith("actions/download-artifact@"))).toBe(true);
@@ -209,7 +209,7 @@ describe("channel independence and permissions [RELEASE-007]", () => {
   });
 
   it.each(PUBLISH)("[RELEASE-007] %s queues every pending run in its own concurrency group", (name) => {
-    expect(jobs[name]!.concurrency).toEqual({ group: name.replace("publish-", ""), queue: "max" });
+    expect(jobs[name].concurrency).toEqual({ group: name.replace("publish-", ""), queue: "max" });
   });
 
   it("[RELEASE-007] checkouts don't keep credentials", () => {
@@ -229,7 +229,7 @@ describe("channel independence and permissions [RELEASE-007]", () => {
   });
 
   it("[RELEASE-007] deploy runs when either publish job succeeds, and on every scheduled run", () => {
-    const job = jobs["deploy"]!;
+    const job = jobs["deploy"];
     expect(needsOf(job).sort()).toEqual(PUBLISH);
     expect(job.if).toBe(
       `${GUARD} && !cancelled() && (needs.publish-delta.result == 'success' || needs.publish-semver.result == 'success' || github.event_name == 'schedule')`,
@@ -238,12 +238,12 @@ describe("channel independence and permissions [RELEASE-007]", () => {
   });
 
   it("[RELEASE-005] deploy assembles the site without installing dependencies", () => {
-    const job = jobs["deploy"]!;
+    const job = jobs["deploy"];
     expect(job.steps.flatMap((s) => s.run ?? [])).toEqual(["node scripts/pages.mjs --out _site"]);
     expect(JSON.stringify(job)).not.toContain("pnpm");
     expect(job.environment).toEqual({ name: "github-pages", url: "${{ steps.deployment.outputs.page_url }}" });
     expect(job.steps.find((s) => s.id === "deployment")!.uses).toBe("actions/deploy-pages@v5");
-    expect(uses(job, "actions/upload-pages-artifact")[0]!.with).toMatchObject({ path: "_site" });
+    expect(uses(job, "actions/upload-pages-artifact")[0].with).toMatchObject({ path: "_site" });
   });
 });
 
@@ -253,7 +253,7 @@ describe("the publish workflow", () => {
   });
 
   it.each(Object.keys(jobs))("[RELEASE-007] %s has a timeout", (name) => {
-    expect(jobs[name]!["timeout-minutes"]).toBe(name.startsWith("build-") || name === "deploy" ? 15 : 10);
+    expect(jobs[name]["timeout-minutes"]).toBe(name.startsWith("build-") || name === "deploy" ? 15 : 10);
   });
 
   const runSteps = Object.entries(jobs).flatMap(([job, j]) => j.steps.filter((s) => s.run !== undefined).map((s): [string, string] => [`${job}: ${s.name}`, s.run!]));
@@ -349,9 +349,9 @@ describe("the publish workflow", () => {
 
 describe("builds", () => {
   it.each(["build-delta", "build-semver"])("[RELEASE-004] %s checks and builds within a time limit", (name) => {
-    const job = jobs[name]!;
+    const job = jobs[name];
     expect(job["timeout-minutes"]).toBe(15);
-    expect(uses(job, "bufbuild/buf-action")[0]!.with).toEqual({ version: "1.75.0", setup_only: true });
+    expect(uses(job, "bufbuild/buf-action")[0].with).toEqual({ version: "1.75.0", setup_only: true });
     const order = ["pnpm install --frozen-lockfile", "pnpm guard", "pnpm typecheck", "pnpm test", "scripts/build-site.mjs", "git archive"];
     const at = order.map((t) => stepIndex(job, t));
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -375,26 +375,26 @@ describe("builds", () => {
     // A rebuild's checkout isn't at the run's commit.
     const runSha = git(dir, "rev-parse", "HEAD~1");
 
-    const job = jobs[name]!;
+    const job = jobs[name];
     for (const s of job.steps.filter((x) => x.run && /build-site|git archive/.test(x.run))) {
       const script = join(tempDir("script-"), "step.sh");
       writeFileSync(script, s.run!);
       const env = testEnv({ HOME: dir, GITHUB_SHA: runSha, GITHUB_REPOSITORY: "o/r", TAG: "v1.2.3" });
-      const r = spawnSync(shells[0]!, ["--noprofile", "--norc", "-eo", "pipefail", script], { cwd: dir, encoding: "utf8", env });
+      const r = spawnSync(shells[0], ["--noprofile", "--norc", "-eo", "pipefail", script], { cwd: dir, encoding: "utf8", env });
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
     }
-    const uploaded = uses(job, "actions/upload-artifact")[0]!.with!;
+    const uploaded = uses(job, "actions/upload-artifact")[0].with!;
     expect(uploaded).toMatchObject({ name: channel, "if-no-files-found": "error" });
     const out = join(dir, String(uploaded["path"]));
     expect(readdirSync(out).sort()).toEqual([...assets].sort());
     const list = (a: string) => spawnSync("tar", ["-tzf", join(out, a)], { encoding: "utf8", env: testEnv() }).stdout.split("\n").filter((l) => l && !l.endsWith("/")).sort();
-    expect(list(assets[0]!)).toEqual(["./index.html", "./v1/a.json", "./version.json"]);
+    expect(list(assets[0])).toEqual(["./index.html", "./v1/a.json", "./version.json"]);
     const prefix = `sf2e-schema-${label.replace("SHA", sha)}`;
-    expect(list(assets[2]!)).toEqual(
+    expect(list(assets[2])).toEqual(
       ["LEGAL.md", "LICENSE", "NOTICE", "buf.lock", "buf.yaml", "gen/jsonschema/a.json", "proto/a.proto"].map((f) => `${prefix}/${f}`),
     );
-    expect(JSON.parse(readFileSync(join(out, assets[1]!), "utf8"))).toEqual({ channel, version: "1.2.3", commit: sha, upstreams: {} });
+    expect(JSON.parse(readFileSync(join(out, assets[1]), "utf8"))).toEqual({ channel, version: "1.2.3", commit: sha, upstreams: {} });
   });
 });
 
@@ -423,9 +423,9 @@ describe("wiring", () => {
     const github = { ref: "refs/heads/main", event_name: t.event, sha: t.sha, event: { before: t.before ?? "" }, repository: "o/r", run_attempt: "1", token: "t" };
     const order = Object.keys(jobs);
     for (const name of order) {
-      const job = jobs[name]!;
+      const job = jobs[name];
       for (const n of needsOf(job)) expect(order.indexOf(n), `${name} comes after ${n}`).toBeLessThan(order.indexOf(name));
-      const needs = Object.fromEntries(needsOf(job).map((n): [string, Need] => [n, { result: ran.results[n]!, outputs: ran.outputs[n]! }]));
+      const needs = Object.fromEntries(needsOf(job).map((n): [string, Need] => [n, { result: ran.results[n], outputs: ran.outputs[n] }]));
       const context = { github, inputs: t.channel === undefined ? {} : { channel: t.channel }, needs, steps: {} };
       const implicit = /\b(success|failure|always|cancelled)\(/.test(job.if!) || Object.values(needs).every((n) => n.result === "success");
       ran.outputs[name] = {};
@@ -435,7 +435,7 @@ describe("wiring", () => {
       }
       ran.results[name] = "success";
       if (name.startsWith("plan-")) {
-        const r = await runJob({ job: name, shell: shells[0]!, work: t.work, sha: t.sha, event: t.event, before: t.before ?? "", state: t.state ?? {} });
+        const r = await runJob({ job: name, shell: shells[0], work: t.work, sha: t.sha, event: t.event, before: t.before ?? "", state: t.state ?? {} });
         ran.output += r.output;
         ran.outputs[name] = r.outputs;
         Object.assign(ran.uploads, r.uploads);
@@ -486,7 +486,7 @@ describe("wiring", () => {
     expect(r.uploads).toEqual({ notes: ["notes.md"] });
     expect(readFileSync(join(repo.work, "notes.md"), "utf8")).toBe("Notes 0.2.0.");
     expect(ran(r)).toEqual([...DELTA, ...SEMVER, "deploy"]);
-    const checkout = uses(jobs["build-semver"]!, "actions/checkout")[0]!.with!["ref"];
+    const checkout = uses(jobs["build-semver"], "actions/checkout")[0].with!["ref"];
     expect(interpolate(checkout, { github: { sha: repo.sha }, needs: { "plan-semver": { outputs: r.outputs["plan-semver"] } } })).toBe(repo.sha);
   });
 
@@ -498,7 +498,7 @@ describe("wiring", () => {
     expect(r.outputs["plan-semver"]).toEqual({ release: "false", rebuild: "true", tag: "v0.2.0" });
     expect(r.uploads).toEqual({ notes: ["notes.md"] });
     expect(ran(r)).toEqual([...SEMVER, "deploy"]);
-    const checkout = uses(jobs["build-semver"]!, "actions/checkout")[0]!.with!["ref"];
+    const checkout = uses(jobs["build-semver"], "actions/checkout")[0].with!["ref"];
     expect(interpolate(checkout, { github: { sha: repo.sha }, needs: { "plan-semver": { outputs: r.outputs["plan-semver"] } } })).toBe("refs/tags/v0.2.0");
   });
 
@@ -538,11 +538,11 @@ describe("wiring", () => {
   });
 
   it.each(Object.keys(jobs))("[RELEASE-007] %s refers only to outputs that exist", (name) => {
-    const job = jobs[name]!;
+    const job = jobs[name];
     const check = (text: unknown, steps: Step[]) => {
       for (const [, job_, output] of JSON.stringify(text ?? "").matchAll(/\bneeds\.([\w-]+)\.(?:result|outputs\.([\w-]+))/g)) {
         expect(needsOf(job)).toContain(job_);
-        if (output !== undefined) expect(Object.keys(jobs[job_!]!.outputs ?? {})).toContain(output);
+        if (output !== undefined) expect(Object.keys(jobs[job_].outputs ?? {})).toContain(output);
       }
       for (const [, id, output] of JSON.stringify(text ?? "").matchAll(/\bsteps\.([\w-]+)\.outputs\.([\w-]+)/g)) {
         const step = steps.find((s) => s.id === id);
@@ -562,7 +562,7 @@ describe("wiring", () => {
     );
     expect(downloads).toEqual([["publish-delta", "delta"], ["publish-semver", "semver"], ["publish-semver", "notes"]]);
     for (const [name, artifact] of downloads) {
-      const uploaded = needsOf(jobs[name]!).flatMap((n) => uses(jobs[n]!, "actions/upload-artifact").map((s) => s.with!["name"]));
+      const uploaded = needsOf(jobs[name]).flatMap((n) => uses(jobs[n], "actions/upload-artifact").map((s) => s.with!["name"]));
       expect(uploaded, name).toContain(artifact);
     }
   });
@@ -574,7 +574,7 @@ describe("wiring", () => {
   });
 
   it("[RELEASE-005] deploy publishes the artifact it uploaded, which no other attempt shares", () => {
-    const job = jobs["deploy"]!;
+    const job = jobs["deploy"];
     const uploaded = uses(job, "actions/upload-pages-artifact").map((s) => s.with!["name"]);
     expect(uploaded).toEqual(["github-pages-${{ github.run_attempt }}"]);
     expect(uses(job, "actions/deploy-pages").map((s) => s.with!["artifact_name"])).toEqual(uploaded);
@@ -625,21 +625,21 @@ describe("pinned actions and replaced workflows", () => {
 
 describe("CI and changelog", () => {
   it("[RELEASE-007] the check job has a timeout and nothing turns it off", () => {
-    const job = ci.jobs["check"]!;
+    const job = ci.jobs["check"];
     expect(job["timeout-minutes"]).toBe(15);
     expect(job["continue-on-error"]).toBeUndefined();
     expect(job.if).toBeUndefined();
   });
 
   it("[RELEASE-001] the check job checks out the full history without keeping credentials", () => {
-    const checkout = uses(ci.jobs["check"]!, "actions/checkout");
+    const checkout = uses(ci.jobs["check"], "actions/checkout");
     expect(checkout).toHaveLength(1);
-    expect(checkout[0]!.with).toEqual({ "fetch-depth": 0, "persist-credentials": false });
+    expect(checkout[0].with).toEqual({ "fetch-depth": 0, "persist-credentials": false });
   });
 
   it("[RELEASE-001] the check job runs release:check with the full history", () => {
-    const job = ci.jobs["check"]!;
-    expect(uses(job, "actions/checkout")[0]!.with).toMatchObject({ "fetch-depth": 0 });
+    const job = ci.jobs["check"];
+    expect(uses(job, "actions/checkout")[0].with).toMatchObject({ "fetch-depth": 0 });
     const steps = job.steps.filter((s) => s.run === "pnpm release:check");
     expect(steps).toHaveLength(1);
     for (const x of [job, ...steps]) {
@@ -659,7 +659,7 @@ describe("CI and changelog", () => {
 });
 
 describe("CI checks every commit the event brings [SCHEMA-006]", () => {
-  const step = ci.jobs["check"]!.steps.find((s) => s.name === "Every commit adds no forbidden file")!;
+  const step = ci.jobs["check"].steps.find((s) => s.name === "Every commit adds no forbidden file")!;
   const ZERO = "0".repeat(40);
 
   /** A repository with commits c0 (the real scripts), c1 (adds x.pdf) and c2 (removes it). */
@@ -689,7 +689,7 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
       github: { event_name: e.event_name, sha: e.sha, event: { before: e.before, pull_request: { base: { sha: e.base }, head: { sha: e.head } } } },
     };
     const env = Object.fromEntries(Object.entries(step.env ?? {}).map(([k, v]) => [k, interpolate(v, context)]));
-    return spawnSync(shells[0]!, ["--noprofile", "--norc", "-eo", "pipefail", "-c", step.run!], {
+    return spawnSync(shells[0], ["--noprofile", "--norc", "-eo", "pipefail", "-c", step.run!], {
       cwd: dir,
       env: testEnv({ ...env, RUNNER_TEMP: tempDir("runner-temp-") }),
       encoding: "utf8",

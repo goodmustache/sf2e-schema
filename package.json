@@ -25,7 +25,7 @@
   "packageManager": "bun@1.4.5",
   "scripts": {
     "generate": "buf generate",
-    "lint": "buf lint && buf format --diff --exit-code",
+    "lint": "oxlint --type-aware && buf lint && buf format --diff --exit-code",
     "breaking": "bun scripts/buf-breaking.mjs",
     "typecheck": "tsc --noEmit",
     "test": "bun --bun vitest run",
@@ -42,6 +42,8 @@
     "@types/node": "^26.6.11",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2",
     "vitest": "^5.1.2",
     "yaml": "^2.8.0"

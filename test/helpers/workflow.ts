@@ -87,8 +87,8 @@ export interface GitObject {
  */
 export function nestedTag(levels: number, end: GitObject): { object: GitObject; tags: Record<string, GitObject> } {
   const shas = Array.from({ length: levels }, (_, i) => "e".repeat(38) + i.toString(16).padStart(2, "0"));
-  const tags = Object.fromEntries(shas.map((sha, i) => [sha, i + 1 < levels ? { type: "tag", sha: shas[i + 1]! } : end]));
-  return { object: levels === 0 ? end : { type: "tag", sha: shas[0]! }, tags };
+  const tags = Object.fromEntries(shas.map((sha, i) => [sha, i + 1 < levels ? { type: "tag", sha: shas[i + 1] } : end]));
+  return { object: levels === 0 ? end : { type: "tag", sha: shas[0] }, tags };
 }
 
 /** A value from tool output that would start a workflow command if it reached the log. */
@@ -335,6 +335,14 @@ export interface Need {
   outputs: Record<string, string>;
 }
 
+/** The string input `key` of `step`'s `with`: `fallback` when absent, an error naming the step when missing without one or not a string. */
+function stepInput(step: Step, index: number, key: string, fallback?: string): string {
+  const value = step.with?.[key];
+  if (value === undefined && fallback !== undefined) return fallback;
+  if (typeof value === "string") return value;
+  throw new Error(`step ${index} (${step.uses ?? "run"}): with.${key} must be a string, got ${JSON.stringify(value) ?? "nothing"}`);
+}
+
 /**
  * Evaluates an Actions expression without its `${{ }}`: paths, strings, `== != && || !`, parentheses,
  * format() and cancelled() (never). Anything else, a missing job or step included, throws.
@@ -344,7 +352,7 @@ export function evaluate(expr: string, context: Record<string, unknown>): string
     const [head, name] = path.split(".");
     let v: unknown = context;
     for (const key of path.split(".")) v = (v as Record<string, unknown> | undefined)?.[key];
-    if ((head === "needs" || head === "steps") && (context[head] as Record<string, unknown>)?.[name!] === undefined) {
+    if ((head === "needs" || head === "steps") && (context[head] as Record<string, unknown>)?.[name] === undefined) {
       throw new Error(`"${path}" refers to a missing ${head === "needs" ? "job" : "step"}`);
     }
     if ((head === "needs" || head === "steps") && v === undefined) throw new Error(`"${path}" doesn't exist`);
@@ -380,7 +388,7 @@ function exec(file: string, args: string[], opts: { cwd: string; env: Record<str
 /** Runs a job of publish.yml as Actions would: one bash per `run` step, sharing GITHUB_OUTPUT and GITHUB_ENV. */
 export async function runJob(input: JobInput): Promise<JobRun> {
   const workflow = loadWorkflow("publish.yml");
-  const job = workflow.jobs[input.job]!;
+  const job = workflow.jobs[input.job];
   const stub = tempDir("stub-");
   const work = input.work ?? tempDir("work-");
   const temp = tempDir("temp-");
@@ -412,17 +420,17 @@ export async function runJob(input: JobInput): Promise<JobRun> {
     if (step.if !== undefined && !evaluate(step.if, context)) continue;
     if (/^actions\/(checkout|setup-node)@/.test(step.uses ?? "")) continue;
     if (step.uses?.startsWith("actions/upload-artifact@")) {
-      const path = join(work, String(step.with?.["path"]));
+      const path = join(work, stepInput(step, i, "path"));
       if (!existsSync(path)) throw new Error(`no files at ${path}`);
-      uploads[String(step.with?.["name"])] = statSync(path).isDirectory() ? readdirSync(path).sort() : [String(step.with?.["path"])];
+      uploads[stepInput(step, i, "name")] = statSync(path).isDirectory() ? readdirSync(path).sort() : [stepInput(step, i, "path")];
       continue;
     }
     if (step.uses?.startsWith("actions/download-artifact@")) {
-      const name = String(step.with?.["name"]);
+      const name = stepInput(step, i, "name");
       const files = input.artifacts?.[name];
       if (!files) throw new Error(`no artifact "${name}"`);
       for (const [file, text] of Object.entries(files)) {
-        const target = join(work, String(step.with?.["path"] ?? "."), file);
+        const target = join(work, stepInput(step, i, "path", "."), file);
         mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, text);
       }

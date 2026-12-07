@@ -131,7 +131,7 @@ describe("repository hygiene", () => {
       ["b", "echo x > book.pdf && git add -f book.pdf"],
       ["c", "git rm -q book.pdf"],
     ]);
-    expect(commits(dir, sha["c"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "book.pdf"), stderr: "" });
+    expect(commits(dir, sha["c"])).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "book.pdf"), stderr: "" });
     expect(commits(dir, `${sha["a"]}..${sha["c"]}`)).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "book.pdf"), stderr: "" });
     expect(commits(dir, `${sha["b"]}..${sha["c"]}`)).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
@@ -140,7 +140,7 @@ describe("repository hygiene", () => {
     // Kills dropping --root (the root commit would list nothing), dropping -r (only `sub` would be listed) and printing paths raw.
     const pdf = `${HOSTILE_NAME}.PdF`;
     const { dir, sha } = history([["a", `mkdir -p sub/RAW && echo x > sub/RAW/y.json && echo x > '${pdf}' && git add -f .`]]);
-    expect(commits(dir, sha["a"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["a"], "sub/RAW/y.json") + inCommit(sha["a"], pdf), stderr: "" });
+    expect(commits(dir, sha["a"])).toMatchObject({ status: 1, stdout: inCommit(sha["a"], "sub/RAW/y.json") + inCommit(sha["a"], pdf), stderr: "" });
   });
 
   it("[SCHEMA-006] repo-guard --commits checks what a merge commit adds against each parent", () => {
@@ -151,7 +151,7 @@ describe("repository hygiene", () => {
       ["main", "git checkout -q main && echo x > c.txt && git add c.txt"],
       ["merge", "git merge -q --no-commit side; echo x > m.pdf && git add -f m.pdf"],
     ]);
-    expect(commits(dir, sha["merge"]!, "--not", sha["side"]!, sha["main"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["merge"], "m.pdf"), stderr: "" });
+    expect(commits(dir, sha["merge"], "--not", sha["side"], sha["main"])).toMatchObject({ status: 1, stdout: inCommit(sha["merge"], "m.pdf"), stderr: "" });
   });
 
   it("[SCHEMA-007] repo-guard --commits leaves out commits on a branch or a tag", () => {
@@ -160,9 +160,9 @@ describe("repository hygiene", () => {
       ["a", "echo x > a.pdf && git add -f a.pdf"],
       ["b", "echo x > b.txt && git add b.txt"],
     ]);
-    execFileSync("git", ["tag", "t", sha["a"]!], { cwd: dir, env: testEnv() });
-    expect(commits(dir, sha["b"]!, "--not", "--tags")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
-    expect(commits(dir, sha["b"]!, "--not", "--branches")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    execFileSync("git", ["tag", "t", sha["a"]], { cwd: dir, env: testEnv() });
+    expect(commits(dir, sha["b"], "--not", "--tags")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    expect(commits(dir, sha["b"], "--not", "--branches")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 
   it("[SCHEMA-007] repo-guard --commits ignores replace refs", () => {
@@ -171,8 +171,8 @@ describe("repository hygiene", () => {
       ["a", "echo x > a.txt && git add a.txt"],
       ["b", "echo x > b.pdf && git add -f b.pdf"],
     ]);
-    execFileSync("git", ["replace", sha["b"]!, sha["a"]!], { cwd: dir, env: testEnv() });
-    expect(commits(dir, sha["b"]!)).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "b.pdf"), stderr: "" });
+    execFileSync("git", ["replace", sha["b"], sha["a"]], { cwd: dir, env: testEnv() });
+    expect(commits(dir, sha["b"])).toMatchObject({ status: 1, stdout: inCommit(sha["b"], "b.pdf"), stderr: "" });
   });
 
   it.each<[string, string[]]>([

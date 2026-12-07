@@ -204,7 +204,7 @@ describe("required fields (MODEL-031)", () => {
     const schema = await messageSchema("GrantProficiency");
     const f = schema.fields.find((x) => x.name === "on_redundant")!;
     expect(getOption(f, fieldRules).required).toBe(false);
-    expect(protovalidateViolations(schema, REQUIRED.GrantProficiency!.sample)).toEqual([]);
+    expect(protovalidateViolations(schema, REQUIRED.GrantProficiency.sample)).toEqual([]);
   });
 });
 
@@ -214,7 +214,7 @@ describe("whole entities in containers (MODEL-032)", () => {
     const override = await messageSchema("Override");
     for (const body of Object.keys(BODIES)) {
       const e = wholeWith(body);
-      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle!.sample, entities: [e] }), body).toEqual([]);
+      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }), body).toEqual([]);
       expect(protovalidateViolations(override, { targetId: e.id, op: "OVERRIDE_OP_REPLACE", entity: e }), body).toEqual([]);
     }
   });
@@ -224,7 +224,7 @@ describe("whole entities in containers (MODEL-032)", () => {
       const bundle = await messageSchema("ReleaseBundle");
       const override = await messageSchema("Override");
       const e = drop(wholeWith(body));
-      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle!.sample, entities: [e] }).join()).toContain(
+      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }).join()).toContain(
         `release_bundle.entity_${rule}`,
       );
       expect(
@@ -245,7 +245,7 @@ describe("whole entities in containers (MODEL-032)", () => {
     const override = await messageSchema("Override");
     const cases: [string, Obj][] = [["name", { ...wholeWith("feat"), name: "" }], ["text", { ...wholeWith("feat"), text: [] }]];
     for (const [rule, e] of cases) {
-      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle!.sample, entities: [e] }).join()).toContain(
+      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }).join()).toContain(
         `release_bundle.entity_${rule}`,
       );
       expect(protovalidateViolations(override, { targetId: e.id as string, op: "OVERRIDE_OP_REPLACE", entity: e }).join()).toContain(
