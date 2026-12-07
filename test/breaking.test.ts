@@ -37,7 +37,7 @@ describe("tag-based breaking check", () => {
   });
 
   it("[MODEL-013] skips when no tag exists", () => {
-    const r = spawnSync("node", [script], { cwd: tempRepo([]), encoding: "utf8", env: testEnv() });
+    const r = spawnSync(process.execPath, ["--no-env-file", script], { cwd: tempRepo([]), encoding: "utf8", env: testEnv() });
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("no v* tag yet");
   });
@@ -47,7 +47,7 @@ describe("tag-based breaking check", () => {
     dirs.push(dir);
     const env = testEnv({ GIT_CEILING_DIRECTORIES: dirname(dir) });
     expect(() => latestTag(dir, env)).toThrow();
-    const r = spawnSync("node", [script], { cwd: dir, encoding: "utf8", env });
+    const r = spawnSync(process.execPath, ["--no-env-file", script], { cwd: dir, encoding: "utf8", env });
     expect(r.status, r.stdout + r.stderr).not.toBe(0);
     expect(r.stdout).not.toContain("no v* tag yet");
   });
@@ -68,7 +68,7 @@ describe("tag-based breaking check", () => {
       git("commit", "-q", "-m", "schema");
       git("tag", "v0.1.0");
       const env = bufEnv();
-      const run = () => spawnSync("node", [script], { cwd: dir, encoding: "utf8", env });
+      const run = () => spawnSync(process.execPath, ["--no-env-file", script], { cwd: dir, encoding: "utf8", env });
 
       const clean = run();
       expect(clean.status, clean.stdout + clean.stderr).toBe(0);

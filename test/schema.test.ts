@@ -144,7 +144,7 @@ describe("[SCHEMA-005] ORC scope in LEGAL.md", () => {
     execFileSync("git", ["init", "-q"], { cwd: dir, env: testEnv() });
     for (const f of ["LICENSE", "NOTICE"]) writeFileSync(join(dir, f), readFileSync(join(root, f)));
     writeFileSync(join(dir, "LEGAL.md"), legal);
-    return spawnSync("node", [guard], { cwd: dir, encoding: "utf8", env: testEnv() });
+    return spawnSync(process.execPath, ["--no-env-file", guard], { cwd: dir, encoding: "utf8", env: testEnv() });
   }
 
   it("[SCHEMA-005] LEGAL.md keeps game mechanics under ORC, not Apache-2.0", () => {
@@ -153,7 +153,7 @@ describe("[SCHEMA-005] ORC scope in LEGAL.md", () => {
     expect(legal).toMatch(/does not relicense ORC Licensed Material/);
   });
 
-  it("[SCHEMA-005] pnpm guard fails without the statement", () => {
+  it("[SCHEMA-005] bun run guard fails without the statement", () => {
     const legal = readFileSync(join(root, "LEGAL.md"), "utf8");
     expect(guardIn(legal).status).toBe(0);
     const stripped = legal.split("\n").filter((l) => !l.includes(statement)).join("\n");

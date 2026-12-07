@@ -35,14 +35,14 @@ describe("repository hygiene", () => {
 
   it("[SCHEMA-006] repo-guard passes on a repository with only allowed files", () => {
     const dir = guarded({ "proto/a.proto": "x" });
-    const res = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
     expect(res).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 
   it("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked", () => {
     for (const bad of ["book.pdf", "raw/extract.txt"]) {
       const dir = guarded({ [bad]: "x" });
-      const res = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
+      const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
       expect(res).toMatchObject({ status: 1, stdout: `ERROR forbidden file is tracked: ${JSON.stringify(bad)}\n`, stderr: "" });
     }
   });
@@ -55,7 +55,7 @@ describe("repository hygiene", () => {
     return dir;
   }
   const staged = (cwd: string) =>
-    spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--staged"], { cwd, encoding: "utf8", env: testEnv() });
+    spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--staged"], { cwd, encoding: "utf8", env: testEnv() });
 
   it("[SCHEMA-007] repo-guard --staged passes with only allowed files staged, and runs no legal checks", () => {
     // Kills running the legal checks in --staged mode: the repository has no LICENSE, NOTICE or LEGAL.md.
@@ -77,7 +77,7 @@ describe("repository hygiene", () => {
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "x"], { cwd: dir, env: testEnv() });
     execFileSync("git", ["mv", "notes.txt", "book.pdf"], { cwd: dir, env: testEnv() });
     expect(staged(dir)).toMatchObject({ status: 1, stdout: `ERROR forbidden file is staged: "book.pdf"\n`, stderr: "" });
-    const copies = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--staged"], {
+    const copies = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--staged"], {
       cwd: dir,
       encoding: "utf8",
       env: testEnv({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "diff.renames", GIT_CONFIG_VALUE_0: "copies" }),
@@ -121,7 +121,7 @@ describe("repository hygiene", () => {
     return { dir, sha };
   }
   const commits = (cwd: string, ...args: string[]) =>
-    spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--commits", ...args], { cwd, encoding: "utf8", env: testEnv() });
+    spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--commits", ...args], { cwd, encoding: "utf8", env: testEnv() });
   const inCommit = (sha: string | undefined, f: string) => `ERROR forbidden file in commit ${sha}: ${escapeForLog(f)}\n`;
 
   it("[SCHEMA-006] repo-guard --commits finds a PDF added in one commit and deleted in the next", () => {
@@ -209,7 +209,7 @@ describe("repository hygiene", () => {
   });
 
   it("[SCHEMA-007] repo-guard refuses an argument it doesn't know, printed escaped", () => {
-    const res = spawnSync(process.execPath, [join(REPO, "scripts/repo-guard.mjs"), "--stage\n::error::x"], { cwd: staging({}), encoding: "utf8", env: testEnv() });
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--stage\n::error::x"], { cwd: staging({}), encoding: "utf8", env: testEnv() });
     expect(res).toMatchObject({ status: 1, stdout: "", stderr: `repo-guard: unknown argument ${escapeForLog("--stage\n::error::x")}\n` });
   });
 });

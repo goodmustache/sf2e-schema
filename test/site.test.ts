@@ -239,7 +239,7 @@ describe("buildSite", () => {
 
 describe("build-site CLI", () => {
   function run(args: string[], env: NodeJS.ProcessEnv, cwd: string) {
-    return spawnSync("node", [script, ...args], { cwd, env: testEnv(env), encoding: "utf8" });
+    return spawnSync(process.execPath, ["--no-env-file", script, ...args], { cwd, env: testEnv(env), encoding: "utf8" });
   }
 
   it("[RELEASE-006] builds from the current directory with GITHUB_REPOSITORY", () => {
