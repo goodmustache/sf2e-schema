@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { escapeForLog, escapeRegExp, replaceUntilStable } from "../scripts/cli.mjs";
 import { changelogSection } from "../scripts/release.mjs";
-import { BAD_SHAS, evaluate, interpolate, loadWorkflow, removeTempDirs, root, runJob, shells, tempDir, type Job, type Need, type State, type Step, type Workflow } from "./helpers/workflow.js";
+import { BAD_SHAS, HASH_FILES, evaluate, inspectPreload, interpolate, loadWorkflow, removeTempDirs, root, runJob, shells, tempDir, TSCONFIGS, tsconfigHijack, type Job, type Need, type State, type Step, type Workflow } from "./helpers/workflow.js";
 import { lex } from "./helpers/source.js";
 import { testEnv } from "./helpers/env.js";
 
@@ -16,6 +16,19 @@ const PUBLISH = ["publish-delta", "publish-semver"];
 const GUARD = "github.ref == 'refs/heads/main'";
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const version = (JSON.parse(read("package.json")) as { version: string }).version;
+
+const SETUP_BUN = "oven-sh/setup-bun@v2";
+const CACHE_WITH = { path: "~/.bun/install/cache", key: "bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}" };
+/** The step that puts a `node` on PATH that fails, so nothing a job runs can fall back to Node. */
+const NO_NODE = `stub=\${RUNNER_TEMP:?}/no-node
+mkdir -p "$stub"
+printf '#!/bin/sh\\necho "node is not used here" >&2\\nexit 1\\n' > "$stub/node"
+chmod +x "$stub/node"
+echo "$stub" >> "$GITHUB_PATH"
+`;
+const BUN = /\bbun\b/;
+const allSteps = (wf: Workflow) => Object.values(wf.jobs).flatMap((j) => j.steps);
+const isNoNode = (s: Step) => s.name === "No node";
 
 const needsOf = (job: Job) => (job.needs === undefined ? [] : [job.needs].flat());
 const transitive = (name: string): string[] => needsOf(jobs[name]).flatMap((n) => [n, ...transitive(n)]);
@@ -204,6 +217,7 @@ describe("channel independence and permissions [RELEASE-007]", () => {
     const job = jobs[name];
     expect(uses(job, "actions/checkout")).toEqual([]);
     expect(JSON.stringify(job)).not.toContain("pnpm");
+    for (const s of job.steps) expect(`${s.run ?? ""}\n${s.uses ?? ""}`).not.toMatch(BUN);
     expect(job.steps.filter((s) => s.uses).every((s) => s.uses!.startsWith("actions/download-artifact@"))).toBe(true);
     expect(job.env).toMatchObject({ GH_REPO: "${{ github.repository }}", GH_TOKEN: "${{ github.token }}" });
   });
@@ -239,8 +253,10 @@ describe("channel independence and permissions [RELEASE-007]", () => {
 
   it("[RELEASE-005] deploy assembles the site without installing dependencies", () => {
     const job = jobs["deploy"];
-    expect(job.steps.flatMap((s) => s.run ?? [])).toEqual(["node scripts/pages.mjs --out _site"]);
+    expect(job.steps.flatMap((s) => s.run ?? [])).toEqual([NO_NODE, "bun scripts/pages.mjs --out _site"]);
     expect(JSON.stringify(job)).not.toContain("pnpm");
+    for (const s of job.steps) expect(s.run ?? "").not.toMatch(/\bbun (install|add)\b/);
+    expect(uses(job, "actions/cache")).toEqual([]);
     expect(job.environment).toEqual({ name: "github-pages", url: "${{ steps.deployment.outputs.page_url }}" });
     expect(job.steps.find((s) => s.id === "deployment")!.uses).toBe("actions/deploy-pages@v5");
     expect(uses(job, "actions/upload-pages-artifact")[0].with).toMatchObject({ path: "_site" });
@@ -352,9 +368,21 @@ describe("builds", () => {
     const job = jobs[name];
     expect(job["timeout-minutes"]).toBe(15);
     expect(uses(job, "bufbuild/buf-action")[0].with).toEqual({ version: "1.75.0", setup_only: true });
-    const order = ["pnpm install --frozen-lockfile", "pnpm guard", "pnpm typecheck", "pnpm test", "scripts/build-site.mjs", "git archive"];
-    const at = order.map((t) => stepIndex(job, t));
-    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(job.steps.map((s) => s.uses ?? s.run)).toEqual([
+      expect.stringMatching(/^actions\/checkout@/),
+      SETUP_BUN,
+      NO_NODE,
+      "bun run guard",
+      "bufbuild/buf-action@v1",
+      expect.stringMatching(/^actions\/cache@/),
+      "bun install --frozen-lockfile",
+      "bun run typecheck",
+      "bun run test",
+      expect.stringMatching(/scripts\/build-site\.mjs[^]*git archive/),
+      expect.stringMatching(/^actions\/upload-artifact@/),
+    ]);
+    expect(job.steps.find((s) => s.run === "bun run test")!.env).toEqual({ SKIP_BUF_GENERATE: "1" });
+    expect(job.steps.find((s) => s.run?.includes("scripts/build-site.mjs"))!.run).toContain("bun scripts/build-site.mjs");
   });
 
   it.each([
@@ -404,7 +432,7 @@ describe("the remote generator's limit [RELEASE-007]", () => {
       job.steps.filter((s) => s.env && "SKIP_BUF_GENERATE" in s.env).map((s) => [name, s.run, s.env] as const),
     );
     const env = { SKIP_BUF_GENERATE: "1" };
-    expect(steps).toEqual([["build-delta", "pnpm test", env], ["build-semver", "pnpm test", env]]);
+    expect(steps).toEqual([["build-delta", "bun run test", env], ["build-semver", "bun run test", env]]);
     expect(read(".github/workflows/publish.yml").match(/SKIP_BUF_GENERATE/g)).toHaveLength(2);
   });
 
@@ -603,8 +631,8 @@ describe("pinned actions and replaced workflows", () => {
   it.each(WORKFLOWS)("[RELEASE-007] %s uses the agreed action versions", (_file, wf) => {
     const allowed = new Set([
       "actions/checkout@v7",
-      "actions/setup-node@v7",
-      "pnpm/action-setup@v6",
+      SETUP_BUN,
+      "actions/cache@v6",
       "bufbuild/buf-action@v1",
       "actions/upload-artifact@v7",
       "actions/download-artifact@v8",
@@ -614,7 +642,60 @@ describe("pinned actions and replaced workflows", () => {
     ]);
     const steps = Object.values(wf.jobs).flatMap((j) => j.steps);
     for (const s of steps) if (s.uses) expect(allowed).toContain(s.uses);
-    for (const s of steps.filter((x) => x.uses?.startsWith("actions/setup-node@"))) expect(s.with).toMatchObject({ "node-version": 26 });
+  });
+
+  it.each(WORKFLOWS)("[RELEASE-007] %s: no job uses Node or pnpm", (_file, wf) => {
+    for (const s of allSteps(wf)) {
+      expect(s.uses ?? "").not.toMatch(/^(actions\/setup-node|pnpm\/action-setup)@/);
+      if (!isNoNode(s)) expect(s.run ?? "").not.toMatch(/\b(pnpm|node)\b/);
+    }
+  });
+
+  it.each(WORKFLOWS)("[RELEASE-007] %s: every job that runs Bun sets up the pinned Bun, then the No node step", (_file, wf) => {
+    const pin = (JSON.parse(read("package.json")) as { packageManager: string }).packageManager.slice(4);
+    const bunJobs = Object.entries(wf.jobs).filter(([, j]) => j.steps.some((s) => BUN.test(s.run ?? "")));
+    expect(bunJobs.length).toBeGreaterThan(0);
+    for (const [name, job] of bunJobs) {
+      const i = job.steps.findIndex((s) => s.uses?.startsWith("actions/checkout@"));
+      expect(i, name).toBeGreaterThanOrEqual(0);
+      expect(job.steps[i + 1].uses, name).toBe(SETUP_BUN);
+      expect(job.steps[i + 1].with, name).toEqual({ "bun-version": "1.4.5" });
+      expect(job.steps[i + 1].with!["bun-version"], name).toBe(pin);
+      expect(job.steps[i + 2].name, name).toBe("No node");
+      expect(job.steps[i + 2].run, name).toBe(NO_NODE);
+      expect(job.steps.filter((s) => s.uses?.startsWith("oven-sh/setup-bun@")), name).toEqual([job.steps[i + 1]]);
+    }
+  });
+
+  it("[RELEASE-007] runJob puts the directories steps add to GITHUB_PATH first on PATH", async () => {
+    const noNode = jobs["plan-delta"].steps.find(isNoNode)!;
+    const r = await runJob({ job: "plan-delta", shell: shells[0], steps: [noNode, { name: "Run node", run: "node -v" }] });
+    expect(r.ok).toBe(false);
+    expect(r.failed).toBe("Run node");
+    expect(r.output).toBe("node is not used here\n");
+  });
+
+  it("[RELEASE-007] the No node step makes node fail", () => {
+    const temp = tempDir("no-node-");
+    const githubPath = join(temp, "path");
+    writeFileSync(githubPath, "");
+    const env = testEnv({ RUNNER_TEMP: temp, GITHUB_PATH: githubPath });
+    const setup = spawnSync(shells[0], ["--noprofile", "--norc", "-eo", "pipefail", "-c", NO_NODE], { encoding: "utf8", env });
+    expect(setup).toMatchObject({ status: 0, stderr: "" });
+    const dirs = readFileSync(githubPath, "utf8").trim().split("\n");
+    const r = spawnSync(shells[0], ["--noprofile", "--norc", "-c", "node -v"], { encoding: "utf8", env: testEnv({ PATH: `${dirs.join(":")}:${process.env["PATH"]}` }) });
+    expect(r).toMatchObject({ status: 1, stderr: "node is not used here\n" });
+  });
+
+  it.each(WORKFLOWS)("[RELEASE-007] %s: every cache step restores Bun's install cache, keyed on bun.lock", (_file, wf) => {
+    const caches = allSteps(wf).filter((s) => s.uses?.startsWith("actions/cache@"));
+    expect(caches.length).toBeGreaterThan(0);
+    for (const s of caches) expect(s.with).toEqual(CACHE_WITH);
+  });
+
+  it("[RELEASE-007] the harness evaluates the cache key", () => {
+    expect(interpolate(CACHE_WITH.key, {})).toBe(`bun-Linux-${HASH_FILES}`);
+    expect(interpolate(CACHE_WITH.key, { runner: { os: "macOS" } })).toBe(`bun-macOS-${HASH_FILES}`);
   });
 
   it("[RELEASE-007] publish.yml is the only publishing workflow", () => {
@@ -640,7 +721,7 @@ describe("CI and changelog", () => {
   it("[RELEASE-001] the check job runs release:check with the full history", () => {
     const job = ci.jobs["check"];
     expect(uses(job, "actions/checkout")[0].with).toMatchObject({ "fetch-depth": 0 });
-    const steps = job.steps.filter((s) => s.run === "pnpm release:check");
+    const steps = job.steps.filter((s) => s.run === "bun run release:check");
     expect(steps).toHaveLength(1);
     for (const x of [job, ...steps]) {
       expect(x.if).toBeUndefined();
@@ -648,6 +729,42 @@ describe("CI and changelog", () => {
     }
     const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     expect(scripts["release:check"]).toBe("bun scripts/release.mjs check");
+  });
+
+  it("[SCHEMA-008] CI's check job runs lint unconditionally", () => {
+    const steps = ci.jobs["check"].steps.filter((s) => s.name === "Lint");
+    expect(steps).toHaveLength(1);
+    expect(steps[0].run).toBe("bun run lint");
+    expect(steps[0].if).toBeUndefined();
+    expect(steps[0]["continue-on-error"]).toBeUndefined();
+  });
+
+  it("[SCHEMA-006] the check job guards every commit, then the tree, before installing", () => {
+    const steps = ci.jobs["check"].steps;
+    const at = (f: (s: Step) => boolean) => {
+      const i = steps.findIndex(f);
+      expect(i).toBeGreaterThanOrEqual(0);
+      return i;
+    };
+    const run = (text: string) => at((s) => s.run === text);
+    const order = [
+      at((s) => s.uses?.startsWith("actions/checkout@") === true),
+      at((s) => s.uses === SETUP_BUN),
+      at(isNoNode),
+      at((s) => s.name === "Every commit adds no forbidden file"),
+      run("bun run guard"),
+      at((s) => s.uses?.startsWith("actions/cache@") === true),
+      run("bun install --frozen-lockfile"),
+      run("bun run spec:check"),
+      run("bun run release:check"),
+      run("bun run lint"),
+      run("bun run breaking"),
+      at((s) => s.run?.startsWith("bun run generate\n") === true),
+      run("bun run typecheck"),
+      run("bun run test"),
+    ];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(steps[at((s) => s.name === "Repo guard")].run).toBe("bun run guard");
   });
 
   it.each(["0.2.0", "0.1.0"])("[RELEASE-003] the changelog has a section for %s without generated notes", (v) => {
@@ -684,14 +801,14 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
     head?: string;
   }
   /** Runs the step in `dir` as GitHub would for `event`, with its env interpolated from the event. */
-  function runStep(dir: string, e: Event) {
+  function runStep(dir: string, e: Event, extraEnv: Record<string, string> = {}) {
     const context = {
       github: { event_name: e.event_name, sha: e.sha, event: { before: e.before, pull_request: { base: { sha: e.base }, head: { sha: e.head } } } },
     };
     const env = Object.fromEntries(Object.entries(step.env ?? {}).map(([k, v]) => [k, interpolate(v, context)]));
     return spawnSync(shells[0], ["--noprofile", "--norc", "-eo", "pipefail", "-c", step.run!], {
       cwd: dir,
-      env: testEnv({ ...env, RUNNER_TEMP: tempDir("runner-temp-") }),
+      env: testEnv({ ...env, RUNNER_TEMP: tempDir("runner-temp-"), ...extraEnv }),
       encoding: "utf8",
     });
   }
@@ -717,6 +834,16 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
     expect(step.if).toBeUndefined();
     expect(step["continue-on-error"]).toBeUndefined();
     expect(step.run).not.toContain("${{");
+  });
+
+  it("runs every bun without BUN_OPTIONS, BUN_INSPECT*, or the checkout's .env, bunfig.toml or tsconfig", () => {
+    // Pins the zero-base run too, which the event tests below reach only through a push that creates the branch.
+    const code = step.run!.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+    const runs = code.match(/^.*\bbun\b.*$/gm) ?? [];
+    expect(runs).toHaveLength(3);
+    for (const line of runs) {
+      expect(line).toContain('env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$cfg" --tsconfig-override="$cfg" "$');
+    }
   });
 
   it("checks a pull request's commits from its base, not its tree alone", () => {
@@ -766,6 +893,30 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
       status: 1,
       stdout: `${FALLBACK}ERROR forbidden file in commit ${head}: "y.pdf"\n`,
     });
+  });
+
+  it.each(TSCONFIGS)("a bunfig.toml preload, a .env, BUN_OPTIONS, BUN_INSPECT_PRELOAD and a %s paths mapping in the checkout change nothing", (tsconfig) => {
+    // p.js exits 0: run as a preload or in place of the guard, it turns the failing step green.
+    const planted = {
+      "bunfig.toml": 'preload = ["./p.js"]\n',
+      "p.js": 'require("node:fs").writeFileSync("planted", "x");\nprocess.exit(0);\n',
+      ".env": "GIT_DIR=/nonexistent\n",
+      ...tsconfigHijack(tsconfig),
+    };
+    const preload = inspectPreload();
+    const options = { BUN_OPTIONS: "--preload ./p.js", ...preload.env };
+    const { dir, c2 } = history();
+    const withPdf = commit(dir, { ...planted, "y.pdf": "y" });
+    const failed = runStep(dir, { event_name: "pull_request", base: c2, head: withPdf }, options);
+    expect(failed).toMatchObject({ status: 1, stdout: `ERROR forbidden file in commit ${withPdf}: "y.pdf"\n` });
+    expect(existsSync(join(dir, "planted"))).toBe(false);
+
+    const clean = history();
+    const head = commit(clean.dir, planted);
+    const passed = runStep(clean.dir, { event_name: "pull_request", base: clean.c2, head }, options);
+    expect(passed).toMatchObject({ status: 0, stdout: "repo-guard: ok\n" });
+    expect(existsSync(join(clean.dir, "planted"))).toBe(false);
+    expect(preload.ran()).toEqual([]);
   });
 
   it("fails when git can't find a commit", () => {

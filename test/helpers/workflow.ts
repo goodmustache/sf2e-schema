@@ -356,6 +356,8 @@ export interface JobInput {
   artifacts?: Record<string, Record<string, string>>;
   /** Where the job runs: what actions/checkout leaves there. Empty by default. */
   work?: string;
+  /** Runs these steps in place of the job's own. */
+  steps?: Step[];
 }
 
 export interface Need {
@@ -371,9 +373,13 @@ function stepInput(step: Step, index: number, key: string, fallback?: string): s
   throw new Error(`step ${index} (${step.uses ?? "run"}): with.${key} must be a string, got ${JSON.stringify(value) ?? "nothing"}`);
 }
 
+/** What `hashFiles()` returns here: the files aren't read. */
+export const HASH_FILES = "0".repeat(64);
+
 /**
  * Evaluates an Actions expression without its `${{ }}`: paths, strings, `== != && || !`, parentheses,
- * format() and cancelled() (never). Anything else, a missing job or step included, throws.
+ * format(), hashFiles() (HASH_FILES) and cancelled() (never). `runner.os` is "Linux" unless the context sets
+ * `runner`. Anything else, a missing job or step included, throws.
  */
 export function evaluate(expr: string, context: Record<string, unknown>): string | boolean {
   const get = (path: string) => {
@@ -384,8 +390,10 @@ export function evaluate(expr: string, context: Record<string, unknown>): string
       throw new Error(`"${path}" refers to a missing ${head === "needs" ? "job" : "step"}`);
     }
     if ((head === "needs" || head === "steps") && v === undefined) throw new Error(`"${path}" doesn't exist`);
+    if (v === undefined && path === "runner.os") return "Linux";
     return v ?? "";
   };
+  const hashFiles = (..._patterns: string[]) => HASH_FILES;
   const format = (text: string, ...args: unknown[]) => text.replace(/\{(\d)\}/g, (_, i: string) => String(args[Number(i)]));
   const token = /\s*('[^']*'|==|!=|&&|\|\||[!(),]|[A-Za-z_][\w-]*(?:\.[\w-]+)*)/y;
   let js = "";
@@ -393,10 +401,10 @@ export function evaluate(expr: string, context: Record<string, unknown>): string
     const t = token.exec(expr)?.[1];
     if (t === undefined) throw new Error(`can't evaluate "${expr}"`);
     if (t.startsWith("'")) js += JSON.stringify(t.slice(1, -1));
-    else if (t === "format" || t === "cancelled") js += t;
+    else if (t === "format" || t === "hashFiles" || t === "cancelled") js += t;
     else js += /^\w/.test(t) ? `get(${JSON.stringify(t)})` : t;
   }
-  return new Function("get", "format", "cancelled", `return ${js};`)(get, format, () => false) as string | boolean;
+  return new Function("get", "format", "hashFiles", "cancelled", `return ${js};`)(get, format, hashFiles, () => false) as string | boolean;
 }
 
 /** Replaces each `${{ }}` in `text`. */
@@ -429,6 +437,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
   const event = input.event ?? "push";
   const github = { token: "t", repository: "o/r", event_name: event, sha: input.sha ?? "", event: { before: input.before ?? "" } };
   const context = { github, needs: input.needs ?? {}, steps };
+  const githubPath = join(temp, "path");
   const expand = (env: Record<string, string> = {}) =>
     Object.fromEntries(Object.entries(env).map(([k, v]) => [k, interpolate(v, context)]));
   const parseFile = (file: string) =>
@@ -444,9 +453,11 @@ export async function runJob(input: JobInput): Promise<JobRun> {
   const tolerated: string[] = [];
   const uploads: Record<string, string[]> = {};
   const githubEnv = join(temp, "env");
-  for (const [i, step] of job.steps.entries()) {
+  /** Directories steps added to GITHUB_PATH, last written first. */
+  const pathDirs = () => (existsSync(githubPath) ? readFileSync(githubPath, "utf8").split("\n").filter(Boolean) : []);
+  for (const [i, step] of (input.steps ?? job.steps).entries()) {
     if (step.if !== undefined && !evaluate(step.if, context)) continue;
-    if (/^actions\/(checkout|setup-node)@/.test(step.uses ?? "")) continue;
+    if (/^(actions\/(checkout|cache)|oven-sh\/setup-bun)@/.test(step.uses ?? "")) continue;
     if (step.uses?.startsWith("actions/upload-artifact@")) {
       const path = join(work, stepInput(step, i, "path"));
       if (!existsSync(path)) throw new Error(`no files at ${path}`);
@@ -471,7 +482,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
     const r = await exec(input.shell, ["--noprofile", "--norc", "-eo", "pipefail", script], {
       cwd: work,
       env: testEnv({
-        PATH: `${stub}${delimiter}${process.env["PATH"]}`,
+        PATH: [...pathDirs().reverse(), stub, process.env["PATH"]].join(delimiter),
         HOME: work,
         RUNNER_TEMP: temp,
         GITHUB_ACTIONS: "true",
@@ -482,6 +493,7 @@ export async function runJob(input: JobInput): Promise<JobRun> {
         GITHUB_RUN_ATTEMPT: input.attempt ?? "1",
         GITHUB_OUTPUT: outputs,
         GITHUB_ENV: githubEnv,
+        GITHUB_PATH: githubPath,
         ...parseFile(githubEnv),
         ...expand(workflow.env),
         ...expand(job.env),

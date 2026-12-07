@@ -66,16 +66,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 26
+          bun-version: 1.4.5
+
+      - name: No node
+        run: |
+          stub=${RUNNER_TEMP:?}/no-node
+          mkdir -p "$stub"
+          printf '#!/bin/sh\necho "node is not used here" >&2\nexit 1\n' > "$stub/node"
+          chmod +x "$stub/node"
+          echo "$stub" >> "$GITHUB_PATH"
 
       - name: Decide whether to build delta
         id: plan
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/delta.mjs plan --event "$GITHUB_EVENT_NAME" --head "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+        run: bun scripts/delta.mjs plan --event "$GITHUB_EVENT_NAME" --head "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   build-delta:
     needs: plan-delta
@@ -89,36 +97,46 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: No node
+        run: |
+          stub=${RUNNER_TEMP:?}/no-node
+          mkdir -p "$stub"
+          printf '#!/bin/sh\necho "node is not used here" >&2\nexit 1\n' > "$stub/node"
+          chmod +x "$stub/node"
+          echo "$stub" >> "$GITHUB_PATH"
+
+      - name: Repo guard
+        run: bun run guard
+
       - uses: bufbuild/buf-action@v1
         with:
           version: 1.75.0
           setup_only: true
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      - uses: actions/cache@v6
         with:
-          node-version: 26
-          cache: pnpm
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
 
-      - run: pnpm install --frozen-lockfile
-
-      - name: Repo guard
-        run: pnpm guard
+      - run: bun install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: bun run typecheck
 
       - name: Test
         env:
           SKIP_BUF_GENERATE: "1"
-        run: pnpm test
+        run: bun run test
 
       - name: Build the site and the archives
         run: |
           set -euo pipefail
           commit=$(git rev-parse HEAD)
-          node scripts/build-site.mjs --channel delta --commit "$commit" --out _site
+          bun scripts/build-site.mjs --channel delta --commit "$commit" --out _site
           mkdir _out
           tar -C _site -czf _out/site.tar.gz .
           cp _site/version.json _out/version.json
@@ -326,9 +344,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 26
+          bun-version: 1.4.5
+
+      - name: No node
+        run: |
+          stub=${RUNNER_TEMP:?}/no-node
+          mkdir -p "$stub"
+          printf '#!/bin/sh\necho "node is not used here" >&2\nexit 1\n' > "$stub/node"
+          chmod +x "$stub/node"
+          echo "$stub" >> "$GITHUB_PATH"
 
       - name: Decide whether to release
         id: plan
@@ -337,9 +363,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = push ]; then
-            node scripts/release.mjs plan --event push --before "$BEFORE" >> "$GITHUB_OUTPUT"
+            bun scripts/release.mjs plan --event push --before "$BEFORE" >> "$GITHUB_OUTPUT"
           else
-            node scripts/release.mjs plan --event manual >> "$GITHUB_OUTPUT"
+            bun scripts/release.mjs plan --event manual >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/upload-artifact@v7
@@ -363,30 +389,40 @@ jobs:
           ref: ${{ needs.plan-semver.outputs.rebuild == 'true' && format('refs/tags/{0}', needs.plan-semver.outputs.tag) || github.sha }}
           persist-credentials: false
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: No node
+        run: |
+          stub=${RUNNER_TEMP:?}/no-node
+          mkdir -p "$stub"
+          printf '#!/bin/sh\necho "node is not used here" >&2\nexit 1\n' > "$stub/node"
+          chmod +x "$stub/node"
+          echo "$stub" >> "$GITHUB_PATH"
+
+      - name: Repo guard
+        run: bun run guard
+
       - uses: bufbuild/buf-action@v1
         with:
           version: 1.75.0
           setup_only: true
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      - uses: actions/cache@v6
         with:
-          node-version: 26
-          cache: pnpm
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
 
-      - run: pnpm install --frozen-lockfile
-
-      - name: Repo guard
-        run: pnpm guard
+      - run: bun install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: bun run typecheck
 
       - name: Test
         env:
           SKIP_BUF_GENERATE: "1"
-        run: pnpm test
+        run: bun run test
 
       - name: Build the site and the archives
         env:
@@ -394,7 +430,7 @@ jobs:
         run: |
           set -euo pipefail
           commit=$(git rev-parse HEAD)
-          node scripts/build-site.mjs --channel semver --commit "$commit" --out _site
+          bun scripts/build-site.mjs --channel semver --commit "$commit" --out _site
           mkdir _out
           tar -C _site -czf _out/site.tar.gz .
           cp _site/version.json _out/version.json
@@ -566,9 +602,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 26
+          bun-version: 1.4.5
+
+      - name: No node
+        run: |
+          stub=${RUNNER_TEMP:?}/no-node
+          mkdir -p "$stub"
+          printf '#!/bin/sh\necho "node is not used here" >&2\nexit 1\n' > "$stub/node"
+          chmod +x "$stub/node"
+          echo "$stub" >> "$GITHUB_PATH"
 
       - uses: actions/configure-pages@v6
 
@@ -576,7 +620,7 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/pages.mjs --out _site
+        run: bun scripts/pages.mjs --out _site
 
       # deploy-pages fails if two artifacts in a run share a name, so a re-run needs its own.
       - uses: actions/upload-pages-artifact@v5
