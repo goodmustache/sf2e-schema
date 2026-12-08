@@ -35,8 +35,8 @@ function repo(prefix: string): string {
   return dir;
 }
 
-/** An upstream with `v0.1.0` on its first commit and an untagged second commit on `main`; returns its file:// URL. */
-function upstream(): string {
+/** An upstream with `v0.1.0` on its first commit and a second commit on `main`, untagged unless `tagSecond` is set, then `v0.2.0`; returns its file:// URL. */
+function upstream(tagSecond = false): string {
   const dir = repo("drift-up-");
   write(dir, "guard-git.mjs", "// one\n");
   git(dir, "add", ".");
@@ -44,6 +44,7 @@ function upstream(): string {
   git(dir, "tag", "v0.1.0");
   write(dir, "guard-git.mjs", "// two\n");
   git(dir, "commit", "-q", "-am", "two");
+  if (tagSecond) git(dir, "tag", "v0.2.0");
   return `file://${dir}`;
 }
 
@@ -103,6 +104,25 @@ describe("scripts/guard-git-drift.mjs [SCHEMA-009]", () => {
     const r = check(dir, upstream());
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("has no valid git-subtree-split trailer");
+  });
+
+  it("[SCHEMA-009] uses the newest subtree squash", () => {
+    const remote = upstream(true);
+    const dir = host(remote, "v0.1.0");
+    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", remote, "v0.2.0");
+    const r = check(dir, remote);
+    expect(r).toMatchObject({ status: 0, stdout: "guard-git-drift: ok\n", stderr: "" });
+  });
+
+  it("[SCHEMA-009] fails when guard-git/ is the older tag's tree after a newer squash", () => {
+    const remote = upstream(true);
+    const dir = host(remote, "v0.1.0");
+    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", remote, "v0.2.0");
+    write(dir, "guard-git/guard-git.mjs", "// one\n");
+    git(dir, "commit", "-q", "-am", "revert to v0.1.0");
+    const r = check(dir, remote);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("guard-git/ differs from");
   });
 
   it("[SCHEMA-009] fails when the remote can't be reached", () => {
