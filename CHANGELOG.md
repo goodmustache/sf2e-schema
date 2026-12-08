@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+Development moved from Node and pnpm to Bun. The published package is otherwise unchanged: `gen/`, `proto/`, `exports`, `files` and `dependencies` are the same as in 0.2.0, and the wire and JSON formats are unchanged.
+
+- `engines` is now `bun >=1.4.5`, with no `node` entry.
+- `packageManager` is now `bun@1.4.5`.
+- Consuming the package doesn't need Bun: npm, pnpm and bun all install it.
+
 ## 0.2.0
 
 ### Tightened validation

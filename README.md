@@ -11,7 +11,7 @@ The schema doesn't contain any game data; that lives in [sf2e-data](https://gith
 Releases are git tags (`vX.Y.Z`), cut by merging a version bump. Depend on an exact tag; see [docs/versioning.md](docs/versioning.md) for what each bump means.
 
 ```sh
-bun add github:goodmustache/sf2e-schema#v0.2.0
+bun add github:goodmustache/sf2e-schema#v0.2.1
 ```
 
 Any package manager installs the same spec (`npm i`, `pnpm add` or `bun add`). The package has no install scripts, and the generated code is plain ESM that needs only `@bufbuild/protobuf` v2 at runtime, so consuming it doesn't need Bun.
