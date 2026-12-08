@@ -2,15 +2,13 @@
 // Repository hygiene checks (zero dependencies). By default, as CI runs it:
 //   - no source PDFs or raw extraction output are tracked (SCHEMA-006)
 //   - required legal files exist and contain the required notices
-// With --staged, as .githooks/pre-commit runs it: no source PDFs or raw extraction output are staged (SCHEMA-007).
-// With --commits <revisions>, as .githooks/reference-transaction and CI run it: no commit that `git rev-list <revisions>`
+// With --staged, as guard-git/githooks/pre-commit runs it: no source PDFs or raw extraction output are staged (SCHEMA-007).
+// With --commits <revisions>, as guard-git/githooks/reference-transaction and CI run it: no commit that `git rev-list <revisions>`
 // lists adds one (SCHEMA-006, SCHEMA-007).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { forbidden } from "../guard-git/forbidden.mjs";
 import { errorForLog, escapeForLog } from "./cli.mjs";
-
-/** True for a path that must never be committed: a PDF, or anything under a `raw/` directory, in any case. */
-export const forbidden = (path) => /\.pdf$/i.test(path) || /(^|\/)raw\//i.test(path);
 
 /**
  * The paths `git <args>` lists, NUL-separated. Paths come from `-z`, so a path git would quote (non-ASCII, control

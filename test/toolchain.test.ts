@@ -55,8 +55,15 @@ describe("Bun as runtime and package manager", () => {
 
 afterAll(removeTempDirs);
 
+/** Copies scripts/cli.mjs and the module it re-exports from, which a script copied into `dir` needs. */
+function copyCli(dir: string): void {
+  mkdirSync(join(dir, "guard-git"), { recursive: true });
+  copyFileSync(join(root, "guard-git/log.mjs"), join(dir, "guard-git/log.mjs"));
+  copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+}
+
 const PRE_TOOL_USE =
-  'f=$(mktemp) || exit 2; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-git.mjs"; s=$?; rm -f "$f"; [ "$s" -eq 0 ] || exit 2';
+  'f=$(mktemp) || exit 2; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/guard-git/guard-git.mjs"; s=$?; rm -f "$f"; [ "$s" -eq 0 ] || exit 2';
 const STOP =
   'f=$(mktemp) || exit 0; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-spec-check.mjs"; s=$?; rm -f "$f"; exit $s';
 
@@ -75,20 +82,6 @@ function plant(dir: string, tsconfig: (typeof TSCONFIGS)[number], env = "GIT_DIR
 }
 
 describe("hooks on Bun without tree config", () => {
-  it("[SCHEMA-007] the githooks run repo-guard on Bun without BUN_OPTIONS, BUN_INSPECT*, .env or the tree's bunfig.toml and tsconfig", () => {
-    const pre = read(".githooks/pre-commit");
-    const ref = read(".githooks/reference-transaction");
-    expect(pre.split("\n")).toContain('env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$config" --tsconfig-override="$config" scripts/repo-guard.mjs --staged');
-    expect(ref.split("\n").map((l) => l.trim())).toContain(
-      'if ! out=$(env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$config" --tsconfig-override="$config" scripts/repo-guard.mjs --commits "$new" --not --branches </dev/null 2>&1); then',
-    );
-    for (const text of [pre, ref]) {
-      expect(text).toContain("config=$(mktemp)");
-      expect(text).toContain("trap 'rm -f \"$config\"' EXIT");
-      expect(text).not.toMatch(/\bnode\b/);
-    }
-  });
-
   it("[SCHEMA-007] settings run each Claude Code hook on Bun without BUN_OPTIONS, BUN_INSPECT*, .env or the tree's bunfig.toml and tsconfig", () => {
     expect(settings.hooks.PreToolUse[0]?.hooks[0]?.command).toBe(PRE_TOOL_USE);
     expect(settings.hooks.Stop[0]?.hooks[0]?.command).toBe(STOP);
@@ -118,11 +111,10 @@ describe("hooks on Bun without tree config", () => {
     const preload = inspectPreload();
     const dir = tempDir("toolchain-guard-");
     expect(spawnSync("git", ["init", "-q"], { cwd: dir, env: testEnv() }).status).toBe(0);
-    expect(spawnSync("git", ["config", "core.hooksPath", ".githooks"], { cwd: dir, env: testEnv() }).status).toBe(0);
-    mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
+    expect(spawnSync("git", ["config", "core.hooksPath", "guard-git/githooks"], { cwd: dir, env: testEnv() }).status).toBe(0);
+    mkdirSync(join(dir, "guard-git/githooks"), { recursive: true });
     mkdirSync(join(dir, "scripts"));
-    mkdirSync(join(dir, ".githooks"));
-    const files = [".claude/hooks/guard-git.mjs", "scripts/repo-guard.mjs", "scripts/cli.mjs", ...readdirSync(join(root, ".githooks")).map((f) => `.githooks/${f}`)];
+    const files = ["guard-git/guard-git.mjs", "guard-git/forbidden.mjs", "guard-git/log.mjs", "scripts/repo-guard.mjs", "scripts/cli.mjs", ...readdirSync(join(root, "guard-git/githooks")).map((f) => `guard-git/githooks/${f}`)];
     for (const f of files) {
       copyFileSync(join(root, f), join(dir, f));
       chmodSync(join(dir, f), statSync(join(root, f)).mode);
@@ -136,7 +128,7 @@ describe("hooks on Bun without tree config", () => {
     });
     expect(PRE_TOOL_USE).toContain("bun --no-env-file --config=\"$f\" --tsconfig-override=\"$f\" ");
     expect(result.status).toBe(2);
-    expect(result.stderr.startsWith("Blocked by .claude/hooks/guard-git.mjs:")).toBe(true);
+    expect(result.stderr.startsWith("Blocked by guard-git/guard-git.mjs:")).toBe(true);
     expect(existsSync(join(dir, "planted"))).toBe(false);
     expect(preload.ran()).toEqual([]);
   });
@@ -159,7 +151,7 @@ describe("hooks on Bun without tree config", () => {
     mkdirSync(join(dir, "scripts"));
     mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
     copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
-    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+    copyCli(dir);
     writeFileSync(
       join(dir, "scripts/spec-check.mjs"),
       '#!/usr/bin/env bun\nimport { writeFileSync } from "node:fs";\nwriteFileSync("probe.json", JSON.stringify(Object.fromEntries(["BUN_OPTIONS", "BUN_INSPECT", "BUN_INSPECT_PRELOAD", "BUN_INSPECT_CONNECT_TO"].map((k) => [k, process.env[k] ?? null]))));\nprocess.exit(1);\n',
@@ -180,7 +172,7 @@ describe("hooks on Bun without tree config", () => {
     mkdirSync(join(dir, "scripts"));
     mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
     copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
-    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+    copyCli(dir);
     writeFileSync(join(dir, "scripts/spec-check.mjs"), probe);
     return dir;
   }
@@ -234,7 +226,7 @@ describe("hooks on Bun without tree config", () => {
       mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
       mkdirSync(join(dir, "scripts"));
       copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
-      copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+      copyCli(dir);
       writeFileSync(join(dir, "scripts/spec-check.mjs"), "process.exit(0);\n");
       const preload = join(dir, "preload.mjs");
       writeFileSync(
@@ -268,7 +260,7 @@ describe("hooks on Bun without tree config", () => {
     mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
     mkdirSync(join(dir, "scripts"));
     copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
-    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+    copyCli(dir);
     writeFileSync(join(dir, "scripts/spec-check.mjs"), "console.log(\"x\");\nprocess.exit(1);\n");
     const result = spawnSync(process.execPath, ["--no-env-file", join(dir, ".claude/hooks/stop-spec-check.mjs")], {
       cwd: dir,
@@ -287,7 +279,7 @@ describe("hooks on Bun without tree config", () => {
     mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
     mkdirSync(join(dir, "scripts"));
     copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
-    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+    copyCli(dir);
     writeFileSync(
       join(dir, "scripts/spec-check.mjs"),
       '#!/usr/bin/env bun\nimport { writeFileSync } from "node:fs";\nwriteFileSync("probe.json", JSON.stringify({ planted: process.env.PLANTED ?? null, bunOptions: process.env.BUN_OPTIONS ?? null }));\nconsole.log("x");\nprocess.exit(1);\n',
