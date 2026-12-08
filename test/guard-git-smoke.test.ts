@@ -94,4 +94,20 @@ describe("the host runs guard-git from the subtree", () => {
     expect(commit.status).not.toBe(0);
     expect(git(dir, "rev-list", "--count", "HEAD").stdout).toBe("1\n");
   });
+
+  it("[SCHEMA-007] the reference-transaction hook runs this repository's repo-guard and aborts a branch move to a commit that adds a PDF", () => {
+    const dir = hostRepo();
+    expect(git(dir, "checkout", "-q", "--detach").status).toBe(0);
+    writeFileSync(join(dir, "x.pdf"), "%PDF\n");
+    expect(git(dir, "add", "-f", "x.pdf").status).toBe(0);
+    const commit = git(dir, "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "pdf");
+    expect(commit.status, commit.stderr).toBe(0);
+    const pdf = git(dir, "rev-parse", "HEAD").stdout.trim();
+    expect(git(dir, "checkout", "-q", "-").status).toBe(0);
+
+    const move = git(dir, "branch", "moved", pdf);
+    expect(move.status).not.toBe(0);
+    expect(move.stderr).toContain(`forbidden file in commit ${pdf}: "x.pdf"`);
+    expect(git(dir, "rev-parse", "--verify", "-q", "refs/heads/moved").status).not.toBe(0);
+  });
 });
