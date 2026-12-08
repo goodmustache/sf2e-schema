@@ -15,8 +15,8 @@ const pkg = JSON.parse(read("package.json")) as {
 };
 
 describe("Bun as runtime and package manager", () => {
-  it("[RELEASE-010] bunfig.toml turns off .env loading, links in isolation and runs tools on Bun", () => {
-    expect(read("bunfig.toml")).toBe('env = false\n\n[install]\nlinker = "isolated"\n\n[run]\nbun = true\n');
+  it("[RELEASE-007] bunfig.toml turns off .env loading and crash reports, links in isolation and runs tools on Bun", () => {
+    expect(read("bunfig.toml")).toBe('env = false\ntelemetry = false\n\n[install]\nlinker = "isolated"\n\n[run]\nbun = true\n');
   });
 
   it("[RELEASE-007] package.json names Bun 1.4.5 and no Node engine", () => {
@@ -157,12 +157,14 @@ describe("hooks on Bun without tree config", () => {
     const preload = inspectPreload(false);
     const dir = tempDir("toolchain-stop-env-");
     mkdirSync(join(dir, "scripts"));
-    copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, "stop-spec-check.mjs"));
+    mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
+    copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
+    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
     writeFileSync(
       join(dir, "scripts/spec-check.mjs"),
       '#!/usr/bin/env bun\nimport { writeFileSync } from "node:fs";\nwriteFileSync("probe.json", JSON.stringify(Object.fromEntries(["BUN_OPTIONS", "BUN_INSPECT", "BUN_INSPECT_PRELOAD", "BUN_INSPECT_CONNECT_TO"].map((k) => [k, process.env[k] ?? null]))));\nprocess.exit(1);\n',
     );
-    const result = spawnSync(process.execPath, ["--no-env-file", join(dir, "stop-spec-check.mjs")], {
+    const result = spawnSync(process.execPath, ["--no-env-file", join(dir, ".claude/hooks/stop-spec-check.mjs")], {
       cwd: dir,
       env: testEnv({ HOME: process.env["HOME"], CLAUDE_PROJECT_DIR: dir, BUN_OPTIONS: "--silent", BUN_INSPECT: "127.0.0.1:0/x", BUN_INSPECT_CONNECT_TO: "x", ...preload.env }),
       input: "{}",
@@ -170,7 +172,113 @@ describe("hooks on Bun without tree config", () => {
     });
     expect(result.status).toBe(0);
     expect(JSON.parse(readFileSync(join(dir, "probe.json"), "utf8"))).toEqual({ BUN_OPTIONS: null, BUN_INSPECT: null, BUN_INSPECT_PRELOAD: null, BUN_INSPECT_CONNECT_TO: null });
-    expect(preload.ran()).toEqual([join(realpathSync(dir), "stop-spec-check.mjs")]);
+    expect(preload.ran()).toEqual([join(realpathSync(dir), ".claude/hooks/stop-spec-check.mjs")]);
+  });
+
+  function stopHookDir(probe: string): string {
+    const dir = tempDir("toolchain-stop-allow-");
+    mkdirSync(join(dir, "scripts"));
+    mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
+    copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
+    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+    writeFileSync(join(dir, "scripts/spec-check.mjs"), probe);
+    return dir;
+  }
+
+  function stopHookVars(dir: string, extra: Record<string, string | undefined>) {
+    return { HOME: process.env["HOME"], CLAUDE_PROJECT_DIR: dir, DO_NOT_TRACK: undefined, SECRET: "x", ...extra };
+  }
+
+  function runStopHook(dir: string, input: string, extra: Record<string, string | undefined> = {}) {
+    return spawnSync(process.execPath, ["--no-env-file", join(dir, ".claude/hooks/stop-spec-check.mjs")], {
+      cwd: dir,
+      env: testEnv(stopHookVars(dir, extra)),
+      input,
+      encoding: "utf8",
+      timeout: 20000,
+    });
+  }
+
+  const PROBE_KEYS = '#!/usr/bin/env bun\nimport { writeFileSync } from "node:fs";\nwriteFileSync("probe.json", JSON.stringify(Object.keys(process.env)));\nprocess.exit(1);\n';
+
+  it.each([
+    ["set", "1", ["DO_NOT_TRACK", "HOME", "PATH"]],
+    ["unset", undefined, ["HOME", "PATH"]],
+  ])("[SCHEMA-007] stop-spec-check gives its child only PATH, HOME and DO_NOT_TRACK when set (%s)", (_name, value, names) => {
+    const dir = stopHookDir(PROBE_KEYS);
+    const result = runStopHook(dir, "{}", { DO_NOT_TRACK: value });
+    expect(result.status, result.stderr).toBe(0);
+    const seen = JSON.parse(readFileSync(join(dir, "probe.json"), "utf8")) as string[];
+    const env = testEnv(stopHookVars(dir, { DO_NOT_TRACK: value }));
+    expect(seen.filter((n) => n in env).sort()).toEqual(names);
+  });
+
+  it.each(['"true"', '"false"', "1", "{}"])("[SCHEMA-007] stop-spec-check checks the specs when stop_hook_active is %s, not exactly true", (value) => {
+    const dir = stopHookDir(PROBE_KEYS);
+    const r = runStopHook(dir, `{"stop_hook_active":${value}}`);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain("systemMessage");
+  });
+
+  it("[SCHEMA-007] stop-spec-check stays silent when stop_hook_active is true", () => {
+    const dir = stopHookDir(PROBE_KEYS);
+    const r = runStopHook(dir, '{"stop_hook_active":true}');
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toBe("");
+  });
+
+  describe.each(["error", "throw"])("when spawning the child fails by %s", (mode) => {
+    function run(): { status: number | null; stderr: string; tmp: string } {
+      const dir = tempDir("toolchain-stop-fail-");
+      const tmp = tempDir("toolchain-stop-tmp-");
+      mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
+      mkdirSync(join(dir, "scripts"));
+      copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
+      copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+      writeFileSync(join(dir, "scripts/spec-check.mjs"), "process.exit(0);\n");
+      const preload = join(dir, "preload.mjs");
+      writeFileSync(
+        preload,
+        'import { mock } from "bun:test";\nconst real = await import("node:child_process");\nmock.module("node:child_process", () => ({ ...real, spawnSync: () => { if (process.env.SPAWN_MODE === "throw") throw new Error("spawn EMFILE"); return { status: null, stdout: null, stderr: null, error: Object.assign(new Error("spawn EAGAIN"), { code: "EAGAIN", syscall: "spawn" }) }; } }));\n',
+      );
+      const result = spawnSync(process.execPath, ["--no-env-file", `--preload=${preload}`, join(dir, ".claude/hooks/stop-spec-check.mjs")], {
+        cwd: dir,
+        env: testEnv({ HOME: process.env["HOME"], CLAUDE_PROJECT_DIR: dir, TMPDIR: tmp, SPAWN_MODE: mode }),
+        input: "{}",
+        encoding: "utf8",
+      });
+      return { status: result.status, stderr: result.stderr, tmp };
+    }
+
+    it("[SCHEMA-007] stop-spec-check prints the error quoted on one line and exits 1", () => {
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.stderr).toBe(mode === "throw" ? "stop-spec-check: spawn EMFILE\n" : 'stop-spec-check: "spawn EAGAIN"\n');
+    });
+
+    it("[SCHEMA-007] stop-spec-check removes its temp dir", () => {
+      const r = run();
+      expect(readdirSync(r.tmp).filter((n) => n.startsWith("stop-spec-check-"))).toEqual([]);
+    });
+  });
+
+  it("[SCHEMA-007] stop-spec-check removes its temp dir after a failing spec check", () => {
+    const dir = tempDir("toolchain-stop-ok-");
+    const tmp = tempDir("toolchain-stop-tmp-");
+    mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
+    mkdirSync(join(dir, "scripts"));
+    copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
+    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
+    writeFileSync(join(dir, "scripts/spec-check.mjs"), "console.log(\"x\");\nprocess.exit(1);\n");
+    const result = spawnSync(process.execPath, ["--no-env-file", join(dir, ".claude/hooks/stop-spec-check.mjs")], {
+      cwd: dir,
+      env: testEnv({ HOME: process.env["HOME"], CLAUDE_PROJECT_DIR: dir, TMPDIR: tmp }),
+      input: "{}",
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(0);
+    expect((JSON.parse(result.stdout) as { systemMessage: string }).systemMessage.startsWith("spec:check is failing")).toBe(true);
+    expect(readdirSync(tmp)).toEqual([]);
   });
 
   it.each(TSCONFIGS)("[SCHEMA-007] the stop-spec-check hook command and its child ignore planted config, BUN_INSPECT_PRELOAD and a %s paths mapping", (tsconfig) => {
@@ -179,6 +287,7 @@ describe("hooks on Bun without tree config", () => {
     mkdirSync(join(dir, ".claude/hooks"), { recursive: true });
     mkdirSync(join(dir, "scripts"));
     copyFileSync(join(root, ".claude/hooks/stop-spec-check.mjs"), join(dir, ".claude/hooks/stop-spec-check.mjs"));
+    copyFileSync(join(root, "scripts/cli.mjs"), join(dir, "scripts/cli.mjs"));
     writeFileSync(
       join(dir, "scripts/spec-check.mjs"),
       '#!/usr/bin/env bun\nimport { writeFileSync } from "node:fs";\nwriteFileSync("probe.json", JSON.stringify({ planted: process.env.PLANTED ?? null, bunOptions: process.env.BUN_OPTIONS ?? null }));\nconsole.log("x");\nprocess.exit(1);\n',

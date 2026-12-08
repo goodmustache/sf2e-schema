@@ -1,6 +1,6 @@
 // Tests for docs/specs/release.md: the structure of the workflows, the changelog and the documented pins.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { escapeForLog, escapeRegExp, replaceUntilStable } from "../scripts/cli.mjs";
@@ -614,6 +614,19 @@ const WORKFLOWS: [string, Workflow][] = [
   ["ci.yml", ci],
 ];
 
+describe("Bun crash reports [RELEASE-007]", () => {
+  it.each(WORKFLOWS)("[RELEASE-007] %s sets DO_NOT_TRACK=1 at workflow level and no job overrides it", (_file, wf) => {
+    expect(wf.env?.["DO_NOT_TRACK"]).toBe("1");
+    for (const job of Object.values(wf.jobs)) {
+      expect(job.env?.["DO_NOT_TRACK"], "job env").toBeUndefined();
+      for (const step of job.steps) {
+        expect(step.env?.["DO_NOT_TRACK"], "step env").toBeUndefined();
+        expect(step.run ?? "", "run block").not.toMatch(/DO_NOT_TRACK|\benv\s+(-\S*i|--ignore-environment|-(\s|$))/);
+      }
+    }
+  });
+});
+
 describe.each(shells)("run blocks under %s", (shell) => {
   const blocks = WORKFLOWS.flatMap(([file, wf]) =>
     Object.entries(wf.jobs).flatMap(([name, job]) =>
@@ -869,6 +882,45 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
     expect(failed.status).toBe(1);
     expect(failed.stdout).toBe(`ERROR forbidden file in commit ${c1}: "x.pdf"\n`);
     expect(runStep(dir, { event_name: "push", before: ZERO, sha: c0 })).toMatchObject({ status: 0, stdout: "repo-guard: ok\n" });
+  });
+
+  describe("the fallback fails closed when scripts/repo-guard.mjs is missing", () => {
+    // Bun runs a bare `a/b.mjs` that is not a file as the package script of that name; `./a/b.mjs` is a path.
+    const FAKE = '{"scripts":{"scripts/repo-guard.mjs":"echo FAKE-PASS"}}\n';
+    function expectClosed(r: ReturnType<typeof runStep>) {
+      expect(r.status).not.toBe(0);
+      expect(`${r.stdout}${r.stderr}`).toContain("Module not found");
+      expect(`${r.stdout}${r.stderr}`).not.toContain("FAKE-PASS");
+    }
+
+    it("[SCHEMA-006] for a push that creates the branch", () => {
+      const { dir, c0 } = history();
+      rmSync(join(dir, "scripts/repo-guard.mjs"));
+      writeFileSync(join(dir, "package.json"), FAKE);
+      expectClosed(runStep(dir, { event_name: "push", before: ZERO, sha: c0 }));
+    });
+
+    it("[SCHEMA-006] for a pull request whose base has no repo-guard", () => {
+      const dir = scriptsRepo();
+      rmSync(join(dir, "scripts/repo-guard.mjs"));
+      writeFileSync(join(dir, "package.json"), FAKE);
+      git(dir, "add", "package.json");
+      git(dir, "commit", "-q", "-m", "base");
+      const base = git(dir, "rev-parse", "HEAD");
+      const head = commit(dir, {});
+      expectClosed(runStep(dir, { event_name: "pull_request", base, head }));
+    });
+
+    it("[SCHEMA-006] spells the fallback ./scripts/repo-guard.mjs", () => {
+      const code = step.run!.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+      expect(code).toContain("guard=./scripts/repo-guard.mjs\n");
+      expect(code).toContain("cfg=${RUNNER_TEMP:?}/bunfig.toml");
+    });
+
+    it("[SCHEMA-006] says in its comment that the tree guard is advisory", () => {
+      const comment = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8").split("\n").filter((l) => l.trim().startsWith("#")).join("\n");
+      expect(comment).toContain("so it is advisory");
+    });
   });
 
   it("runs the base commit's repo-guard, so a pull request can't turn it off", () => {

@@ -2,7 +2,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bufEnv, testEnv } from "./helpers/env.js";
 import { scan, violations } from "./helpers/env-scan.js";
 import { sourceFiles } from "./helpers/regexp-scan.js";
 
@@ -326,6 +327,18 @@ describe("child process environments in test/ [RELEASE-010]", () => {
       expect(scan(["t"], [".ts"], dir)).toEqual([`${join("t", "a.ts")}: spawnSync(…) without an env option`]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("DO_NOT_TRACK in test child environments [RELEASE-010]", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([undefined, "1", "0"])("[RELEASE-010] testEnv and bufEnv pass DO_NOT_TRACK only when it is set (%s)", (value) => {
+    vi.stubEnv("DO_NOT_TRACK", value);
+    for (const env of [testEnv(), bufEnv()]) {
+      expect("DO_NOT_TRACK" in env).toBe(value !== undefined);
+      expect(env["DO_NOT_TRACK"]).toBe(value);
     }
   });
 });

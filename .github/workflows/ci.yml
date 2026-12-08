@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DO_NOT_TRACK: "1"
+
 defaults:
   run:
     shell: bash
@@ -34,7 +37,8 @@ jobs:
           chmod +x "$stub/node"
           echo "$stub" >> "$GITHUB_PATH"
 
-      # bun run guard, which follows, checks the tree; this checks every commit the push or pull request brings, so a forbidden file
+      # bun run guard, which follows, checks the tree with the pull request's own script, so it is advisory. This step is the gate:
+      # it checks every commit the push or pull request brings, so a forbidden file
       # added in one commit and deleted in a later one is still refused (SCHEMA-006). It runs the base commit's
       # repo-guard, so the commits it checks can't weaken it; the base copy is used when, run with a bare --commits,
       # it refuses with "needs a commit", which an older copy without --commits doesn't. Otherwise, and for a push
@@ -63,7 +67,8 @@ jobs:
           # are unset.
           cfg=${RUNNER_TEMP:?}/bunfig.toml
           : > "$cfg"
-          guard=scripts/repo-guard.mjs
+          # The fallback is spelled ./ so that a missing script fails instead of running a package.json script.
+          guard=./scripts/repo-guard.mjs
           if [[ $base != 0000000000000000000000000000000000000000 ]]; then
             copy=${RUNNER_TEMP:?}/guard
             mkdir -p "$copy"
