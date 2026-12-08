@@ -57,7 +57,7 @@ The schemas are exported under `./jsonschema/*` and published to GitHub Pages, f
 
 ## Development
 
-You need Bun 1.4.5+ and [buf](https://buf.build/docs/cli/installation/).
+You need Bun 1.4.5+ and [buf](https://buf.build/docs/cli/installation/). Set `DO_NOT_TRACK=1` in your shell: it turns off Bun's crash reports, and the repository's guards, the Claude Code hooks and the language-server wrapper run Bun with an empty `--config`, which skips any setting in `bunfig.toml`.
 
 ```sh
 bun install
