@@ -1,6 +1,6 @@
 {
   "name": "@goodmustache/sf2e-schema",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Versioned, tool-neutral data model for Starfinder Second Edition game content (Protobuf, TypeScript, JSON Schema).",
   "license": "Apache-2.0",
   "repository": {
