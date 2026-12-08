@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { testEnv } from "./helpers/env.js";
 
 const root = join(import.meta.dirname, "..");
@@ -17,17 +17,19 @@ const wholeLineComment = /^\s*\/\//;
 
 interface Override {
   files: string[];
-  rules: Record<string, string>;
+  rules: Record<string, unknown>;
 }
 interface Config {
   categories: Record<string, string>;
   plugins: string[];
-  rules: Record<string, string>;
+  rules: Record<string, unknown>;
   ignorePatterns: string[];
   jsPlugins?: unknown[];
   overrides: Override[];
 }
 const config = JSON.parse(rawLines.filter((line) => !wholeLineComment.test(line)).join("\n")) as Config;
+
+const base = JSON.parse(readFileSync(join(root, "test", "fixtures", "oxlint-base.json"), "utf8")) as Config;
 
 const TYPE_AWARE = [
   "no-floating-promises",
@@ -66,7 +68,7 @@ const TS_CHECKED = [
 ];
 
 /** Every top-level rule `.oxlintrc.json` enables, with its level, sorted by name. */
-const TOP_RULES: [string, string][] = [
+const TOP_RULES: [string, unknown][] = [
   ["constructor-super", "error"],
   ["for-direction", "error"],
   ["getter-return", "error"],
@@ -97,7 +99,7 @@ const TOP_RULES: [string, string][] = [
   ["no-global-assign", "error"],
   ["no-import-assign", "error"],
   ["no-invalid-regexp", "error"],
-  ["no-irregular-whitespace", "error"],
+  ["no-irregular-whitespace", ["error", { skipJSXText: false, skipRegExps: false, skipTemplates: false }]],
   ["no-loss-of-precision", "error"],
   ["no-misleading-character-class", "error"],
   ["no-new-native-nonconstructor", "error"],
@@ -120,7 +122,19 @@ const TOP_RULES: [string, string][] = [
   ["no-unused-expressions", "error"],
   ["no-unused-labels", "error"],
   ["no-unused-private-class-members", "error"],
-  ["no-unused-vars", "error"],
+  [
+    "no-unused-vars",
+    [
+      "error",
+      {
+        varsIgnorePattern: "^$",
+        argsIgnorePattern: "^$",
+        caughtErrorsIgnorePattern: "^$",
+        destructuredArrayIgnorePattern: "^$",
+        reportVarsOnlyUsedAsTypes: true,
+      },
+    ],
+  ],
   ["no-useless-backreference", "error"],
   ["no-useless-catch", "error"],
   ["no-useless-escape", "error"],
@@ -163,10 +177,47 @@ const TOP_RULES: [string, string][] = [
 
 const PROTECTED = ["scripts/cli.mjs", "scripts/repo-guard.mjs"];
 
-const offRules = (rules: Record<string, string>): string[] =>
+const tsOverride = (c: Config) => c.overrides.find((o) => o.files.includes("**/*.ts"));
+const levelOf = (setting: unknown) => (Array.isArray(setting) ? setting[0] : setting);
+/** The levels at which Oxlint fails the run. Everything else (`0`, `1`, `"off"`, `"allow"`, `"warn"`) lets a violation through. */
+const ENFORCING = [2, "error", "deny"];
+const offRules = (rules: Record<string, unknown>): string[] =>
   Object.entries(rules)
-    .filter(([, level]) => level === "off")
+    .filter(([, setting]) => !ENFORCING.includes(levelOf(setting) as string | number))
     .map(([name]) => name);
+const optionRules = (rules: Record<string, unknown>): string[] =>
+  Object.entries(rules)
+    .filter(([, setting]) => Array.isArray(setting) && setting.length > 1)
+    .map(([name]) => name);
+
+/** Rules configured with options. Each needs a behavioural test below. */
+const WITH_OPTIONS = ["no-irregular-whitespace", "no-unused-vars"];
+
+/** Oxlint through `bun run`, so the `tsgolint` launcher (`#!/usr/bin/env node`) gets Bun's node link. */
+function oxlint(cwd: string, args: string[]) {
+  return spawnSync(process.execPath, ["--no-env-file", "run", "--bun", "oxlint", ...args], {
+    cwd,
+    encoding: "utf8",
+    env: testEnv({ HOME: process.env["HOME"] }),
+  });
+}
+
+/** A temp directory holding the repository's `.oxlintrc.json`, its `node_modules` and a strict `tsconfig.json`. */
+function oxlintDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "oxlint-"));
+  dirs.push(dir);
+  copyFileSync(join(root, ".oxlintrc.json"), join(dir, ".oxlintrc.json"));
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    '{"compilerOptions":{"strict":true,"module":"nodenext","target":"es2023","noEmit":true,"jsx":"preserve"},"include":["**/*.ts","**/*.tsx"]}',
+  );
+  symlinkSync(join(root, "node_modules"), join(dir, "node_modules"));
+  return dir;
+}
+const dirs: string[] = [];
+afterAll(() => {
+  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+});
 
 describe("Oxlint", () => {
   it("[SCHEMA-008] lint runs type-aware Oxlint, then buf lint and buf format", () => {
@@ -182,7 +233,7 @@ describe("Oxlint", () => {
     expect(config.categories["correctness"]).toBe("error");
     expect(config.plugins).toContain("typescript");
     for (const name of TYPE_AWARE) expect(config.rules[`typescript/${name}`], name).toBe("error");
-    expect(config.rules["no-unused-vars"]).toBe("error");
+    expect(levelOf(config.rules["no-unused-vars"])).toBe("error");
     expect(config.rules["typescript/no-explicit-any"]).toBe("error");
     const ts = config.overrides.find((o) => o.files.includes("**/*.ts"));
     expect(ts?.rules["prefer-const"]).toBe("error");
@@ -194,8 +245,84 @@ describe("Oxlint", () => {
     expect(enabled).toEqual(TOP_RULES);
   });
 
+  it("[SCHEMA-008] the base rules match the other repos' rule set", () => {
+    expect(config.rules).toEqual(base.rules);
+    expect(tsOverride(config)?.rules).toEqual(tsOverride(base)?.rules);
+    expect(tsOverride(config)?.files).toEqual(tsOverride(base)?.files);
+  });
+
+  it("[SCHEMA-008] a rule has options only when a test pins what they do", () => {
+    const all = [config, base].flatMap((c) => [c.rules, ...c.overrides.map((o) => o.rules)]);
+    expect([...new Set(all.flatMap(optionRules))].sort()).toEqual(WITH_OPTIONS);
+    expect(
+      offRules({ a: 0, b: ["off"], c: ["error", {}], d: "error", e: ["warn"], f: "allow", g: 1, h: "warn", i: ["allow", {}], j: "deny", k: 2 }),
+    ).toEqual(["a", "b", "e", "f", "g", "h", "i"]);
+  });
+
+  it("[SCHEMA-008] no-unused-vars flags names that start with an underscore", () => {
+    const dir = oxlintDir();
+    writeFileSync(
+      join(dir, "unused.ts"),
+      [
+        "const _x = 1;",
+        "export function f(a: number, _b: number) {",
+        "  return a;",
+        "}",
+        "try {",
+        "  f(1, 2);",
+        "} catch (_e) {",
+        "  f(1, 3);",
+        "}",
+        "const { _y, ...rest } = { _y: 1, z: 2 };",
+        "const [_first, second] = [1, 2];",
+        "export { rest, second };",
+        "",
+      ].join("\n"),
+    );
+    const res = oxlint(dir, ["unused.ts"]);
+    expect(res.status, res.stdout + res.stderr).toBe(1);
+    for (const name of ["_x", "_b", "_e", "_y", "_first"]) expect(res.stdout, name).toContain(`'${name}' is declared here`);
+  });
+
+  it("[SCHEMA-008] no-unused-vars flags a value that is only used as a type", () => {
+    const dir = oxlintDir();
+    writeFileSync(join(dir, "type-only.ts"), "const x = 1;\nexport type T = typeof x;\n");
+    const res = oxlint(dir, ["type-only.ts"]);
+    expect(res.status, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain("'x' is declared here");
+  });
+
+  it("[SCHEMA-008] no-irregular-whitespace flags a no-break space in a template, a regex and JSX text", () => {
+    const dir = oxlintDir();
+    const nbsp = "\u00a0";
+    writeFileSync(join(dir, "template.ts"), "export const t = \x60a" + nbsp + "b\x60;\n");
+    writeFileSync(join(dir, "regex.ts"), "export const r = /a" + nbsp + "b/;\n");
+    writeFileSync(join(dir, "jsx.tsx"), "export const j = <p>a" + nbsp + "b</p>;\n");
+    for (const file of ["template.ts", "regex.ts", "jsx.tsx"]) {
+      const res = oxlint(dir, [file]);
+      expect(res.status, file + res.stdout + res.stderr).toBe(1);
+      expect(res.stdout, file).toContain("no-irregular-whitespace");
+    }
+  });
+
+  it("[SCHEMA-008] Oxlint doesn't run the TypeScript-only comment, alias and reference rules on JavaScript", () => {
+    const dir = oxlintDir();
+    const source =
+      '/// <reference path="./other.ts" />\n' +
+      "export function f() {\n  // @ts-ignore\n  const self = this;\n  return self;\n}\n";
+    writeFileSync(join(dir, "plain.mjs"), source);
+    writeFileSync(join(dir, "typed.ts"), source);
+    const js = oxlint(dir, ["plain.mjs"]);
+    expect(js.status, js.stdout + js.stderr).toBe(0);
+    const ts = oxlint(dir, ["typed.ts"]);
+    expect(ts.status, ts.stdout + ts.stderr).toBe(1);
+    expect(ts.stdout).toContain("ban-ts-comment");
+    expect(ts.stdout).toContain("no-this-alias");
+    expect(ts.stdout).toContain("triple-slash-reference");
+  });
+
   it("[SCHEMA-008] the config ignores generated and build output", () => {
-    expect(config.ignorePatterns).toEqual(expect.arrayContaining(["**/gen/", "**/dist/", "**/build/", "**/.svelte-kit/", "**/node_modules/"]));
+    expect(config.ignorePatterns).toEqual(["**/gen/", "**/dist/", "**/build/", "**/.svelte-kit/", "**/node_modules/"]);
   });
 
   it("[SCHEMA-008] every comment in the config is a whole line", () => {
