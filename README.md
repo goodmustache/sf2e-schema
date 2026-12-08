@@ -86,7 +86,7 @@ sf2e-schema reads no repository variables. See [docs/versioning.md](docs/version
 
 ## Contributing with Claude Code
 
-1. Run `scripts/setup-claude.sh` once per clone. It sets `core.hooksPath` to `.githooks`, whose hooks refuse a commit or a branch update that would add a PDF or `raw/` output, and installs the Claude Code plugins enabled in `.claude/settings.json`.
+1. Run `scripts/setup-claude.sh` once per clone. It sets `core.hooksPath` to `guard-git/githooks`, whose hooks refuse a commit or a branch update that would add a PDF or `raw/` output, and installs the Claude Code plugins enabled in `.claude/settings.json`. The hooks come from the [guard-git](https://github.com/goodmustache/guard-git) subtree in `guard-git/`; its [README](guard-git/README.md) describes how to update it.
 2. Work specs-first. Update the living spec in `docs/specs/` before you change code, and cite requirement IDs in your tests. See [docs/specs/README.md](docs/specs/README.md) and [CLAUDE.md](CLAUDE.md).
 
 ## Legal

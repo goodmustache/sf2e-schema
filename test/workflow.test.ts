@@ -45,10 +45,14 @@ const git = (dir: string, ...args: string[]) => {
   expect(r.status).toBe(0);
   return r.stdout.trim();
 };
-/** A repository with the real scripts. */
+/** A repository with the real scripts and the guard-git modules they import. */
 function scriptsRepo(): string {
   const dir = tempDir("repo-");
   cpSync(join(root, "scripts"), join(dir, "scripts"), { recursive: true });
+  for (const f of ["forbidden.mjs", "log.mjs"]) {
+    mkdirSync(join(dir, "guard-git"), { recursive: true });
+    cpSync(join(root, "guard-git", f), join(dir, "guard-git", f));
+  }
   git(dir, "init", "-q");
   return dir;
 }
@@ -766,6 +770,7 @@ describe("CI and changelog", () => {
       at(isNoNode),
       at((s) => s.name === "Every commit adds no forbidden file"),
       run("bun run guard"),
+      run("bun scripts/guard-git-drift.mjs"),
       at((s) => s.uses?.startsWith("actions/cache@") === true),
       run("bun install --frozen-lockfile"),
       run("bun run spec:check"),
@@ -780,6 +785,13 @@ describe("CI and changelog", () => {
     expect(steps[at((s) => s.name === "Repo guard")].run).toBe("bun run guard");
   });
 
+  it("[SCHEMA-009] CI's check job runs the guard-git drift check unconditionally, in its own step", () => {
+    const steps = ci.jobs["check"].steps.filter((s) => s.run === "bun scripts/guard-git-drift.mjs");
+    expect(steps).toHaveLength(1);
+    expect(steps[0].if).toBeUndefined();
+    expect(steps[0]["continue-on-error"]).toBeUndefined();
+  });
+
   it.each(["0.2.0", "0.1.0"])("[RELEASE-003] the changelog has a section for %s without generated notes", (v) => {
     const section = changelogSection(read("CHANGELOG.md"), v);
     expect(section).toBeTruthy();
@@ -792,10 +804,10 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
   const step = ci.jobs["check"].steps.find((s) => s.name === "Every commit adds no forbidden file")!;
   const ZERO = "0".repeat(40);
 
-  /** A repository with commits c0 (the real scripts), c1 (adds x.pdf) and c2 (removes it). */
+  /** A repository with commits c0 (the real scripts and guard-git modules), c1 (adds x.pdf) and c2 (removes it). */
   function history() {
     const dir = scriptsRepo();
-    git(dir, "add", "scripts");
+    git(dir, "add", "scripts", "guard-git");
     git(dir, "commit", "-q", "-m", "c0");
     writeFileSync(join(dir, "x.pdf"), "x");
     git(dir, "add", "x.pdf");
@@ -847,6 +859,11 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
     expect(step.if).toBeUndefined();
     expect(step["continue-on-error"]).toBeUndefined();
     expect(step.run).not.toContain("${{");
+  });
+
+  it("[SCHEMA-006] extracts the base's repo-guard, cli.mjs and the guard-git modules they import", () => {
+    // Kills dropping a path: repo-guard and cli.mjs import ../guard-git/forbidden.mjs and ../guard-git/log.mjs.
+    expect(step.run).toContain('git archive "$base" scripts/repo-guard.mjs scripts/cli.mjs guard-git/forbidden.mjs guard-git/log.mjs 2>/dev/null | tar -x -C "$copy"');
   });
 
   it("runs every bun without BUN_OPTIONS, BUN_INSPECT*, or the checkout's .env, bunfig.toml or tsconfig", () => {
@@ -935,11 +952,13 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
     ["has a repo-guard that ignores --commits", { "scripts/repo-guard.mjs": OLD }],
     ["has a repo-guard that refuses --commits", { "scripts/repo-guard.mjs": REFUSES }],
     ["has no scripts/cli.mjs", { "scripts/cli.mjs": null }],
+    ["has no guard-git/log.mjs", { "guard-git/log.mjs": null }],
+    ["has no guard-git/forbidden.mjs", { "guard-git/forbidden.mjs": null }],
   ])("runs the checked-out repo-guard when the base commit %s", (_name, base) => {
     // Kills dropping the fallback (the base copy would pass or fail to extract), and a probe that accepts any refusal.
     const { dir, c0 } = history();
     const old = commit(dir, base);
-    git(dir, "checkout", "-q", c0, "--", "scripts");
+    git(dir, "checkout", "-q", c0, "--", "scripts", "guard-git");
     const head = commit(dir, { "y.pdf": "y" });
     expect(runStep(dir, { event_name: "pull_request", base: old, head })).toMatchObject({
       status: 1,

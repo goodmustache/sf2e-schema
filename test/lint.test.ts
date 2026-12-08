@@ -321,8 +321,8 @@ describe("Oxlint", () => {
     expect(ts.stdout).toContain("triple-slash-reference");
   });
 
-  it("[SCHEMA-008] the config ignores generated and build output", () => {
-    expect(config.ignorePatterns).toEqual(["**/gen/", "**/dist/", "**/build/", "**/.svelte-kit/", "**/node_modules/"]);
+  it("[SCHEMA-008] the config ignores generated and build output and the guard-git/ subtree, which lints itself", () => {
+    expect(config.ignorePatterns).toEqual(["**/gen/", "guard-git/", "**/dist/", "**/build/", "**/.svelte-kit/", "**/node_modules/"]);
   });
 
   it("[SCHEMA-008] every comment in the config is a whole line", () => {
