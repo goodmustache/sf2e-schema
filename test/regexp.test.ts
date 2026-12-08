@@ -132,6 +132,19 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
     expect(sourceFiles(["test"], [".ts"])).toContain("test/regexp.test.ts");
   });
 
+  it("[RELEASE-009] the scan skips the guard-git/ subtree, whose own tests scan it", () => {
+    const base = mkdtempSync(join(tmpdir(), "regexp-guard-git-"));
+    try {
+      for (const f of ["guard-git/a.mjs", "scripts/b.mjs", "scripts/guard-git/c.mjs"]) {
+        mkdirSync(join(base, f, ".."), { recursive: true });
+        writeFileSync(join(base, f), "// x\n");
+      }
+      expect(sourceFiles(["."], [".mjs"], base).sort()).toEqual(["scripts/b.mjs", "scripts/guard-git/c.mjs"]);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it("[RELEASE-009] the scan allows a function replacement that does not return an empty string, and a built regex whose text is a literal's", () => {
     for (const source of [
       `const full = t.replace(${TAG}, (m, n) => vars[n]);`,

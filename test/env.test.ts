@@ -204,6 +204,19 @@ describe("child process environments in test/ [RELEASE-010]", () => {
     expect(sourceFiles(["test"], [".ts"])).toContain("test/env.test.ts");
   });
 
+  it("[RELEASE-010] the scan skips the guard-git/ subtree, whose own tests scan it", () => {
+    const base = mkdtempSync(join(tmpdir(), "env-guard-git-"));
+    try {
+      for (const f of ["guard-git/a.ts", "test/b.ts"]) {
+        mkdirSync(join(base, f, ".."), { recursive: true });
+        writeFileSync(join(base, f), "spawnSync(cmd, args, { env: process.env });\n");
+      }
+      expect([...new Set(scan(["."], [".ts"], base).map((v) => v.split(":")[0]))]).toEqual(["test/b.ts"]);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it("[RELEASE-010] the scan flags a shorthand env that is destructured", () => {
     for (const source of [
       'const env = testEnv();\nfunction run({ cwd, env }) { spawnSync("a", [], { cwd, env }) }',

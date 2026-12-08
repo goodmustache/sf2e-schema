@@ -182,11 +182,11 @@ export function violations(source: string, file?: string): string[] {
   return out;
 }
 
-/** The files under `dirs` (relative to `base`, the repository root by default) that have the extension, skipping `node_modules`. */
+/** The files under `dirs` (relative to `base`, the repository root by default) that have the extension, skipping `node_modules` and the `guard-git/` subtree at the base. */
 export function sourceFiles(dirs: string[], extensions: string[], base: string = root): string[] {
   const walk = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.name === "node_modules" ? [] : e.isDirectory() ? walk(join(dir, e.name)) : extensions.some((x) => e.name.endsWith(x)) ? [join(dir, e.name)] : [],
+      e.name === "node_modules" || join(dir, e.name) === join(base, "guard-git") ? [] : e.isDirectory() ? walk(join(dir, e.name)) : extensions.some((x) => e.name.endsWith(x)) ? [join(dir, e.name)] : [],
     );
   return dirs.flatMap((d) => walk(join(base, d))).map((f) => relative(base, f));
 }

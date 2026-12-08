@@ -164,6 +164,7 @@
   ],
   "ignorePatterns": [
     "**/gen/",
+    "guard-git/",
     "**/dist/",
     "**/build/",
     "**/.svelte-kit/",

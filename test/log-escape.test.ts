@@ -396,6 +396,16 @@ describe("buf-breaking.mjs and spec-check.mjs log escaping [RELEASE-009]", () =>
     expect(r.stdout).not.toContain("##[");
   });
 
+  it("[SCHEMA-007] spec-check skips the guard-git/ subtree, whose tests cite the GUARD IDs of its own spec", () => {
+    const dir = tempDir("log-spec-");
+    mkdirSync(join(dir, "docs", "specs"), { recursive: true });
+    mkdirSync(join(dir, "guard-git", "test"), { recursive: true });
+    writeFileSync(join(dir, "docs", "specs", "a.md"), "---\nstatus: implemented\n---\n");
+    writeFileSync(join(dir, "guard-git", "test", "a.test.ts"), "// [GUARD" + "-001]\n");
+    const r = runScript("spec-check.mjs", [], dir, { PATH: GIT_ENV.PATH });
+    expect(r).toMatchObject({ status: 0, stdout: "spec-check: 0 requirement(s), 0 referenced by tests\n" });
+  });
+
   function specRoot(files: Record<string, string>): string {
     const dir = tempDir("log-spec-");
     mkdirSync(join(dir, "docs", "specs"), { recursive: true });
