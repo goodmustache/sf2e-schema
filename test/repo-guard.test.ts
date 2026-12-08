@@ -1,6 +1,6 @@
 // The repository guard: no source PDF or raw/ output is tracked, staged or added by a commit (SCHEMA-006, SCHEMA-007).
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
@@ -211,5 +211,67 @@ describe("repository hygiene", () => {
   it("[SCHEMA-007] repo-guard refuses an argument it doesn't know, printed escaped", () => {
     const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--stage\n::error::x"], { cwd: staging({}), encoding: "utf8", env: testEnv() });
     expect(res).toMatchObject({ status: 1, stdout: "", stderr: `repo-guard: unknown argument ${escapeForLog("--stage\n::error::x")}\n` });
+  });
+});
+
+describe("repo-guard without a usable guard-git/ [SCHEMA-007]", () => {
+  /** A repository holding a copy of scripts/ and, when `forbidden` is given, a guard-git/forbidden.mjs with that text. */
+  function withoutGuardGit(forbidden?: string): string {
+    const dir = tempDir("repo-guard-nogit-");
+    cpSync(join(REPO, "scripts"), join(dir, "scripts"), { recursive: true });
+    if (forbidden !== undefined) {
+      mkdirSync(join(dir, "guard-git"));
+      writeFileSync(join(dir, "guard-git/forbidden.mjs"), forbidden);
+    }
+    execFileSync("git", ["init", "-q"], { cwd: dir, env: testEnv() });
+    return dir;
+  }
+
+  const run = (dir: string) => spawnSync(process.execPath, ["--no-env-file", join(dir, "scripts/repo-guard.mjs"), "--staged"], { cwd: dir, encoding: "utf8", env: testEnv() });
+
+  it("[SCHEMA-007] a missing guard-git/ fails in one line, with nothing on stdout", () => {
+    const res = run(withoutGuardGit());
+    expect(res.status).toBe(1);
+    expect(res.stdout).toBe("");
+    expect(res.stderr).toMatch(/^repo-guard: guard-git\/ is missing or incomplete: [\x20-\x7e]+\n$/);
+  });
+
+  it("[SCHEMA-007] a guard-git/forbidden.mjs that throws fails in one line, escaped without escapeForLog", () => {
+    const res = run(withoutGuardGit('throw new Error("boom\\n::error::x \\u00e9");\n'));
+    expect(res.status).toBe(1);
+    expect(res.stdout).toBe("");
+    expect(res.stderr).toBe("repo-guard: guard-git/ is missing or incomplete: boom?::error::x ??\n");
+  });
+
+  it("[SCHEMA-007] the local escape writes # as ?, so no ##[ reaches stderr", () => {
+    const res = run(withoutGuardGit('throw new Error("x ##[warning]y");\n'));
+    expect(res.status).toBe(1);
+    expect(res.stdout).toBe("");
+    expect(res.stderr).toBe("repo-guard: guard-git/ is missing or incomplete: x ??[warning]y\n");
+    expect(res.stderr).not.toContain("##[");
+  });
+
+  it("[SCHEMA-007] a guard-git/forbidden.mjs without a forbidden export fails in the same line", () => {
+    const res = run(withoutGuardGit("export const other = 1;\n"));
+    expect(res.status).toBe(1);
+    expect(res.stdout).toBe("");
+    expect(res.stderr).toBe("repo-guard: guard-git/ is missing or incomplete: guard-git/forbidden.mjs has no forbidden export\n");
+  });
+
+  it("[SCHEMA-007] a real forbidden.mjs without log.mjs fails in one line", () => {
+    const dir = withoutGuardGit();
+    mkdirSync(join(dir, "guard-git"));
+    cpSync(join(REPO, "guard-git/forbidden.mjs"), join(dir, "guard-git/forbidden.mjs"));
+    const res = run(dir);
+    expect(res.status).toBe(1);
+    expect(res.stdout).toBe("");
+    expect(res.stderr).toMatch(/^repo-guard: guard-git\/ is missing or incomplete: [\x20-\x7e]+\n$/);
+  });
+
+  it("[SCHEMA-007] runs as before when guard-git/ is complete", () => {
+    const dir = withoutGuardGit();
+    cpSync(join(REPO, "guard-git"), join(dir, "guard-git"), { recursive: true });
+    const res = run(dir);
+    expect(res).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 });
