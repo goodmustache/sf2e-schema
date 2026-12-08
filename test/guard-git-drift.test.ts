@@ -35,17 +35,27 @@ function repo(prefix: string): string {
   return dir;
 }
 
-/** An upstream with `v0.1.0` on its first commit and a second commit on `main`, untagged unless `tagSecond` is set, then `v0.2.0`; returns its file:// URL. */
-function upstream(tagSecond = false): string {
-  const dir = repo("drift-up-");
-  write(dir, "guard-git.mjs", "// one\n");
-  git(dir, "add", ".");
-  git(dir, "commit", "-q", "-m", "one");
-  git(dir, "tag", "v0.1.0");
-  write(dir, "guard-git.mjs", "// two\n");
-  git(dir, "commit", "-q", "-am", "two");
-  if (tagSecond) git(dir, "tag", "v0.2.0");
-  return `file://${dir}`;
+/** An empty upstream repository. */
+function upstream(): string {
+  return repo("drift-up-");
+}
+
+/** Commits a change to `up` and returns the commit; tags it when `tag` is given. */
+function commit(up: string, tag?: string): string {
+  write(up, "guard-git.mjs", `// ${tag ?? "untagged"}\n`);
+  git(up, "add", ".");
+  git(up, "commit", "-q", "-m", tag ?? "untagged");
+  if (tag !== undefined) git(up, "tag", tag);
+  return git(up, "rev-parse", "HEAD");
+}
+
+/** Commits a change to `up` and tags it `tag`; returns the commit. */
+function release(up: string, tag: string): string {
+  return commit(up, tag);
+}
+
+function url(up: string): string {
+  return `file://${up}`;
 }
 
 /** A host whose guard-git/ is a squash of upstream's `ref`. */
@@ -62,28 +72,40 @@ function check(cwd: string, remote: string) {
   return spawnSync(process.execPath, ["--no-env-file", script, "--remote", remote], { cwd, encoding: "utf8", env: testEnv(), timeout: 20_000 });
 }
 
+/** The commit named by a drift message, anchored on the whole single-line message. */
+function differsFrom(stderr: string): string | undefined {
+  return /^guard-git-drift: guard-git\/ differs from ([0-9a-f]{40}): tree [0-9a-f]{40}, upstream [0-9a-f]{40}\n$/.exec(stderr)?.[1];
+}
+
+const OK = { status: 0, stdout: "guard-git-drift: ok\n", stderr: "" };
+
 describe("scripts/guard-git-drift.mjs [SCHEMA-009]", () => {
   it("[SCHEMA-009] passes on an unedited squash of a tagged commit", () => {
-    const remote = upstream();
-    const r = check(host(remote, "v0.1.0"), remote);
-    expect(r).toMatchObject({ status: 0, stdout: "guard-git-drift: ok\n", stderr: "" });
+    const up = upstream();
+    release(up, "v0.1.0");
+    expect(check(host(url(up), "v0.1.0"), url(up))).toMatchObject(OK);
   });
 
   it("[SCHEMA-009] fails when a file under guard-git/ was edited", () => {
-    const remote = upstream();
-    const dir = host(remote, "v0.1.0");
+    const up = upstream();
+    const v1 = release(up, "v0.1.0");
+    const dir = host(url(up), "v0.1.0");
     write(dir, "guard-git/guard-git.mjs", "// edited\n");
     git(dir, "commit", "-q", "-am", "edit");
-    const r = check(dir, remote);
+    const r = check(dir, url(up));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("guard-git/ differs from");
+    expect(r.stdout).toBe("");
+    expect(differsFrom(r.stderr)).toBe(v1);
   });
 
   it("[SCHEMA-009] fails when the squash is of an untagged upstream commit", () => {
-    const remote = upstream();
-    const r = check(host(remote, "main"), remote);
+    const up = upstream();
+    release(up, "v0.1.0");
+    const untagged = commit(up);
+    const r = check(host(url(up), "main"), url(up));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("is not reachable from a v* tag");
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toBe(`guard-git-drift: ${untagged} is not reachable from a v* tag of ${JSON.stringify(url(up))}\n`);
   });
 
   it("[SCHEMA-009] fails when no commit has a git-subtree-dir trailer", () => {
@@ -91,9 +113,10 @@ describe("scripts/guard-git-drift.mjs [SCHEMA-009]", () => {
     write(dir, "guard-git/guard-git.mjs", "// one\n");
     git(dir, "add", ".");
     git(dir, "commit", "-q", "-m", "copied by hand");
-    const r = check(dir, upstream());
+    const r = check(dir, url(upstream()));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("no commit has a git-subtree-dir: guard-git trailer");
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toBe("guard-git-drift: no commit has a git-subtree-dir: guard-git trailer\n");
   });
 
   it("[SCHEMA-009] fails when the newest subtree commit has no git-subtree-split trailer", () => {
@@ -101,42 +124,63 @@ describe("scripts/guard-git-drift.mjs [SCHEMA-009]", () => {
     write(dir, "guard-git/guard-git.mjs", "// one\n");
     git(dir, "add", ".");
     git(dir, "commit", "-q", "-m", "Squashed\n\ngit-subtree-dir: guard-git");
-    const r = check(dir, upstream());
+    const head = git(dir, "rev-parse", "HEAD");
+    const r = check(dir, url(upstream()));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("has no valid git-subtree-split trailer");
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toBe(`guard-git-drift: commit ${head} has no valid git-subtree-split trailer\n`);
   });
 
   it("[SCHEMA-009] uses the newest subtree squash", () => {
-    const remote = upstream(true);
-    const dir = host(remote, "v0.1.0");
-    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", remote, "v0.2.0");
-    const r = check(dir, remote);
-    expect(r).toMatchObject({ status: 0, stdout: "guard-git-drift: ok\n", stderr: "" });
+    const up = upstream();
+    release(up, "v0.1.0");
+    release(up, "v0.2.0");
+    const dir = host(url(up), "v0.1.0");
+    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", url(up), "v0.2.0");
+    expect(check(dir, url(up))).toMatchObject(OK);
+  });
+
+  it("[SCHEMA-009] uses the newest squash, not the highest tag, when it is an older tag", () => {
+    const up = upstream();
+    release(up, "v0.1.0");
+    release(up, "v0.2.0");
+    const dir = host(url(up), "v0.1.0");
+    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", url(up), "v0.2.0");
+    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", url(up), "v0.1.0");
+    expect(git(dir, "rev-parse", "HEAD:guard-git")).toBe(git(up, "rev-parse", "v0.1.0^{tree}"));
+    expect(check(dir, url(up))).toMatchObject(OK);
   });
 
   it("[SCHEMA-009] fails when guard-git/ is the older tag's tree after a newer squash", () => {
-    const remote = upstream(true);
-    const dir = host(remote, "v0.1.0");
-    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", remote, "v0.2.0");
-    write(dir, "guard-git/guard-git.mjs", "// one\n");
+    const up = upstream();
+    release(up, "v0.1.0");
+    const v2 = release(up, "v0.2.0");
+    const dir = host(url(up), "v0.1.0");
+    git(dir, "subtree", "pull", "--prefix", "guard-git", "--squash", url(up), "v0.2.0");
+    write(dir, "guard-git/guard-git.mjs", "// v0.1.0\n");
     git(dir, "commit", "-q", "-am", "revert to v0.1.0");
-    const r = check(dir, remote);
+    expect(git(dir, "rev-parse", "HEAD:guard-git")).toBe(git(up, "rev-parse", "v0.1.0^{tree}"));
+    const r = check(dir, url(up));
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("guard-git/ differs from");
+    expect(r.stdout).toBe("");
+    expect(differsFrom(r.stderr)).toBe(v2);
   });
 
   it("[SCHEMA-009] fails when the remote can't be reached", () => {
-    const remote = upstream();
-    const dir = host(remote, "v0.1.0");
+    const up = upstream();
+    release(up, "v0.1.0");
+    const dir = host(url(up), "v0.1.0");
     const r = check(dir, `file://${join(tempDir("drift-gone-"), "missing")}`);
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/^guard-git-drift: git fetch failed: /);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toMatch(/^guard-git-drift: git fetch failed: [^\n]*\n$/);
   });
 
   it("[SCHEMA-009] prints a rejected argument escaped on one line", () => {
     const r = spawnSync(process.execPath, ["--no-env-file", script, "\n::error::x"], { cwd: tempDir("drift-arg-"), encoding: "utf8", env: testEnv(), timeout: 20_000 });
     expect(r.status).toBe(1);
-    expect(r.stderr.trimEnd().split("\n")).toHaveLength(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toMatch(/^guard-git-drift: usage: [^\n]*\n$/);
     expect(r.stderr).not.toContain("::error::x\n");
   });
 });
