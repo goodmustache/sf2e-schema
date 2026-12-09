@@ -79,7 +79,7 @@ A fork publishes both channels under its own name with no code change. Once:
 
 1. Enable Actions and the schedule on the fork. GitHub disables schedules in new forks, and again after 60 days without activity.
 2. Set Pages to "GitHub Actions" (Settings, Pages, Source).
-3. Leave immutable releases off, because publishing adds assets to the delta release, prunes old ones (sparing any uploaded within the last 30 minutes) and moves its tag. Rebuilding a semver release also adds an asset to a published release. Immutable releases don't allow any of this.
+3. Leave immutable releases off, because publishing adds assets to the delta release, prunes old ones (an asset uploaded in the last 30 minutes is never pruned) and moves its tag. Rebuilding a semver release also adds an asset to a published release. Immutable releases don't allow any of this.
 4. Update the contact in [LEGAL.md](LEGAL.md). This is legal text, and the one intended edit.
 
 sf2e-schema reads no repository variables. See [docs/versioning.md](docs/versioning.md) for the channels and how a release is cut.
