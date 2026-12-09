@@ -7,8 +7,11 @@
 // lists adds one (SCHEMA-006, SCHEMA-007).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { forbidden } from "../guard-git/forbidden.mjs";
-import { errorForLog, escapeForLog } from "./cli.mjs";
+
+// Loaded in the main block below; guard-git/ can be missing.
+let errorForLog;
+let escapeForLog;
+let forbidden;
 
 /**
  * The paths `git <args>` lists, NUL-separated. Paths come from `-z`, so a path git would quote (non-ASCII, control
@@ -118,6 +121,18 @@ function main(args) {
 }
 
 if (import.meta.main) {
+  // guard-git/ is a subtree that can be missing or incomplete, and escapeForLog lives in it, so a failed load is reported with
+  // a local escape: each byte that isn't printable ASCII, and each #, is written as ?.
+  try {
+    ({ forbidden } = await import("../guard-git/forbidden.mjs"));
+    if (typeof forbidden !== "function") throw new Error("guard-git/forbidden.mjs has no forbidden export");
+    ({ errorForLog, escapeForLog } = await import("./cli.mjs"));
+  } catch (e) {
+    const text = String(e instanceof Error ? e.message : e);
+    const escaped = Array.from(Buffer.from(text, "utf8"), (byte) => (byte >= 0x20 && byte <= 0x7e && byte !== 0x23 ? String.fromCharCode(byte) : "?")).join("");
+    console.error("repo-guard: guard-git/ is missing or incomplete: " + escaped);
+    process.exit(1);
+  }
   try {
     main(process.argv.slice(2));
   } catch (e) {
