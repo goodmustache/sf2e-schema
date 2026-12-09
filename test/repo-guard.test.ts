@@ -44,12 +44,10 @@ describe("repository hygiene", () => {
     expect(res).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 
-  it("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked", () => {
-    for (const bad of ["book.pdf", "raw/extract.txt"]) {
-      const dir = guarded({ [bad]: "x" });
-      const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
-      expect(res).toMatchObject({ status: 1, stdout: `ERROR forbidden file is tracked: ${JSON.stringify(bad)}\n`, stderr: "" });
-    }
+  it.each(["book.pdf", "raw/extract.txt"])("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked (%j)", (bad) => {
+    const dir = guarded({ [bad]: "x" });
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
+    expect(res).toMatchObject({ status: 1, stdout: `ERROR forbidden file is tracked: ${JSON.stringify(bad)}\n`, stderr: "" });
   });
 
   /** A git repository (no legal notices) with `files` written and `staged` staged, ignoring PDFs and raw/ as this repository does. */

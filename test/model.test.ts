@@ -898,13 +898,11 @@ describe("dates (MODEL-029)", () => {
     ["Provenance", (d) => ({ sourceId: "example", releaseDate: d })],
     ["ManifestRelease", (d) => ({ releaseDate: d, path: "v1/x.json", sha256: "a".repeat(64) })],
   ];
-  it("[MODEL-029] every date field accepts YYYY-MM-DD and rejects other forms", () => {
-    for (const [message, make] of cases) {
-      const v = strictValidator(message);
-      expect(v(make("2026-01-15")), `${message} 2026-01-15`).toBe(true);
-      for (const bad of ["2026-1-15", "2026-01-5", "20260115", "15/01/2026"]) {
-        expect(v(make(bad)), `${message} ${bad}`).toBe(false);
-      }
+  it.each(cases)("[MODEL-029] every date field accepts YYYY-MM-DD and rejects other forms (%j)", (message, make) => {
+    const v = strictValidator(message);
+    expect(v(make("2026-01-15")), `${message} 2026-01-15`).toBe(true);
+    for (const bad of ["2026-1-15", "2026-01-5", "20260115", "15/01/2026"]) {
+      expect(v(make(bad)), `${message} ${bad}`).toBe(false);
     }
   });
 });
@@ -918,11 +916,9 @@ describe("review fixes: documented rules", () => {
     }
   });
 
-  it("[MODEL-012] the S2 duties cover PATCH body members and unique local ids", () => {
-    for (const doc of [readDoc("model.md"), readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8")]) {
-      expect(doc).toMatch(/fieldMask[^\n]*body member[^\n]*target/);
-      expect(doc).toMatch(/`Effect\.id`[^\n]*`ChoiceSet\.id`[^\n]*unique within/);
-    }
+  it.each([readDoc("model.md"), readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8")])("[MODEL-012] the S2 duties cover PATCH body members and unique local ids (%j)", (doc) => {
+    expect(doc).toMatch(/fieldMask[^\n]*body member[^\n]*target/);
+    expect(doc).toMatch(/`Effect\.id`[^\n]*`ChoiceSet\.id`[^\n]*unique within/);
   });
 
   it("[MODEL-014] the package ships buf.yaml and buf.lock and documents the protovalidate dependency", () => {
