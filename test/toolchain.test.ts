@@ -24,10 +24,11 @@ describe("Bun as runtime and package manager", () => {
     expect(pkg.engines).toEqual({ bun: ">=1.4.5" });
   });
 
+  it.each(["breaking", "spec:check", "guard", "release:check"])("[RELEASE-007] the %s script runs a script on Bun", (name) => {
+    expect(pkg.scripts[name]).toMatch(/^bun scripts\//);
+  });
+
   it("[RELEASE-007] package scripts run on Bun", () => {
-    for (const name of ["breaking", "spec:check", "guard", "release:check"]) {
-      expect(pkg.scripts[name]).toMatch(/^bun scripts\//);
-    }
     expect(pkg.scripts["test"]).toBe("bun --bun vitest run");
     for (const [name, script] of Object.entries(pkg.scripts)) {
       expect(script, name).not.toContain("pnpm");
@@ -99,7 +100,7 @@ describe("hooks on Bun without tree config", () => {
       return { status: result.status, stderr: result.stderr, left: readdirSync(tmp) };
     };
     const missing = run("/usr/bin:/bin", "git commit --no-verify -m x");
-    expect(missing.stderr).toContain("bun");
+    expect(missing.stderr).toMatch(/^env: [^\n]*bun[^\n]*\n(?:env: [^\n]*\n)*$/);
     expect(missing.status).toBe(2);
     expect(missing.left).toEqual([]);
     const allowed = run(`${dirname(process.execPath)}:/usr/bin:/bin`, "echo hi");
@@ -128,7 +129,7 @@ describe("hooks on Bun without tree config", () => {
     });
     expect(PRE_TOOL_USE).toContain("bun --no-env-file --config=\"$f\" --tsconfig-override=\"$f\" ");
     expect(result.status).toBe(2);
-    expect(result.stderr.startsWith("Blocked by guard-git/guard-git.mjs:")).toBe(true);
+    expect(result.stderr).toEqual("Blocked by guard-git/guard-git.mjs: `git commit --no-verify` and `-n` are not allowed: they skip the pre-commit hook that refuses PDFs and raw/ output.\n");
     expect(existsSync(join(dir, "planted"))).toBe(false);
     expect(preload.ran()).toEqual([]);
   });
@@ -209,7 +210,7 @@ describe("hooks on Bun without tree config", () => {
     const dir = stopHookDir(PROBE_KEYS);
     const r = runStopHook(dir, `{"stop_hook_active":${value}}`);
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toContain("systemMessage");
+    expect(r.stdout).toEqual(JSON.stringify({ systemMessage: "spec:check is failing — specs and tests are out of sync. Run the spec-gap-audit skill.\n" }));
   });
 
   it("[SCHEMA-007] stop-spec-check stays silent when stop_hook_active is true", () => {

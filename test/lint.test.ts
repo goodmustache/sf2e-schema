@@ -259,7 +259,13 @@ describe("Oxlint", () => {
     ).toEqual(["a", "b", "e", "f", "g", "h", "i"]);
   });
 
-  it("[SCHEMA-008] no-unused-vars flags names that start with an underscore", () => {
+  it.each([
+    ["a variable", "_x", "Variable '_x' is declared but never used. Unused variables should match /^$/."],
+    ["a parameter", "_b", "Parameter '_b' is declared but never used. Unused parameters should match /^$/."],
+    ["a caught error", "_e", "Catch parameter '_e' is caught but never used. Unused caught errors should match /^$/."],
+    ["a destructured property", "_y", "Variable '_y' is declared but never used. Unused variables should match /^$/."],
+    ["a destructured element", "_first", "Variable '_first' is declared but never used. Unused variables should match /^$/."],
+  ])("[SCHEMA-008] no-unused-vars flags %s whose name starts with an underscore", (_what, _name, message) => {
     const dir = oxlintDir();
     writeFileSync(
       join(dir, "unused.ts"),
@@ -281,7 +287,7 @@ describe("Oxlint", () => {
     );
     const res = oxlint(dir, ["unused.ts"]);
     expect(res.status, res.stdout + res.stderr).toBe(1);
-    for (const name of ["_x", "_b", "_e", "_y", "_first"]) expect(res.stdout, name).toContain(`'${name}' is declared here`);
+    expect(res.stdout.split("\n")).toContainEqual(`  x eslint(no-unused-vars): ${message}`);
   });
 
   it("[SCHEMA-008] no-unused-vars flags a value that is only used as a type", () => {
@@ -289,20 +295,19 @@ describe("Oxlint", () => {
     writeFileSync(join(dir, "type-only.ts"), "const x = 1;\nexport type T = typeof x;\n");
     const res = oxlint(dir, ["type-only.ts"]);
     expect(res.status, res.stdout + res.stderr).toBe(1);
-    expect(res.stdout).toContain("'x' is declared here");
+    expect(res.stdout.split("\n")).toContainEqual("  x eslint(no-unused-vars): Variable is declared but only used as a type. Unused variables should match /^$/.");
   });
 
-  it("[SCHEMA-008] no-irregular-whitespace flags a no-break space in a template, a regex and JSX text", () => {
+  it.each([
+    ["a template", "template.ts", "export const t = \x60a\u00a0b\x60;\n"],
+    ["a regex", "regex.ts", "export const r = /a\u00a0b/;\n"],
+    ["JSX text", "jsx.tsx", "export const j = <p>a\u00a0b</p>;\n"],
+  ])("[SCHEMA-008] no-irregular-whitespace flags a no-break space in %s", (_where, file, source) => {
     const dir = oxlintDir();
-    const nbsp = "\u00a0";
-    writeFileSync(join(dir, "template.ts"), "export const t = \x60a" + nbsp + "b\x60;\n");
-    writeFileSync(join(dir, "regex.ts"), "export const r = /a" + nbsp + "b/;\n");
-    writeFileSync(join(dir, "jsx.tsx"), "export const j = <p>a" + nbsp + "b</p>;\n");
-    for (const file of ["template.ts", "regex.ts", "jsx.tsx"]) {
-      const res = oxlint(dir, [file]);
-      expect(res.status, file + res.stdout + res.stderr).toBe(1);
-      expect(res.stdout, file).toContain("no-irregular-whitespace");
-    }
+    writeFileSync(join(dir, file), source);
+    const res = oxlint(dir, [file]);
+    expect(res.status, file + res.stdout + res.stderr).toBe(1);
+    expect(res.stdout.split("\n")).toContainEqual("  x eslint(no-irregular-whitespace): Unexpected irregular whitespace");
   });
 
   it("[SCHEMA-008] Oxlint doesn't run the TypeScript-only comment, alias and reference rules on JavaScript", () => {
@@ -316,9 +321,10 @@ describe("Oxlint", () => {
     expect(js.status, js.stdout + js.stderr).toBe(0);
     const ts = oxlint(dir, ["typed.ts"]);
     expect(ts.status, ts.stdout + ts.stderr).toBe(1);
-    expect(ts.stdout).toContain("ban-ts-comment");
-    expect(ts.stdout).toContain("no-this-alias");
-    expect(ts.stdout).toContain("triple-slash-reference");
+    const lines = ts.stdout.split("\n");
+    expect(lines).toContainEqual('  x typescript(ban-ts-comment): Use "@ts-expect-error" instead of @ts-ignore, as "@ts-ignore" will do nothing if the following line is error-free.');
+    expect(lines).toContainEqual("  x typescript(no-this-alias): Unexpected aliasing of 'this' to local variable.");
+    expect(lines).toContainEqual("  x typescript(triple-slash-reference): Do not use a triple slash reference for ./other.ts, use `import` style instead.");
   });
 
   it("[SCHEMA-008] the config ignores generated and build output and the guard-git/ subtree, which lints itself", () => {
@@ -370,7 +376,7 @@ describe("Oxlint", () => {
         env: testEnv({ HOME: process.env["HOME"] }),
       });
       expect(res.status, res.stdout + res.stderr).toBe(1);
-      expect(res.stdout).toContain("no-floating-promises");
+      expect(res.stdout.split("\n")).toContainEqual("  x typescript(no-floating-promises): Promises must be awaited, add void operator to ignore.");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
