@@ -514,7 +514,7 @@ describe("quoted fixed values and runtime errors [RELEASE-009]", () => {
 
   describe("release.mjs messages", () => {
     it("[RELEASE-009] compareVersions quotes a malformed version", () => {
-      expect(() => compareVersions(`x${HOSTILE}`, "1.0.0")).toThrow(`malformed version ${escapeForLog(`x${HOSTILE}`)}`);
+      expect(() => compareVersions(`x${HOSTILE}`, "1.0.0")).toThrow(new Error(`malformed version ${escapeForLog(`x${HOSTILE}`)}`));
     });
 
     it("[RELEASE-009] checkVersion quotes the version and the latest tag", () => {
@@ -527,7 +527,7 @@ describe("quoted fixed values and runtime errors [RELEASE-009]", () => {
 
     it("[RELEASE-009] planPush quotes the version of a missing changelog section when it re-releases the highest tag", () => {
       expect(() => planPush({ version: "1.0.0", before: "0.9.0", tags: ["v1.0.0"], merged: ["v1.0.0"], changelog: "", head: SHA, tagged: SHA })).toThrow(
-        'CHANGELOG.md has no section for version "1.0.0"',
+        new Error('CHANGELOG.md has no section for version "1.0.0"'),
       );
     });
 
@@ -567,15 +567,15 @@ describe("quoted fixed values and runtime errors [RELEASE-009]", () => {
     const delta = (...args: string[]) => runScript("delta.mjs", ["plan", ...args], tempDir("log-cwd-"), { PATH: GIT_ENV.PATH });
 
     it("[RELEASE-009] quotes a flag given twice", () => {
-      expect(delta("--event", "push", "--event", "push").stderr).toContain('"--event" given twice');
+      expect(delta("--event", "push", "--event", "push").stderr).toBe('delta: "--event" given twice\n');
     });
 
     it("[RELEASE-009] quotes the flag that lacks a value", () => {
-      expect(delta("--event", "push", "--head").stderr).toContain('missing value for "--head"');
+      expect(delta("--event", "push", "--head").stderr).toBe('delta: missing value for "--head"\n');
     });
 
     it("[RELEASE-009] quotes the flag and the value that looks like a flag", () => {
-      expect(delta("--event", "--head", "--head", SHA).stderr).toContain('missing value for "--event", got "--head"');
+      expect(delta("--event", "--head", "--head", SHA).stderr).toBe('delta: missing value for "--event", got "--head"\n');
     });
   });
 
@@ -750,7 +750,7 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
       ]);
       const r = plan(g.path);
       expectQuotedMessage(r, "delta: ");
-      expect(r.stderr).toContain("more than 5 levels");
+      expect(r.stderr).toBe("delta: the delta tag is an annotated tag nested more than 5 levels\n");
       expect(g.calls().split("\n").filter((l) => l.includes("git/tags/"))).toHaveLength(5);
     });
 
@@ -773,7 +773,7 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
         const g = gh(nested(6, { type: "commit", sha: SHA }));
         const r = run(g.path);
         expect(r.status).toBe(1);
-        expect(r.stderr).toContain("the delta tag is an annotated tag nested more than 5 levels");
+        expect(r.stderr).toBe(`${script.replace(".mjs", "")}: the delta tag is an annotated tag nested more than 5 levels\n`);
         expect(tagCalls(g)).toHaveLength(5);
       });
 
@@ -781,7 +781,7 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
         const g = gh(nested(levels, { type: "blob", sha: SHA }));
         const r = run(g.path);
         expect(r.status).toBe(1);
-        expect(r.stderr).toContain("the delta tag's object must be a commit or a tag");
+        expect(r.stderr).toBe(`${script.replace(".mjs", "")}: the delta tag's object must be a commit or a tag, got "blob"\n`);
         expect(g.calls()).not.toContain(SHA);
       });
     }
@@ -798,7 +798,7 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
           const g = gh(routes);
           const r = run(g.path);
           expectQuotedMessage(r, `${script.replace(".mjs", "")}: `);
-          expect(r.stderr).toContain(`the delta tag's object must have a 40-hex sha, got ${escapeForLog(bad)}`);
+          expect(r.stderr).toBe(`${script.replace(".mjs", "")}: the delta tag's object must have a 40-hex sha, got ${escapeForLog(bad)}\n`);
           expect(g.calls()).not.toContain(bad.trim());
         });
       }
@@ -825,25 +825,27 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
 
   describe("the delta release and its assets", () => {
     const REF = ["git/ref/tags/delta", { object: { type: "commit", sha: SHA } }] as [string, unknown];
-    for (const id of [U, "../../x", 0, -1, 1.5, true, null]) {
-      it(`[RELEASE-009] rejects the release id ${JSON.stringify(id)} before listing its assets`, () => {
+    it.each<unknown>([U, "../../x", 0, -1, 1.5, true, null])(
+      "[RELEASE-009] rejects the release id %j before listing its assets",
+      (id) => {
         const g = gh([REF, ["releases/tags/delta", { id }]]);
         const r = plan(g.path);
         if (typeof id === "string") (id === U ? expectEscaped : expectQuoted)(r, id);
         else expectQuotedMessage(r, 'delta: the delta release id must be a positive integer, got "');
         expect(g.calls()).not.toContain("/assets");
-      });
-    }
+      },
+    );
 
-    for (const id of [U, "../../x", 0, -1, 1.5, null]) {
-      it(`[RELEASE-009] rejects the version asset id ${JSON.stringify(id)} before downloading it`, () => {
+    it.each<unknown>([U, "../../x", 0, -1, 1.5, null])(
+      "[RELEASE-009] rejects the version asset id %j before downloading it",
+      (id) => {
         const g = gh([REF, ["releases/tags/delta", { id: 7 }], ["releases/7/assets", [BUILD(id)]]]);
         const r = plan(g.path);
         if (typeof id === "string") (id === U ? expectEscaped : expectQuoted)(r, id);
         else expectQuotedMessage(r, 'delta: the version asset id must be a positive integer, got "');
         expect(g.calls()).not.toContain("releases/assets/");
-      });
-    }
+      },
+    );
 
     it.each<[string, unknown]>([
       ["null", null],
@@ -923,13 +925,13 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
 
     it("[RELEASE-009] planPush quotes a tagged commit that is not a sha", () => {
       expect(() => planPush({ version: "1.0.0", before: "0.0.0", tags: [], merged: [], changelog: "## 1.0.0\n", head: SHA, tagged: RELAYED })).toThrow(
-        `tagged commit ${escapeForLog(RELAYED)} is not a commit`,
+        new Error(`tagged commit ${escapeForLog(RELAYED)} is not a commit`),
       );
     });
 
     it("[RELEASE-009] planPush quotes a head that is not a sha", () => {
       expect(() => planPush({ version: "1.0.0", before: "0.0.0", tags: [], merged: [], changelog: "## 1.0.0\n", head: RELAYED, tagged: SHA })).toThrow(
-        `head ${escapeForLog(RELAYED)} is not a commit`,
+        new Error(`head ${escapeForLog(RELAYED)} is not a commit`),
       );
     });
   });
@@ -948,7 +950,7 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
       const out = join(tempDir("log-out-"), "site");
       const r = runScript("build-site.mjs", ["--channel", "semver", "--commit", SHA, "--out", out], root(BAD), { PATH: GIT_ENV.PATH });
       expectEscaped(r, BAD);
-      expect(r.stderr).toContain("is not X.Y.Z");
+      expect(r.stderr).toBe(`build-site: version ${escapeForLog(BAD)} is not X.Y.Z without leading zeros\n`);
       expect(existsSync(out)).toBe(false);
     });
 
@@ -968,26 +970,25 @@ describe("values read from tool output are validated before use [RELEASE-009]", 
       chmodSync(join(dir, "buf"), 0o755);
       return { path: dir, called };
     }
-    for (const base of ["main,subdir=x", "main#x", "a..b", "-x", "main\nx", HOSTILE, `x${HOSTILE}`]) {
-      it(`[RELEASE-009] rejects the base ${JSON.stringify(base)} before calling buf`, () => {
+    it.each(["main,subdir=x", "main#x", "a..b", "-x", "main\nx", HOSTILE, `x${HOSTILE}`])(
+      "[RELEASE-009] rejects the base %j before calling buf",
+      (base) => {
         const b = buf();
         const r = runScript("buf-breaking.mjs", [], tempDir("log-cwd-"), { PATH: `${b.path}${delimiter}${GIT_ENV.PATH}`, BUF_BREAKING_AGAINST: base });
         expect(r.status, r.stderr).toBe(1);
-        expect(r.stderr).toContain(`buf-breaking: BUF_BREAKING_AGAINST must be a git ref, got ${escapeForLog(base)}`);
+        expect(r.stderr).toBe(`buf-breaking: BUF_BREAKING_AGAINST must be a git ref, got ${escapeForLog(base)}\n`);
         expect(r.stdout).toBe("");
         for (const line of r.stderr.split("\n")) expect(line.startsWith("::"), line).toBe(false);
         expect(existsSync(b.called)).toBe(false);
-      });
-    }
+      },
+    );
 
-    for (const base of ["main", "v1.0.0", "origin/feature-x", "a".repeat(40)]) {
-      it(`[RELEASE-009] passes the base ${base} to buf`, () => {
+    it.each(["main", "v1.0.0", "origin/feature-x", "a".repeat(40)])("[RELEASE-009] passes the base %s to buf", (base) => {
         const b = buf();
         const r = runScript("buf-breaking.mjs", [], tempDir("log-cwd-"), { PATH: `${b.path}${delimiter}${GIT_ENV.PATH}`, BUF_BREAKING_AGAINST: base });
         expect(r.status, r.stderr).toBe(0);
         expect(existsSync(b.called)).toBe(true);
-      });
-    }
+    });
 
     it("[RELEASE-009] quotes the error of a working directory that is gone", () => {
       const dir = tempDir("log-gone-");

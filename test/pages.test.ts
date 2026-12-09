@@ -46,7 +46,7 @@ describe("chooseSites [RELEASE-005]", () => {
     ["an array", ["v1.0.0"]],
   ])("[RELEASE-009] throws on a published release whose tag_name is %s, as the workflow's jq does", (_n, tag) => {
     const bad = { ...semver("1.0.0"), tag_name: tag as unknown as string };
-    expect(() => chooseSites({ releases: [bad, delta(A)], deltaCommit: A })).toThrow(`a release's tag_name must be a string, got ${escapeForLog(String(tag))}`);
+    expect(() => chooseSites({ releases: [bad, delta(A)], deltaCommit: A })).toThrow(new Error(`a release's tag_name must be a string, got ${escapeForLog(String(tag))}`));
   });
 
   it("[RELEASE-009] skips the tag_name of a draft or prerelease", () => {
@@ -60,12 +60,12 @@ describe("chooseSites [RELEASE-005]", () => {
     ["null", null],
   ])("[RELEASE-009] throws on an uploaded asset whose name is %s, as the workflow's jq does", (_n, name) => {
     const bad = { ...semver("1.0.0"), assets: [{ name: name as unknown as string, state: "uploaded" }] };
-    expect(() => chooseSites({ releases: [bad], deltaCommit: undefined })).toThrow(`an asset name must be a string, got ${escapeForLog(String(name))}`);
+    expect(() => chooseSites({ releases: [bad], deltaCommit: undefined })).toThrow(new Error(`an asset name must be a string, got ${escapeForLog(String(name))}`));
   });
 
   it("[RELEASE-009] throws on an asset that is not an object", () => {
     const bad = { ...semver("1.0.0"), assets: [null as unknown as { name: string; state: string }] };
-    expect(() => chooseSites({ releases: [bad], deltaCommit: undefined })).toThrow('an asset must be an object, got "null"');
+    expect(() => chooseSites({ releases: [bad], deltaCommit: undefined })).toThrow(new Error('an asset must be an object, got "null"'));
   });
 
   it.each(["v1.0.0\n::error::x", "x\nv1.0.0", "vnext", "v1.0"])("ignores a release tagged %j", (tag) => {
@@ -132,13 +132,15 @@ describe("chooseSites [RELEASE-005]", () => {
     expect(chooseSites({ releases: [d], deltaCommit: A }).delta?.asset).toBe(`site-${A}-9-1.tar.gz`);
   });
 
-  it("a delta build whose site is missing or whose version is missing has no delta site", () => {
-    const [site, version, bundle] = buildNames(A) as [string, string, string];
-    for (const names of [[version, bundle], [site, bundle], [site, version]]) {
-      const d = rel("delta", names, { prerelease: true });
-      expect(chooseSites({ releases: [d, semver("1.0.0")], deltaCommit: A }).delta).toBeUndefined();
-      expect(() => chooseSites({ releases: [d], deltaCommit: A })).toThrow(new Error("no site to publish: no semver release with a site and no delta site"));
-    }
+  it.each<[string, number[]]>([
+    ["site", [1, 2]],
+    ["version", [0, 2]],
+    ["bundle", [0, 1]],
+  ])("a delta build without its %s has no delta site", (_missing, keep) => {
+    const all = buildNames(A);
+    const d = rel("delta", keep.map((i) => all[i]), { prerelease: true });
+    expect(chooseSites({ releases: [d, semver("1.0.0")], deltaCommit: A }).delta).toBeUndefined();
+    expect(() => chooseSites({ releases: [d], deltaCommit: A })).toThrow(new Error("no site to publish: no semver release with a site and no delta site"));
   });
 
   it("ignores old-style delta names", () => {
@@ -174,11 +176,15 @@ describe("chooseSites [RELEASE-005]", () => {
     expect(chooseSites({ releases: [semver("2.0.0", { draft: notTrue }), semver("1.0.0")] }).root.tag).toBe("v2.0.0");
     expect(chooseSites({ releases: [semver("2.0.0", { prerelease: notTrue }), semver("1.0.0")] }).root.tag).toBe("v2.0.0");
     expect(chooseSites({ releases: [delta(A, { draft: notTrue })], deltaCommit: A }).delta).toEqual({ tag: "delta", asset: DSITE });
-    for (const over of [{ draft: notTrue }, { prerelease: notTrue }]) {
-      const bad = { ...semver("1.0.0", over), tag_name: 7 as unknown as string };
-      expect(() => chooseSites({ releases: [bad, delta(A)], deltaCommit: A })).toThrow(new Error('a release\'s tag_name must be a string, got "7"'));
-    }
   });
+
+  it.each<[string, "draft" | "prerelease"]>([["a draft", "draft"], ["a prerelease", "prerelease"]])(
+    '[RELEASE-005] rejects %s of "false" whose tag_name is not a string',
+    (_n, key) => {
+      const bad = { ...semver("1.0.0", { [key]: "false" as unknown as boolean }), tag_name: 7 as unknown as string };
+      expect(() => chooseSites({ releases: [bad, delta(A)], deltaCommit: A })).toThrow(new Error('a release\'s tag_name must be a string, got "7"'));
+    },
+  );
 
   it("finds the highest among 150 releases", () => {
     const releases = Array.from({ length: 150 }, (_, i) => semver(`0.${i}.0`)).reverse();

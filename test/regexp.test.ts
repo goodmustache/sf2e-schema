@@ -164,17 +164,17 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
     expect(violations(source), source).toEqual([]);
   });
 
-  it("[RELEASE-009] the scan does not trust an escapeRegExp defined anywhere but scripts/cli.mjs", () => {
-    const definitions = [
-      "function escapeRegExp(t) { return t; }\nnew RegExp(`^${escapeRegExp(x)}$`);",
-      "const escapeRegExp = (t) => t;\nnew RegExp(`^${escapeRegExp(x)}$`);",
-      "let escapeRegExp;\nescapeRegExp = (t) => t;\nnew RegExp(`^${escapeRegExp(x)}$`);",
-      "export function escapeRegExp(t) { return t; }",
-    ];
-    for (const source of definitions) {
-      expect(violations(source, "test/helpers/a.ts"), source).not.toEqual([]);
-      expect(violations(source, "scripts/other.mjs"), source).not.toEqual([]);
-    }
+  it.each([
+    "function escapeRegExp(t) { return t; }\nnew RegExp(`^${escapeRegExp(x)}$`);",
+    "const escapeRegExp = (t) => t;\nnew RegExp(`^${escapeRegExp(x)}$`);",
+    "let escapeRegExp;\nescapeRegExp = (t) => t;\nnew RegExp(`^${escapeRegExp(x)}$`);",
+    "export function escapeRegExp(t) { return t; }",
+  ])("[RELEASE-009] the scan does not trust an escapeRegExp defined anywhere but scripts/cli.mjs (%j)", (source) => {
+    expect(violations(source, "test/helpers/a.ts"), source).not.toEqual([]);
+    expect(violations(source, "scripts/other.mjs"), source).not.toEqual([]);
+  });
+
+  it("[RELEASE-009] the scan trusts the escapeRegExp defined in scripts/cli.mjs and the one it imports from there", () => {
     expect(violations("export const escapeRegExp = (text) => text.replace(/[.*]/g, \"\\\\$&\");", "scripts/cli.mjs")).toEqual([]);
     expect(violations('import { escapeRegExp } from "./cli.mjs";\nnew RegExp(`^${escapeRegExp(x)}$`);', "test/a.ts")).toEqual([]);
   });

@@ -222,8 +222,7 @@ describe("setup-claude.sh", () => {
   eachShell("[SCHEMA-007] under %s, refuses to wrap an entry whose path has a newline, and leaves the link alone", (shell) => {
     const { res, bin } = setup([], 0, 0, false, undefined, "a\nb", shell);
     expect(res.status).not.toBe(0);
-    expect(res.stderr).toContain("Refusing to wrap an entry path that contains a newline: ");
-    expect(res.stderr).toContain("a?b");
+    expect(res.stderr).toMatch(/^Refusing to wrap an entry path that contains a newline: [^\n]*a\?b\/node_modules\/typescript-language-server\/lib\/cli\.mjs\n$/);
     expect(lstatSync(join(bin, "typescript-language-server")).isSymbolicLink()).toBe(true);
   });
 
@@ -260,8 +259,7 @@ describe("setup-claude.sh", () => {
     const globalBin = tempDir("setup-claude-globalbin-");
     const { res } = setup([], 0, 0, false, globalBin);
     expect(res.status, res.stderr).toBe(0);
-    expect(res.stderr).toContain(`Warning: ${globalBin} is not on your PATH`);
-    expect(res.stderr).toContain("Add it to PATH");
+    expect(res.stderr).toBe(`Warning: ${globalBin} is not on your PATH, so Claude Code can't find typescript-language-server there. Add it to PATH (for example in your shell profile) and restart Claude Code.\n`);
   });
 
   it("[SCHEMA-007] does not warn when Bun's global bin is on PATH", () => {
@@ -273,7 +271,9 @@ describe("setup-claude.sh", () => {
   it("[SCHEMA-007] skips a plugin installed for the user from another marketplace and installs the rest", () => {
     const { res, installs, hooksPath } = setup([{ id: "superpowers@anthropic-plugin-directory", scope: "user" }]);
     expect(res.status, res.stderr).toBe(0);
-    expect(res.stdout).toContain("superpowers is already installed for your user (superpowers@anthropic-plugin-directory); skipping.");
+    expect(res.stdout).toBe(
+      "superpowers is already installed for your user (superpowers@anthropic-plugin-directory); skipping.\nDone. Start Claude Code in this folder, accept the workspace trust prompt,\nthen run /plugin to confirm Superpowers and typescript-lsp are active.\n",
+    );
     expect(installs).toEqual(["typescript-lsp@claude-plugins-official --scope project"]);
     expect(hooksPath).toBe("guard-git/githooks\n");
   });

@@ -256,7 +256,7 @@ describe("build-site CLI", () => {
     const root = fakeRoot();
     const r = run(["--channel", "delta", "--commit", SHA], testEnv(), root);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("missing --out");
+    expect(r.stderr).toBe("build-site: missing --out\n");
   });
 
   it.each([
@@ -277,7 +277,7 @@ describe("build-site CLI", () => {
     const out = join(tempDir("site-out-"), "site");
     const r = run(["--channel", "beta", "--commit", SHA, "--out", out], testEnv(), root);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("channel");
+    expect(r.stderr).toBe('build-site: unknown channel "beta"\n');
     expect(existsSync(out)).toBe(false);
   });
 });
