@@ -10,13 +10,13 @@ const ALL = "\\.*+?^${}()|[]/-";
 const TAG = "/<\\/?[A-Za-z][^<>\\n]*>/g";
 
 describe("escapeRegExp [RELEASE-009]", () => {
+  it.each([ALL, "a\\.b", "\\", "\\\\n", "(a|b)+", "plain", "github.ref == 'refs/heads/main'"])("[RELEASE-009] a regex built from escaped text matches exactly that text (%j)", (text) => {
+    const exact = new RegExp(`^${escapeRegExp(text)}$`);
+    expect(exact.test(text), text).toBe(true);
+    expect(exact.test(text + "x"), text).toBe(false);
+    expect(exact.test("x" + text), text).toBe(false);
+  });
   it("[RELEASE-009] a regex built from escaped text matches exactly that text", () => {
-    for (const text of [ALL, "a\\.b", "\\", "\\\\n", "(a|b)+", "plain", "github.ref == 'refs/heads/main'"]) {
-      const exact = new RegExp(`^${escapeRegExp(text)}$`);
-      expect(exact.test(text), text).toBe(true);
-      expect(exact.test(text + "x"), text).toBe(false);
-      expect(exact.test("x" + text), text).toBe(false);
-    }
     expect(new RegExp(`^${escapeRegExp("a.c")}$`).test("abc")).toBe(false);
     expect(new RegExp(`^${escapeRegExp("a\\d")}$`).test("a1")).toBe(false);
   });
@@ -27,8 +27,7 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
     expect(scan(["scripts", "test"], [".mjs", ".ts"])).toEqual([]);
   });
 
-  it("[RELEASE-009] the scan flags a partial escape and a bare variable", () => {
-    for (const source of [
+  it.each([
       'new RegExp(`^${GUARD.replace(/\\./g, "\\\\.")}$`)',
       'const x = text.replace(/\\./g, "\\\\.");',
       'const x = text.replaceAll(/\\./g, "\\\\.");',
@@ -39,26 +38,22 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
       'const ID = f(x);\nnew RegExp(`^${ID}$`)',
       "const ID = `a${b}`;\nnew RegExp(`^${ID}$`)",
       "new RegExp(`^${ID}$`)",
-    ]) {
-      expect(violations(source), source).not.toEqual([]);
-    }
+    ])("[RELEASE-009] the scan flags a partial escape and a bare variable (%j)", (source) => {
+    expect(violations(source), source).not.toEqual([]);
   });
 
-  it("[RELEASE-009] the scan flags a non-literal match or search argument", () => {
-    for (const source of [
+  it.each([
       "const m = text.match(x);",
       "const m = text.search(x);",
       "const m = text.match(parts[1]);",
       "const m = text.matchAll(x);",
       "const pattern = build();\nconst m = text.match(pattern);",
       "const m = text.match(`^${name}$`);",
-    ]) {
-      expect(violations(source), source).not.toEqual([]);
-    }
+    ])("[RELEASE-009] the scan flags a non-literal match or search argument (%j)", (source) => {
+    expect(violations(source), source).not.toEqual([]);
   });
 
-  it("[RELEASE-009] the scan allows literals, escaped text, pattern constants and stub matches", () => {
-    for (const source of [
+  it.each([
       'new RegExp("^a+$", "m")',
       "new RegExp(`^${escapeRegExp(name)}\\\\.x`)",
       "const ID = /[a-z]+/;\nnew RegExp(`\\\\[(${ID})\\\\]`, \"g\")",
@@ -71,13 +66,11 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
       "const re = /a+/g;\nconst m = text.match(re);\nconst n = text.search(re);",
       "const m = text.match(new RegExp(\"a\"));",
       "const m = text.match(`^${escapeRegExp(name)}$`);",
-    ]) {
-      expect(violations(source), source).toEqual([]);
-    }
+    ])("[RELEASE-009] the scan allows literals, escaped text, pattern constants and stub matches (%j)", (source) => {
+    expect(violations(source), source).toEqual([]);
   });
 
-  it("[RELEASE-009] the scan flags a one-pass removal of a tag, a link, a comment or a group", () => {
-    for (const source of [
+  it.each([
       `const full = decoded.replace(${TAG}, "");`,
       `const TAG = ${TAG};\nconst full = decoded.replace(TAG, "");`,
       `const tag = ${TAG};\nconst full = decoded.replace(tag, "");`,
@@ -93,9 +86,8 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
       `x.replace(${TAG}, "$&");`,
       `x.replace(${TAG}, "$<name>");`,
       `x.replace(${TAG}, " $1 ");`,
-    ]) {
-      expect(violations(source), source).not.toEqual([]);
-    }
+    ])("[RELEASE-009] the scan flags a one-pass removal of a tag, a link, a comment or a group (%j)", (source) => {
+    expect(violations(source), source).not.toEqual([]);
   });
 
   it("[RELEASE-009] the scan reports the violations of every file under the directories it is given", () => {
@@ -145,35 +137,31 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
     }
   });
 
-  it("[RELEASE-009] the scan allows a function replacement that does not return an empty string, and a built regex whose text is a literal's", () => {
-    for (const source of [
+  it.each([
       `const full = t.replace(${TAG}, (m, n) => vars[n]);`,
       `const full = t.replace(${TAG}, function (m) { return vars[m]; });`,
       "const re = /a+/;\nconst r = new RegExp(re.source, \"g\");",
-    ]) {
-      expect(violations(source), source).toEqual([]);
-    }
-    for (const source of [
+    ])("[RELEASE-009] the scan allows a function replacement that does not return an empty string, and a built regex whose text is a literal's (%j)", (source) => {
+    expect(violations(source), source).toEqual([]);
+  });
+  it.each([
       `const full = t.replace(${TAG}, (m) => '');`,
       `const full = t.replace(${TAG}, (m) => { return ""; });`,
       `const full = t.replace(${TAG}, function (m) { return ''; });`,
       'const r = new RegExp(f.source, "g");',
       'const re = f();\nconst r = new RegExp(re.source, "g");',
-    ]) {
-      expect(violations(source), source).not.toEqual([]);
-    }
+    ])("[RELEASE-009] the scan flags a function replacement that returns an empty string, and a built regex whose text is not a literal's (%j)", (source) => {
+    expect(violations(source), source).not.toEqual([]);
   });
 
-  it("[RELEASE-009] the scan allows replaceUntilStable and unrelated replacements", () => {
-    for (const source of [
+  it.each([
       `x.replace(${TAG}, "x");`,
       `x.replace(${TAG}, "<$1>");`,
       'replaceUntilStable(x, /<[^>]*>/g, "");',
       'x.replace(/\\s+/g, " ");',
       'x.replace(/(?<![a-z])y/g, "");',
-    ]) {
-      expect(violations(source), source).toEqual([]);
-    }
+    ])("[RELEASE-009] the scan allows replaceUntilStable and unrelated replacements (%j)", (source) => {
+    expect(violations(source), source).toEqual([]);
   });
 
   it("[RELEASE-009] the scan does not trust an escapeRegExp defined anywhere but scripts/cli.mjs", () => {
@@ -191,38 +179,35 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
     expect(violations('import { escapeRegExp } from "./cli.mjs";\nnew RegExp(`^${escapeRegExp(x)}$`);', "test/a.ts")).toEqual([]);
   });
 
-  it("[RELEASE-009] an interpolation is safe only as one escapeRegExp call spanning the whole expression", () => {
-    for (const expression of ["escapeRegExp(a) + (b)", "escapeRegExp(a).replace(/x/g, '')", "escapeRegExp(a) + escapeRegExp(b)", "escapeRegExp(a) || b", "escapeRegExp(a)(b)", "escapeRegExp(a, b) + c"]) {
-      const source = "new RegExp(`^${" + expression + "}$`);";
-      expect(violations(source), source).not.toEqual([]);
-    }
-    for (const expression of ["escapeRegExp()", "escapeRegExp( )"]) {
-      const source = "new RegExp(`^${" + expression + "}$`);";
-      expect(violations(source), source).not.toEqual([]);
-    }
-    for (const expression of ["escapeRegExp(a)", "escapeRegExp(f(a, (b)))", "escapeRegExp(a + (b))", "escapeRegExp('a)')"]) {
-      const source = "new RegExp(`^${" + expression + "}$`);";
-      expect(violations(source), source).toEqual([]);
-    }
+  it.each(["escapeRegExp(a) + (b)", "escapeRegExp(a).replace(/x/g, '')", "escapeRegExp(a) + escapeRegExp(b)", "escapeRegExp(a) || b", "escapeRegExp(a)(b)", "escapeRegExp(a, b) + c"])("[RELEASE-009] an interpolation is not safe unless it is one escapeRegExp call spanning the whole expression (%j)", (expression) => {
+    const source = "new RegExp(`^${" + expression + "}$`);";
+    expect(violations(source), source).not.toEqual([]);
+  });
+  it.each(["escapeRegExp()", "escapeRegExp( )"])("[RELEASE-009] an interpolation is not safe when escapeRegExp has no argument (%j)", (expression) => {
+    const source = "new RegExp(`^${" + expression + "}$`);";
+    expect(violations(source), source).not.toEqual([]);
+  });
+  it.each(["escapeRegExp(a)", "escapeRegExp(f(a, (b)))", "escapeRegExp(a + (b))", "escapeRegExp('a)')"])("[RELEASE-009] an interpolation is safe as one escapeRegExp call spanning the whole expression (%j)", (expression) => {
+    const source = "new RegExp(`^${" + expression + "}$`);";
+    expect(violations(source), source).toEqual([]);
   });
 
-  it("[RELEASE-009] a parameter typed RegExp may be a pattern argument; a string or untyped one may not", () => {
-    expect(violations("const spans = (regex: RegExp, text: string) => [...text.matchAll(regex)];")).toEqual([]);
-    expect(violations("function f(text: string, regex: RegExp) { return text.search(regex); }")).toEqual([]);
-    for (const source of [
+  it.each([
       "const spans = (regex: string, text: string) => [...text.matchAll(regex)];",
       "const spans = (regex: RegExp | string, text: string) => [...text.matchAll(regex)];",
       "const spans = (regex, text) => [...text.matchAll(regex)];",
       "const f = (regex: RegExp) => 1;\nconst g = (regex: string, t: string) => t.match(regex);",
       "const f = (regex: RegExp) => 1;\nconst regex = userText;\nt.match(regex);",
       "function f(regex: RegExp) { regex = userText; return t.match(regex); }",
-    ]) {
-      expect(violations(source), source).not.toEqual([]);
-    }
+    ])("[RELEASE-009] a parameter typed RegExp may be a pattern argument; a string or untyped one may not (%j)", (source) => {
+    expect(violations(source), source).not.toEqual([]);
+  });
+  it("[RELEASE-009] a parameter typed RegExp may be a pattern argument; a string or untyped one may not", () => {
+    expect(violations("const spans = (regex: RegExp, text: string) => [...text.matchAll(regex)];")).toEqual([]);
+    expect(violations("function f(text: string, regex: RegExp) { return text.search(regex); }")).toEqual([]);
   });
 
-  it("[RELEASE-009] the scan flags a function replacement that escapes, a RegExp string and a one-character class", () => {
-    for (const source of [
+  it.each([
       'x.replace(/[.*]/g, (c) => "\\\\" + c);',
       "x.replace(/[.*]/g, (c) => `\\\\${c}`);",
       'x.replace(/[.*]/g, function (c) { return "\\\\" + c; });',
@@ -232,20 +217,21 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
       'const out = decoded.replace(/[<][^>]*[>]/g, "");',
       'const out = decoded.replace(/[<][^>]*>/g, "");',
       'x.replace(new RegExp("\\\\[[^\\\\]]*\\\\]\\\\([^()]*\\\\)", "g"), "$1");',
-    ]) {
-      expect(violations(source), source).not.toEqual([]);
-    }
-    for (const source of ['x.replace(/[<>&]/g, (c) => ENTITIES[c]);', 'x.replace(/[<]/g, "&lt;");', 'x.replace(new RegExp("\\\\s+", "g"), " ");']) {
-      expect(violations(source), source).toEqual([]);
-    }
+    ])("[RELEASE-009] the scan flags a function replacement that escapes, a RegExp string and a one-character class (%j)", (source) => {
+    expect(violations(source), source).not.toEqual([]);
+  });
+  it.each(['x.replace(/[<>&]/g, (c) => ENTITIES[c]);', 'x.replace(/[<]/g, "&lt;");', 'x.replace(new RegExp("\\\\s+", "g"), " ");'])("[RELEASE-009] the scan allows a function replacement that escapes and a one-character class that is not a one-pass removal (%j)", (source) => {
+    expect(violations(source), source).toEqual([]);
   });
 
+  it.each(['let ID = /[a-z]+/;\nnew RegExp(`^${ID}$`);', 'var ID = "a";\nnew RegExp(`^${ID}$`);', 'const ID = "a";\nvar ID = "b";\nnew RegExp(`^${ID}$`);'])("[RELEASE-009] an all-caps constant is a safe pattern only when declared with const (%j)", (source) => {
+    expect(violations(source), source).not.toEqual([]);
+  });
+  it.each(["id", "Id", "pattern"])("[RELEASE-009] a lower-case constant is never a safe pattern (%j)", (name) => {
+    expect(violations(`const ${name} = "a";\nnew RegExp(\`^\${${name}}$\`);`), name).not.toEqual([]);
+  });
   it("[RELEASE-009] an all-caps constant is a safe pattern only when declared with const", () => {
-    for (const source of ['let ID = /[a-z]+/;\nnew RegExp(`^${ID}$`);', 'var ID = "a";\nnew RegExp(`^${ID}$`);', 'const ID = "a";\nvar ID = "b";\nnew RegExp(`^${ID}$`);']) {
-      expect(violations(source), source).not.toEqual([]);
-    }
     expect(violations('const ID = "a";\nnew RegExp(`^${ID}$`);')).toEqual([]);
-    for (const name of ["id", "Id", "pattern"]) expect(violations(`const ${name} = "a";\nnew RegExp(\`^\${${name}}$\`);`), name).not.toEqual([]);
   });
 
   it("[RELEASE-009] a comment or a literal never hides code or counts as code", () => {
