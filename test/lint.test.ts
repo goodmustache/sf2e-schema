@@ -332,7 +332,7 @@ describe("Oxlint", () => {
     }
   });
 
-  it("[SCHEMA-008] a rule is turned off only for a file that can't be edited or the workflow harness's evaluator, with a reason", () => {
+  it("[SCHEMA-008] a rule is turned off only for a guarded file or the workflow harness's evaluator, with a reason", () => {
     const generated = config.overrides.find((o) => o.files.includes("**/*.ts"));
     expect(generated).toBeDefined();
     expect(offRules(generated!.rules).sort()).toEqual([...TS_CHECKED].sort());

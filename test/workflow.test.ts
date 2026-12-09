@@ -1056,14 +1056,16 @@ describe("fork independence [RELEASE-006]", () => {
   });
 
   /** Reads of the environment in a script, other than of a named variable that is allowed. */
-  const ALLOWED_ENV = ["GITHUB_REPOSITORY", "GH_REPO", "BUF_BREAKING_AGAINST"];
-  const otherReads = (source: string) => {
+  const ALLOWED_ENV = ["GITHUB_REPOSITORY", "GH_REPO", "BUF_BREAKING_AGAINST", "PATH", "HOME", "GH_TOKEN"];
+  /** What `repo-guard.mjs` reads besides: the variables git sets for a hook to name the repository and the index. */
+  const HOOK_GIT_ENV = ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"];
+  const otherReads = (source: string, allowed = ALLOWED_ENV) => {
     const { stripped, masked } = lex(source);
     // A module specifier is a whole string literal; everything else is read from the code with literals and comments masked.
     const specifiers = [...stripped.matchAll(/(["'])(?:node:)?process\1/g)].map(([text]) => text);
     const reads = [...masked.matchAll(/\bprocess\s*\[|\bprocess\?|[=(]\s*process\b(?!\.)|\bprocess\.env\b(?:\.(\w+))?[^\n]?/g)]
       // The whole environment, passed on to a child process.
-      .filter(([text, name]) => (name === undefined ? !/^process\.env[,)]$/.test(text) : !ALLOWED_ENV.includes(name)))
+      .filter(([text, name]) => (name === undefined ? !/^process\.env[,)]$/.test(text) : !allowed.includes(name)))
       .map(([text]) => text);
     return [...specifiers, ...reads];
   };
@@ -1087,7 +1089,7 @@ describe("fork independence [RELEASE-006]", () => {
   });
 
   it.each(scripts)("[RELEASE-006] scripts/%s reads only the variables it may", (file) => {
-    expect(otherReads(read(`scripts/${file}`))).toEqual([]);
+    expect(otherReads(read(`scripts/${file}`), file === "repo-guard.mjs" ? [...ALLOWED_ENV, ...HOOK_GIT_ENV] : ALLOWED_ENV)).toEqual([]);
   });
 
   it.each(WORKFLOWS)("[RELEASE-006] %s takes its repository from the running repository", (file) => {

@@ -207,7 +207,7 @@ describe("needsDelta [RELEASE-004]", () => {
 
 describe("delta.mjs plan [RELEASE-004]", () => {
   // A stub `gh` that logs its argv and answers from a JS function body.
-  function run(answer: string, args: string[]) {
+  function run(answer: string, args: string[], env: Record<string, string> = {}) {
     const dir = mkdtempSync(join(tmpdir(), "delta-"));
     dirs.push(dir);
     const log = join(dir, "calls.log");
@@ -219,6 +219,7 @@ const fs = require("node:fs");
 const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
 fs.writeFileSync(${JSON.stringify(join(dir, "cwd"))}, process.cwd());
+fs.appendFileSync(${JSON.stringify(join(dir, "envs.log"))}, Object.keys(process.env).filter((k) => k !== "__CF_USER_TEXT_ENCODING").sort().join(" ") + "\\n");
 const out = (s) => process.stdout.write(s);
 const fail = (s) => { process.stderr.write(s + "\\n"); process.exit(1); };
 ${answer}
@@ -228,10 +229,11 @@ ${answer}
     const r = spawnSync(process.execPath, ["--no-env-file", script, "plan", ...args], {
       cwd: dir,
       encoding: "utf8",
-      env: testEnv({ PATH: `${dir}${delimiter}${process.env["PATH"]}`, GH_REPO: "o/r", GH_TOKEN: "t" }),
+      env: testEnv({ PATH: `${dir}${delimiter}${process.env["PATH"]}`, GH_REPO: "o/r", GH_TOKEN: "t", ...env }),
     });
     const calls = existsSync(log) ? readFileSync(log, "utf8") : "";
-    return { ...r, calls, dir, cwd: existsSync(join(dir, "cwd")) ? readFileSync(join(dir, "cwd"), "utf8") : "" };
+    const envs = existsSync(join(dir, "envs.log")) ? readFileSync(join(dir, "envs.log"), "utf8").trim().split("\n") : [];
+    return { ...r, calls, envs, dir, cwd: existsSync(join(dir, "cwd")) ? readFileSync(join(dir, "cwd"), "utf8") : "" };
   }
 
   const NOT_FOUND = `fail("gh: Not Found (HTTP 404)");`;
@@ -294,6 +296,13 @@ else if (s.includes("releases/assets/")) {
 }
 else fail("unexpected " + s);`;
   const schedule = ["--event", "schedule", "--head", A];
+
+  it("[RELEASE-006] gh gets only GH_REPO, GH_TOKEN, HOME and PATH", () => {
+    const r = run(release([[]]), schedule, { HOME: tmpdir(), SECRET: "s" });
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    expect(r.envs.length).toBeGreaterThan(0);
+    expect(new Set(r.envs)).toEqual(new Set(["GH_REPO GH_TOKEN HOME PATH"]));
+  });
 
   it("a release without the commit's build builds, after listing the release's assets", () => {
     const r = run(release([[asset(1, `version-${B}-1-1.json`)]]), schedule);

@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { latestTag } from "../scripts/buf-breaking.mjs";
 import { bufEnv, testEnv } from "./helpers/env.js";
+import { gitWrapper } from "./helpers/git-wrapper.js";
 
 const script = join(import.meta.dirname, "..", "scripts", "buf-breaking.mjs");
 const dirs: string[] = [];
@@ -81,4 +82,16 @@ describe("tag-based breaking check", () => {
     },
     60_000,
   );
+});
+
+describe("the environment of buf-breaking.mjs's git [RELEASE-006]", () => {
+  it("[RELEASE-006] gives git exactly PATH and HOME", () => {
+    const dir = tempRepo([]);
+    const w = gitWrapper(dirs);
+    const env = testEnv({ PATH: w.path, HOME: mkdtempSync(join(tmpdir(), "breaking-home-")), SECRET: "s" });
+    dirs.push(env["HOME"] ?? "");
+    const r = spawnSync(process.execPath, ["--no-env-file", script], { cwd: dir, encoding: "utf8", env });
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    expect(w.calls()).toEqual([{ argv: ["tag", "--list", "v*"], env: ["HOME", "PATH"] }]);
+  });
 });

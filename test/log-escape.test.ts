@@ -110,7 +110,7 @@ describe("GH_REPO and gh failures [RELEASE-009]", () => {
   it("[RELEASE-009] delta.mjs prints the gh path of a failed call escaped", () => {
     const { dir } = stubGh("boom");
     const url = pathToFileURL(join(scripts, "delta.mjs")).href;
-    const code = "import(process.argv[1]).then((m) => { try { m.api([process.argv[2]]); } catch (e) { console.error(e.message); } });";
+    const code = "import(process.argv[1]).then((m) => { try { m.api([process.argv[2]], process.env); } catch (e) { console.error(e.message); } });";
     const r = spawnSync(process.execPath, ["--no-env-file", "-e", code, url, `repos/o/r${HOSTILE}/x`], { cwd: tempDir("log-cwd-"), encoding: "utf8", env: testEnv({ PATH: `${dir}${delimiter}${GIT_ENV.PATH}` }) });
     expect(r.stderr).toContain(escapeForLog(`repos/o/r${HOSTILE}/x`));
     noCommand(r);
@@ -150,7 +150,7 @@ describe("release.mjs log escaping [RELEASE-009]", () => {
     return dir;
   }
   const run = (version: string, ...args: string[]) =>
-    runScript("release.mjs", ["plan", ...args], repo(version), { ...GIT_ENV, GIT_CEILING_DIRECTORIES: tmpdir() });
+    runScript("release.mjs", ["plan", ...args], repo(version), GIT_ENV);
 
   it("[RELEASE-009] prints a rejected event escaped", () => {
     expectEscaped(run("1.0.0", "--event", HOSTILE), HOSTILE);
@@ -175,12 +175,12 @@ describe("release.mjs log escaping [RELEASE-009]", () => {
   it("[RELEASE-009] prints a package.json that is not JSON escaped in release:check", () => {
     const dir = tempDir("log-release-");
     writeFileSync(join(dir, "package.json"), NOT_JSON);
-    expectQuotedMessage(runScript("release.mjs", ["check"], dir, { ...GIT_ENV, GIT_CEILING_DIRECTORIES: tmpdir() }), 'release: package.json is not valid JSON: "');
+    expectQuotedMessage(runScript("release.mjs", ["check"], dir, GIT_ENV), 'release: package.json is not valid JSON: "');
   });
 
   it("[RELEASE-009] prints a rejected version escaped in release:check", () => {
     const dir = repo(`1.0.0${HOSTILE}`);
-    expectEscaped(runScript("release.mjs", ["check"], dir, { ...GIT_ENV, GIT_CEILING_DIRECTORIES: tmpdir() }), `1.0.0${HOSTILE}`);
+    expectEscaped(runScript("release.mjs", ["check"], dir, GIT_ENV), `1.0.0${HOSTILE}`);
   });
 });
 
