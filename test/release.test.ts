@@ -134,7 +134,7 @@ describe("check command", () => {
     commitVersion(r, "0.3.0");
     const bad = cli(r.dir, "check");
     expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain("0.3.0");
+    expect(bad.stderr).toBe('release: CHANGELOG.md has no section for version "0.3.0"\n');
     writeFileSync(join(r.dir, "CHANGELOG.md"), "## 0.3.0\n\nNotes.\n");
     expect(cli(r.dir, "check").status).toBe(0);
   });
@@ -158,8 +158,9 @@ describe("releaseTags", () => {
 
   it("[RELEASE-002] throws when git fails", () => {
     const dir = tempDir("release-nogit-");
-    const env = testEnv({ GIT_CEILING_DIRECTORIES: dirname(dir) });
-    expect(() => releaseTags(dir, env)).toThrow(/^git tag failed \(exit 128\): /);
+    writeFileSync(join(dir, ".git"), "gitdir: ./missing\n");
+    const env = testEnv();
+    expect(() => releaseTags(dir, env)).toThrow(/^git tag failed \(exit 128\): "fatal: [^\n]*"$/);
   });
 });
 
@@ -281,19 +282,19 @@ describe("planManual", () => {
 
   it("[RELEASE-009] prints a tag without the script escaped", () => {
     expect(() => planManual({ version: "0.2.0", tags: ["v0.2.0"], changelog, hasScript: () => false })).toThrow(
-      `${escapeForLog("v0.2.0")} does not contain`,
+      new Error(`${escapeForLog("v0.2.0")} does not contain scripts/release.mjs`),
     );
   });
 
   it("[RELEASE-001] rejects a version that is not a string, even one whose text is a tagged version", () => {
     expect(() => planManual({ version: ["1.0.0"] as unknown as string, tags: ["v1.0.0"], changelog: "## 1.0.0\n\nx\n", hasScript })).toThrow(
-      `version ${escapeForLog("1.0.0")} is not X.Y.Z`,
+      new Error(`version ${escapeForLog("1.0.0")} is not X.Y.Z without leading zeros`),
     );
   });
 
   it.each(BAD_VERSIONS)("[RELEASE-001] rejects a version with %s before reading the tags", (_n, bad) => {
     const tags = { get length(): number { throw new Error("read the tags"); } } as unknown as string[];
-    expect(() => planManual({ version: bad as string, tags, changelog, hasScript })).toThrow(`version ${escapeForLog(String(bad))} is not X.Y.Z`);
+    expect(() => planManual({ version: bad as string, tags, changelog, hasScript })).toThrow(new Error(`version ${escapeForLog(String(bad))} is not X.Y.Z without leading zeros`));
   });
 });
 
