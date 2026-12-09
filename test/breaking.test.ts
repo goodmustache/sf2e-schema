@@ -47,7 +47,7 @@ describe("tag-based breaking check", () => {
     const dir = mkdtempSync(join(tmpdir(), "breaking-nogit-"));
     dirs.push(dir);
     const env = testEnv({ GIT_CEILING_DIRECTORIES: dirname(dir) });
-    expect(() => latestTag(dir, env)).toThrow();
+    expect(() => latestTag(dir, env)).toThrow(/^git tag failed \(exit 128\): /);
     const r = spawnSync(process.execPath, ["--no-env-file", script], { cwd: dir, encoding: "utf8", env });
     expect(r.status, r.stdout + r.stderr).not.toBe(0);
     expect(r.stdout).not.toContain("no v* tag yet");
