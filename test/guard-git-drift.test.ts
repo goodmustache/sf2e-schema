@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { testEnv } from "./helpers/env.js";
+import { NETWORK_TEST_ENV, networkNames, testEnv } from "./helpers/env.js";
 import { gitWrapper } from "./helpers/git-wrapper.js";
 import { DEFAULT_REMOTE } from "../scripts/guard-git-drift.mjs";
 
@@ -204,7 +204,7 @@ describe("guard-git drift check [SCHEMA-009]", () => {
 });
 
 describe("the environment of guard-git-drift.mjs's git [RELEASE-006]", () => {
-  it("[RELEASE-006] gives each git call exactly PATH, GIT_NO_REPLACE_OBJECTS and GIT_TERMINAL_PROMPT", () => {
+  it("[RELEASE-006] gives each git call exactly PATH, GIT_NO_REPLACE_OBJECTS=1 and GIT_TERMINAL_PROMPT=0", () => {
     const up = upstream();
     const dir = host(up.url, "v0.1.0");
     const w = gitWrapper(dirs);
@@ -218,5 +218,22 @@ describe("the environment of guard-git-drift.mjs's git [RELEASE-006]", () => {
     const calls = w.calls();
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.map((c) => c.env)).toEqual(calls.map(() => ["GIT_NO_REPLACE_OBJECTS", "GIT_TERMINAL_PROMPT", "PATH"]));
+    expect(calls.map((c) => c.values)).toEqual(calls.map(() => ({ GIT_NO_REPLACE_OBJECTS: "1", GIT_TERMINAL_PROMPT: "0" })));
+  });
+
+  it("[RELEASE-006] also gives each git call, when set, the proxy and CA variables git reads, and none of gh's", () => {
+    const up = upstream();
+    const dir = host(up.url, "v0.1.0");
+    const w = gitWrapper(dirs);
+    const r = spawnSync(process.execPath, ["--no-env-file", script, "--remote", up.url], {
+      cwd: dir,
+      encoding: "utf8",
+      env: testEnv({ PATH: w.path, ...NETWORK_TEST_ENV }),
+      timeout: 20_000,
+    });
+    expect(r).toMatchObject(OK);
+    const calls = w.calls();
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.map((c) => c.env)).toEqual(calls.map(() => ["GIT_NO_REPLACE_OBJECTS", "GIT_TERMINAL_PROMPT", "PATH", ...networkNames("git")].sort()));
   });
 });

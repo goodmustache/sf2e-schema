@@ -58,6 +58,8 @@ describe("regular expressions in scripts/ and test/ [RELEASE-009]", () => {
       "new RegExp(`^${escapeRegExp(name)}\\\\.x`)",
       "const ID = /[a-z]+/;\nnew RegExp(`\\\\[(${ID})\\\\]`, \"g\")",
       'const ID = "[a-z]+";\nnew RegExp(`\\\\[(${ID})\\\\]`, "g")',
+      'const ID: string | ((s: string) => string) = "[a-z]+";\nnew RegExp(`\\\\[(${ID})\\\\]`, "g")',
+      'const ID: { a: string; b: string }["a"] = "[a-z]+";\nnew RegExp(`\\\\[(${ID})\\\\]`, "g")',
       "new RegExp(f.match).test(x)",
       "// new RegExp(someVar)\nnew RegExp(\"a\")",
       'const s = "new RegExp(someVar)";',

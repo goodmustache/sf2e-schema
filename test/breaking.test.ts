@@ -93,6 +93,6 @@ describe("the environment of buf-breaking.mjs's git [RELEASE-006]", () => {
     dirs.push(env["HOME"] ?? "");
     const r = spawnSync(process.execPath, ["--no-env-file", script], { cwd: dir, encoding: "utf8", env });
     expect([r.status, r.stderr]).toEqual([0, ""]);
-    expect(w.calls()).toEqual([{ argv: ["tag", "--list", "v*"], env: ["HOME", "PATH"] }]);
+    expect(w.calls()).toEqual([{ argv: ["tag", "--list", "v*"], env: ["HOME", "PATH"], values: {} }]);
   });
 });

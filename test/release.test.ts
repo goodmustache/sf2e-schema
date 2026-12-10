@@ -408,7 +408,7 @@ describe("plan command", () => {
     expect(out.stderr).toContain("0.1.0");
   });
 
-  it.each([["0.0.0", "0.0.0", "v0.1.0"], ["0.2.0", "0.2.0", "v0.2.0"], ["0.2.0", "0.3.0", "v0.2.0"]] as const)("[RELEASE-002] does not warn at 0.0.0, with a tag, or when releasing (%j)", (before, version, tag) => {
+  it.each([["0.0.0", "0.0.0", "v0.1.0"], ["0.2.0", "0.2.0", "v0.2.0"], ["0.2.0", "0.3.0", "v0.2.0"]] as const)("[RELEASE-002] does not warn at 0.0.0, with a tag, or when releasing (%s -> %s, tag %s)", (before, version, tag) => {
     const r = pushRepo(before);
     r.git("tag", tag);
     commitVersion(r, version, "next");
@@ -748,6 +748,6 @@ describe("the environment of release.mjs's git [RELEASE-006]", () => {
     r.git("tag", "v0.2.0");
     const w = gitWrapper(dirs);
     expect(call(r.dir, { PATH: w.path, HOME: tempDir("release-home-"), SECRET: "s" })).toEqual(["v0.2.0"]);
-    expect(w.calls()).toEqual([{ argv: ["tag", "--list", "v*"], env: ["HOME", "PATH"] }]);
+    expect(w.calls()).toEqual([{ argv: ["tag", "--list", "v*"], env: ["HOME", "PATH"], values: {} }]);
   });
 });
