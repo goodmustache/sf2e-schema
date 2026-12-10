@@ -2,6 +2,7 @@
 import { testEnv } from "./helpers/env.js";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { BAD_VERSIONS } from "./helpers/workflow.js";
+import { wording } from "./helpers/wording.js";
 import { gitWrapper } from "./helpers/git-wrapper.js";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -160,7 +161,8 @@ describe("releaseTags", () => {
     const dir = tempDir("release-nogit-");
     writeFileSync(join(dir, ".git"), "gitdir: ./missing\n");
     const env = testEnv();
-    expect(() => releaseTags(dir, env)).toThrow(/^git tag failed \(exit 128\): "fatal: [^\n]*"$/);
+    expect(() => releaseTags(dir, env)).toThrow(wording('git tag failed (exit 128): "', '"', { line: false }));
+    expect(() => releaseTags(dir, env)).toThrow(/: "fatal: /);
   });
 });
 
