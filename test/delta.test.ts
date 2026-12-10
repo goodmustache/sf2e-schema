@@ -6,7 +6,7 @@ import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { latestBuild, needsDelta, parseAssetName, parseVersionInfo, uploadedNames } from "../scripts/delta.mjs";
-import { testEnv } from "./helpers/env.js";
+import { NETWORK_TEST_ENV, networkNames, testEnv } from "./helpers/env.js";
 
 const script = join(import.meta.dirname, "..", "scripts", "delta.mjs");
 const A = "a".repeat(40);
@@ -300,6 +300,13 @@ else fail("unexpected " + s);`;
     expect([r.status, r.stderr]).toEqual([0, ""]);
     expect(r.envs.length).toBeGreaterThan(0);
     expect(new Set(r.envs)).toEqual(new Set(["GH_REPO GH_TOKEN HOME PATH"]));
+  });
+
+  it("[RELEASE-006] gh also gets, when set, the proxy, CA, host and enterprise token variables gh reads, and nothing else", () => {
+    const r = run(release([[]]), schedule, { HOME: tmpdir(), ...NETWORK_TEST_ENV });
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    expect(r.envs.length).toBeGreaterThan(0);
+    expect(new Set(r.envs)).toEqual(new Set([["GH_REPO", "GH_TOKEN", "HOME", "PATH", ...networkNames("gh")].sort().join(" ")]));
   });
 
   it("a release without the commit's build builds, after listing the release's assets", () => {

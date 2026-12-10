@@ -1089,6 +1089,8 @@ describe("fork independence [RELEASE-006]", () => {
 
   /** Reads of the environment in a script, other than of a named variable that is allowed. */
   const ALLOWED_ENV = ["GITHUB_REPOSITORY", "GH_REPO", "BUF_BREAKING_AGAINST", "PATH", "HOME", "GH_TOKEN"];
+  /** What `network-env.mjs` reads besides: the proxy, CA and host variables of the tools whose children reach the network. */
+  const NETWORK_ENV = ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "ALL_PROXY", "all_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GH_HOST", "GH_ENTERPRISE_TOKEN"];
   /** What `repo-guard.mjs` reads besides: the variables git sets for a hook to name the repository and the index. */
   const HOOK_GIT_ENV = ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"];
   const otherReads = (source: string, allowed = ALLOWED_ENV) => {
@@ -1121,7 +1123,7 @@ describe("fork independence [RELEASE-006]", () => {
   });
 
   it.each(scripts)("[RELEASE-006] scripts/%s reads only the variables it may", (file) => {
-    expect(otherReads(read(`scripts/${file}`), file === "repo-guard.mjs" ? [...ALLOWED_ENV, ...HOOK_GIT_ENV] : ALLOWED_ENV)).toEqual([]);
+    expect(otherReads(read(`scripts/${file}`), file === "repo-guard.mjs" ? [...ALLOWED_ENV, ...HOOK_GIT_ENV] : file === "network-env.mjs" ? [...ALLOWED_ENV, ...NETWORK_ENV] : ALLOWED_ENV)).toEqual([]);
   });
 
   it.each(WORKFLOWS)("[RELEASE-006] %s takes its repository from the running repository", (file) => {
