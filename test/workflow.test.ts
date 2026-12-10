@@ -1262,6 +1262,16 @@ describe("fork independence [RELEASE-006]", () => {
     ['function api(args, env) { return spawnSync("gh", args, { env: { ...env } }); }\napi(args, process.env);'],
     ['function api(args, env) { return spawnSync("gh", args, { env: { PATH: env.PATH, ...env } }); }\napi(args, process.env);'],
     ['function gh(args, env) { return run("gh", args, { ...env }); }\nfunction run(cmd, args, env) { return spawnSync(cmd, args, { env }); }\ngh(args, process.env);'],
+    ['const env = { PATH: "x" };\nfunction run(...env) { return spawnSync("gh", [], { env }); }\nrun(process.env);'],
+    ['const env = { PATH: "x" };\nconst run = (cmd, ...env) => spawnSync(cmd, [], { env });\nrun("gh", process.env);'],
+    ['const env = process.env;\nclass A {\n  run: (env: object) => unknown = () => spawnSync("gh", [], { env });\n}'],
+    ['const env = process.env;\nclass A {\n  run?: (env: object) => unknown = () => spawnSync("gh", [], { env });\n}'],
+    ['const env = process.env;\nclass A {\n  run!: (env: object) => unknown = () => spawnSync("gh", [], { env });\n}'],
+    ['const env = process.env;\nclass A {\n  readonly run: (env: object) => unknown = () => spawnSync("gh", [], { env });\n}'],
+    ['const env = process.env;\nclass A extends B<{ a: 1 }> {\n  private static run: (env: object) => unknown = () => spawnSync("gh", [], { env });\n}'],
+    ['const env = process.env;\ninterface I extends J<{ a: 1 }> {\n  run: (env: object) => unknown;\n}\ntype T<U = { a: 1 }> = { run: (env: object) => unknown };\nspawnSync("gh", [], { env });'],
+    ['const env = process.env;\nf(...env);\nconst a = [...env], o = { ...env };\nspawnSync("gh", [], { env });'],
+    ['const env = process.env;\nconst run = (x = [...env]) => g(...env) ?? spawnSync("gh", [], { env });\nconst h = () => ({ ...env, p: spawnSync("gh", [], { env }) });'],
   ])("[RELEASE-006] the child environment check finds %j", (source) => {
     expect(childEnvProblems(source)).not.toEqual([]);
   });
@@ -1279,6 +1289,11 @@ describe("fork independence [RELEASE-006]", () => {
     ['const p = process;\nspawnSync("gh", args, { env: { PATH: o.p.env } });'],
     ['function api(args, env) { return spawnSync("gh", args, { env: { PATH: env.PATH, ...ghEnv(env) } }); }\napi(args, process.env);'],
     ['let e = process.env.PATH;\ne = "x";\nspawnSync("gh", args, { env: { PATH: e } });'],
+    ['const env = process.env;\nconst run = ({ a, ...env }) => spawnSync("gh", [], { env });'],
+    ['const env = process.env;\nfunction f(o) { const { ...env } = o; return spawnSync("gh", [], { env }); }'],
+    ['const env = process.env;\nfunction f(o) { const [a, ...env] = o; return spawnSync("gh", [], { env }); }'],
+    ['const env = process.env;\nfunction f(o) { const [a, ...[env]] = o; return spawnSync("gh", [], { env }); }'],
+    ['const env = process.env;\nconst o = { class: 1, b: { f: (env) => spawnSync("gh", [], { env }) } };'],
   ])("[RELEASE-006] the child environment check accepts %j", (source) => {
     expect(childEnvProblems(source)).toEqual([]);
   });
