@@ -4,32 +4,26 @@ sf2e-schema uses [Semantic Versioning](https://semver.org/). A release is a git 
 
 ## Cutting a release
 
-Merge a PR to `main` that sets all three of these, and nothing else is manual for a normal release:
+Per [T versioning, "Cutting a release"](https://github.com/goodmustache/telescope/blob/main/docs/versioning.md#cutting-a-release) and [T RELEASE-001](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md) to [T RELEASE-003](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md); here: a normal release is one merged PR to `main` that sets all three, and nothing else is manual:
 
 - `version` in `package.json`.
-- The `## X.Y.Z` section of `CHANGELOG.md`, which becomes the start of the release notes.
+- The `## X.Y.Z` section of `CHANGELOG.md`, which starts the release notes.
 - Every documented `sf2e-schema#vX.Y.Z` pin, in `README.md` and this file.
 
-CI's `bun run release:check` enforces the first two, and a test enforces the third. On the push, `.github/workflows/publish.yml` sees the changed version, builds it, tags the pushed commit, creates the release and updates the Pages root. The tag is lightweight and not signed; the commit is typically one that GitHub signed.
-
-GitHub may refuse to tag a commit whose workflow files differ from `main`'s. Don't merge a workflow edit until a pending release is published. If the tag is refused, push it by hand and re-run the workflow (this recovery is untested).
-
-A force-push to `main` can leave the push's `before` commit outside the pushed commit's history, though a tag such as `delta` may still hold it. Then the push's semver planning fails, because `before` isn't an ancestor of the pushed commit. Start a manual semver run of `publish.yml` to release instead. Delta is unaffected.
-
-A failed release isn't retried. A later push that keeps the version prints a warning. Before the next bump, re-run the failed run, or wait until no run is publishing the version and start a manual semver run. The manual run releases the current commit of `main`. If a later version is merged first, the failed version is skipped, and its changelog section is in no release's notes, because notes start with the released version's own section only. Publishing a new release also fails if its commit has left `main`. Going back to an already released version releases nothing, and the plan warns.
+CI's `bun run release:check` enforces the first two, and a test enforces the third ([RELEASE-008](specs/release.md)). A refused tag, a force-push to `main` and a failed release are handled as in T's "Cutting a release". For an intentional `0.x` break, see "The breaking gate".
 
 ## Channels
 
-| Channel | Published when | Release | Pages |
-|---|---|---|---|
-| delta | Every push to `main`, a manual run, and every 6 hours only if something changed or the published build is missing or incomplete | Prerelease and moving tag `delta` | `/delta/` |
-| semver | A push that changes `version` (a version below the highest merged release tag fails unless it is already released, which releases nothing), or a manual run | Tag and release `vX.Y.Z` | The root |
+Per [T versioning, "Channels"](https://github.com/goodmustache/telescope/blob/main/docs/versioning.md#channels) and [T RELEASE-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md) to [T RELEASE-005](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md); here:
 
-Every scheduled run also redeploys Pages, so a failed deploy is retried. Until a first semver release with a site exists, the root serves delta. Because `delta` moves, `git fetch --tags` refuses to update an existing local `delta` unless you pass `--force`.
+| Channel | Release | Pages |
+|---|---|---|
+| delta (every push to `main`, a manual run, and every 6 hours only if something changed or the published build is missing or incomplete) | Prerelease and moving tag `delta` | `/delta/` |
+| semver (a push that changes `version`, or a manual run) | Tag and release `vX.Y.Z` | The root; serves delta until a first semver release with a site exists |
 
-To run a channel by hand, start `publish.yml` with `channel` set to `delta` or `semver`. A manual semver run publishes the version on `main` if it has no tag, and otherwise rebuilds the highest tag, which must contain `scripts/release.mjs`. A rebuild adds a newer site to that tag's release and leaves the uploaded files in place. If the tag has no release yet, `## X.Y.Z` must exist in `CHANGELOG.md` on `main`.
+T's base paths from `actions/configure-pages`, "Delta is built with the schema's `delta`", the root redirect to `delta/` and the fork paragraph don't apply: delta's site is unpacked at the root with no redirect, and there is no upstream.
 
-The workflow runs the tag's own `bun run guard`. In a tag cut with pnpm and Node (`v0.2.0`), that `guard` script calls `node`, which the workflow's `No node` stub refuses, so the rebuild fails at "Repo guard" with "node is not used here". That is by design: release 0.2.1 or later, and the rebuild picks the new tag.
+To run a channel by hand, start `publish.yml` with `channel` set to `delta` or `semver`. The workflow runs the tag's own `bun run guard`. In a tag cut with pnpm and Node (`v0.2.0`), that script calls `node`, which the workflow's `No node` stub refuses, so a rebuild of it fails at "Repo guard" with "node is not used here". That is by design: release 0.2.1 or later, and the rebuild picks the new tag.
 
 ## What each part of the version means
 
@@ -56,7 +50,7 @@ An intentional `0.x` break is done like this. Warning: step 1 can't pass CI as w
 
 ## Compatibility rules within `sf2e.v1`
 
-- Never break wire or JSON compatibility. CI runs `buf breaking` (FILE rules) against the latest `v*` tag, and skips while no tag exists. Set `BUF_BREAKING_AGAINST` to compare against something else (see "The breaking gate" for the only time that is allowed in `0.x`). If `git tag` fails, the check fails rather than skipping.
+- Never break wire or JSON compatibility. CI runs `buf breaking` (FILE rules) against the latest `v*` tag; see "The breaking gate" for the override. If `git tag` fails, the check fails rather than skipping.
 - Never reuse or renumber a field number or enum value.
 - Never rename a field or enum value. The proto3 JSON mapping uses the names, so a rename breaks data.
 
@@ -88,4 +82,4 @@ Depend on an exact tag, never a branch:
 
 JSON Schemas are published to GitHub Pages. `https://goodmustache.github.io/sf2e-schema/v1/<file>.json` is the latest semver release (the root serves delta until a semver release has a site), and `https://goodmustache.github.io/sf2e-schema/delta/v1/<file>.json` is the latest `main`. For a pinned version, use the files in the tagged package or the release tarball.
 
-Upgrading the schema is a change in each consumer repo, with its own spec (see CLAUDE.md, "Cross-repo changes").
+Upgrading the schema is a change in each consumer repo, with its own spec.

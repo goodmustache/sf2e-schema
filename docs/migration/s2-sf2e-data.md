@@ -12,7 +12,7 @@ sf2e-data was written against the Phase-0 schema. S1 restructures the model befo
 - **Vocabulary entities are added.** Traditions, languages, senses, movement types, damage types, weapon groups, traits and skills are entities, and other entities reference them by id (for example `traditionId`, `damageTypeId`, `groupId`).
 - **Manifest `kind` and `license` values use prefixed enum names** (`SOURCE_KIND_RULEBOOK`, `LICENSE_ORC`).
 - **`Source.kind`, `Source.license` and `TextBlock.origin` must be set** to a real value; `*_UNSPECIFIED` is rejected, and `origin` is required.
-- **Required fields (schema v0.2.0, MODEL-031 and MODEL-032).** The schema marks every semantically required field, so sf2e-data's `REQUIRED_FIELDS` presence table is enforced by the generated layers too. Field-level required fields fail the strict JSON Schema and protovalidate. The whole-entity fields (`name`, `text`, `provenance` with `sourceId` and `releaseDate`) and the body fields (`ancestry.size`, `class.keyAttributes`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`) are protovalidate CEL rules on bundle entities and REPLACE entities only, so PATCH partials stay minimal. A PATCH that sets a deeper message (an `ActionCost`, `Bulk`, `WeaponStats`, `ArmorStats`, predicate, expr or selector) must carry it complete. The lenient JSON Schema also tightens: a required field must use its JSON (lowerCamelCase) name there, not its proto (snake_case) name; sf2e-data authors JSON names, so only tools that emit proto names are affected. See "Validation layers" in [../model.md](../model.md#validation-layers).
+- **Required fields (schema v0.2.0, MODEL-031 and MODEL-032).** The schema marks every semantically required field, so sf2e-data's `REQUIRED_FIELDS` presence table is enforced by the generated layers too. Field-level required fields fail the strict JSON Schema and protovalidate; the whole-entity fields and body fields are protovalidate CEL rules on bundle entities and REPLACE entities only, so PATCH partials stay minimal, but a PATCH that sets a deeper message (an `ActionCost`, `Bulk`, `WeaponStats`, `ArmorStats`, predicate, expr or selector) must carry it complete. The lenient JSON Schema also tightens: a required field must use its JSON (lowerCamelCase) name there, not its proto (snake_case) name. See "Validation layers" in [../model.md](../model.md#validation-layers).
 - **Ancestries express speed, boosts and languages as effects** (`setSpeed` with a `movementId`, `attributeBoosts`, `grantLanguage`), the same way backgrounds do. `AncestryBody` keeps only `hp` and `size`.
 - **References in string fields follow the conventions in [../model.md](../model.md#reference-conventions)**: skill selector keys are skill ids (`skill.<x>`), save keys are `fortitude`, `reflex` or `will`, `TERM_KIND_SELF_CONDITION` and `TERM_KIND_HAS_ENTITY` values are entity ids, and trait names must have a matching `trait.<name>` entity.
 - **Validate with the strict JSON Schema and `fromJson`.** The JSON Schema does not enforce oneofs.
@@ -20,28 +20,28 @@ sf2e-data was written against the Phase-0 schema. S1 restructures the model befo
 ## Authoring layout and bundling
 
 - **The per-file layout stays as authoring input**: `source.yaml`, `release.yaml`, `entities/<type>/<id>.yaml` and `overrides/*.yaml`. The bundler assembles one `ReleaseBundle` per release from those files, and the bundle is what the schema validates.
-- **`Source` and `SourceRelease` fields are unchanged** apart from the prefixed enum names above and `supersedes` becoming `ReleaseRef[]`. Every field `tools/load.ts` reads today (`id`, `title`, `kind`, `productCode`, `publisher`, `license`, `attribution`, `trademarkNotice`, `authors`; `sourceId`, `releaseDate`, `label`, `retrievedOn`, `supersedes`) keeps its name. `Source.homepageUrl` exists in the schema but is new to sf2e-data's types, so add it there as an optional field.
+- **`Source` and `SourceRelease` fields are unchanged** apart from the prefixed enum names and `supersedes` becoming `ReleaseRef[]`. Every field `tools/load.ts` reads today (`id`, `title`, `kind`, `productCode`, `publisher`, `license`, `attribution`, `trademarkNotice`, `authors`; `sourceId`, `releaseDate`, `label`, `retrievedOn`, `supersedes`) keeps its name. `Source.homepageUrl` exists in the schema but is new to sf2e-data's types, so add it there as an optional field.
 - **`validate.ts` `ID_RE` must change.** It allows only two segments (`^[a-z][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$`). Replace it with the schema's id pattern, `^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$`, which allows more segments.
 - **The "id starts with `e.type`" check is replaced.** The new rule is that the id prefix equals the body member name, with `_` changed to `-` (`class_feature` gives `class-feature.<slug>`).
 
 ## Authoring notes
 
-- **Quote every date.** Write `releaseDate: "2026-01-01"`, not `releaseDate: 2026-01-01`. Dates are strings in the schema, and a YAML 1.1 parser (or a schema-aware one) may turn an unquoted date into a timestamp, which then fails validation or round-trips differently. The same goes for `retrievedOn` and `provenance.releaseDate`.
+- **Quote every date.** Write `releaseDate: "2026-01-01"`, not `releaseDate: 2026-01-01`: a YAML 1.1 parser may turn an unquoted date into a timestamp, which fails validation or round-trips differently. The same goes for `retrievedOn` and `provenance.releaseDate`.
 
 ## S2 validator duties
 
 The generated layers do not check these, so the sf2e-data validator must:
 
 - check `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON, and that a PATCH `fieldMask` path naming a body member (such as `feat.level`) names the target's body member, the same oneof case as the target (otherwise the patch clears the target's body and switches its kind);
-- require the whole-entity fields on every patched result (protovalidate enforces them, and the body, for bundle entities and REPLACE overrides through CEL rules; a PATCH partial may omit them);
+- require the whole-entity fields on every patched entity (the target after a PATCH is applied; protovalidate enforces them for bundle entities and REPLACE overrides; a PATCH partial may omit them);
 - check the id prefix equals the body member (`_` to `-`);
 - check REPLACE and PATCH carry `entity`, PATCH carries `fieldMask`, and REMOVE carries neither;
 - check `entity.id` equals `targetId`;
-- reject an empty oneof (`buf.validate.oneof.required` is enforced only by protovalidate), and require `TextBlock.origin`;
+- reject an empty oneof (`buf.validate.oneof.required` is enforced only by protovalidate) and require every required field, if it does not run protovalidate itself;
 - check `Effect.id` and `ChoiceSet.id` are unique within an entity, so choice references are unambiguous;
 - check `supersedes` has no cycle, and order releases as "Release order" in [../model.md](../model.md) describes (superseded releases first);
 - check `toggleId` is set exactly when `activation` is `ACTIVATION_TOGGLED`;
-- check `Selector.key`, `Term.value` and `Ref.entityId` follow the reference conventions, and that `GrantSpellcasting.choiceIds` and `Term.choiceId` resolve within the entity;
+- check `Selector.key`, `Term.value` and `Ref.entityId` follow the reference conventions, that a `PROFICIENCY_AT_LEAST` term sets `selector` and `rank`, and that `GrantSpellcasting.choiceIds` and `Term.choiceId` resolve within the entity;
 - check that `GrantSpellcasting.id`s are unique across the bundle (they are character-scoped), and that every `SPELL_ATTACK`/`SPELL_DC` selector key names one of them, wherever it was granted;
 - for `TERM_KIND_CHOICE_EQUALS`, check `Term.choiceId` names a `ChoiceSet` in the same entity and `Term.value` is an entity id (no `<choice>=<id>` strings);
-- check every referenced entity id resolves (see "Validation layers" in [../model.md](../model.md)).
+- check every referenced entity id resolves (see "Validation layers" in [../model.md](../model.md)), and that `provenance.sourceId` equals the bundle's `source.id`.

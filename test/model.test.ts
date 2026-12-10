@@ -17,6 +17,26 @@ function fixtureFiles(kind: "valid" | "invalid", area: string): string[] {
     .map((n) => `${kind}/${area}/${n}`);
 }
 
+// Text between `## X` and the next `## ` heading (heading line included).
+function docSection(doc: string, heading: string): string {
+  const i = doc.indexOf(`\n${heading}\n`);
+  expect(i, heading).toBeGreaterThan(-1);
+  const j = doc.indexOf("\n## ", i + heading.length + 1);
+  return doc.slice(i, j === -1 ? undefined : j);
+}
+
+function expectTokens(text: string, tokens: string[]): void {
+  for (const t of tokens) expect(text, t).toContain(t);
+}
+
+/** Requires one line of `text` to hold every token, so the tokens can't be satisfied by unrelated lines. */
+function expectLine(text: string, tokens: string[]): void {
+  expect(
+    text.split("\n").some((l) => tokens.every((t) => l.includes(t))),
+    `one line holds ${tokens.join(" + ")}`,
+  ).toBe(true);
+}
+
 async function runFixture(rel: string) {
   const { message, value } = loadYaml(rel) as { message: string; value: unknown };
   return { message, ...checkBoth(await messageSchema(message), message, value) };
@@ -485,14 +505,17 @@ describe("fixtures (all)", () => {
 describe("docs", () => {
   it("[MODEL-012] docs/model.md documents the semantics", () => {
     const doc = readFileSync(join(import.meta.dirname, "..", "docs", "model.md"), "utf8");
-    for (const h of [
+    const headings = [
       "## Release order", "## Stacking", "## Overrides", "## Choice scope", "## Reference conventions",
       "## Core formulas", "## Validation layers",
-    ]) {
-      expect(doc, h).toContain(`\n${h}\n`);
-    }
-    const layers = doc.slice(doc.indexOf("## Validation layers"));
-    for (const w of ["fromJson", "fieldMask", "minItems", "oneof"]) expect(layers, w).toContain(w);
+    ];
+    const at = headings.map((h) => {
+      const i = doc.indexOf(`\n${h}\n`);
+      expect(i, h).toBeGreaterThan(-1);
+      return i;
+    });
+    expect(at, "sections appear in this order").toEqual([...at].sort((a, b) => a - b));
+    expectTokens(docSection(doc, "## Validation layers"), ["fromJson", "fieldMask", "minItems", "oneof"]);
   });
 });
 
@@ -584,9 +607,10 @@ describe("entity kinds (MODEL-017)", () => {
 
 describe("reference closure (MODEL-018)", () => {
   it("[MODEL-018] the published closure list in docs/model.md equals the test's list", () => {
-    const line = readDoc("model.md").split("\n").find((l) => l.startsWith("Entity-id keys:"));
-    expect(line, "docs/model.md has an 'Entity-id keys:' line").toBeDefined();
-    const published = [...line!.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const layers = docSection(readDoc("model.md"), "## Validation layers");
+    const list = /Entity-id keys:([^\n]*)/.exec(layers);
+    expect(list, "## Validation layers lists the Entity-id keys").not.toBeNull();
+    const published = [...list![1].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
     expect([...published].sort()).toEqual([...CLOSURE_KEYS].sort());
   });
 
@@ -803,22 +827,21 @@ describe("spellcasting id scope (MODEL-028)", () => {
 
   it("[MODEL-028] the docs scope GrantSpellcasting.id to the character", () => {
     const model = readDoc("model.md");
-    expect(model).toMatch(/`GrantSpellcasting\.id`[^\n]*unique across the character/);
-    const migration = readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8");
-    expect(migration).not.toMatch(/SPELL_ATTACK`\/`SPELL_DC` keys[^\n]*resolve within the entity/);
-    expect(migration).toMatch(/`GrantSpellcasting\.id`[^\n]*unique across/);
+    expectLine(docSection(model, "## Reference conventions"), ["`GrantSpellcasting.id`", "unique across the character"]);
+    const migration = readDoc("migration", "s2-sf2e-data.md");
+    const duties = docSection(migration, "## S2 validator duties");
+    expectLine(duties, ["`GrantSpellcasting.id`", "unique across the bundle", "character-scoped"]);
+    expectLine(duties, ["SPELL_ATTACK", "SPELL_DC"]);
+    for (const line of duties.split("\n").filter((l) => l.includes("SPELL_ATTACK") || l.includes("SPELL_DC"))) {
+      expect(line, "spell keys are not entity-local").not.toMatch(/resolves? within/);
+    }
   });
 });
 
 describe("model.md conventions (MODEL-024)", () => {
   it("[MODEL-024] release order, reference conventions, toggles and core formulas are documented", () => {
     const doc = readDoc("model.md");
-    const section = (h: string) => {
-      const i = doc.indexOf(`\n${h}\n`);
-      expect(i, h).toBeGreaterThan(-1);
-      const j = doc.indexOf("\n## ", i + h.length + 1);
-      return doc.slice(i, j === -1 ? undefined : j);
-    };
+    const section = (h: string) => docSection(doc, h);
     const order = section("## Release order");
     for (const w of ["SOURCE_KIND_RULEBOOK", "SOURCE_KIND_ADVENTURE", "SOURCE_KIND_SCENARIO", "SOURCE_KIND_GUIDE",
       "SOURCE_KIND_ERRATA", "SOURCE_KIND_FAQ", "supersedes", "source.id"]) expect(order, w).toContain(w);
@@ -827,8 +850,7 @@ describe("model.md conventions (MODEL-024)", () => {
       "Term.value", "TERM_KIND_SELF_CONDITION", "TERM_KIND_HAS_ENTITY", "trait.<name>", "REF_KIND_CHOICE",
       "REF_KIND_CONDITION_VALUE", "ACTIVATION_TOGGLED", "toggleId"]) expect(refs, w).toContain(w);
     const f = section("## Core formulas");
-    for (const w of ["max HP", "proficiency bonus", "check modifier", "DC", "additionalSkills", "key attribute",
-      "class DC"]) expect(f, w).toContain(w);
+    for (const w of ["**max HP**", "**proficiency bonus**", "**check modifier**", "DC", "additionalSkills", "**key attribute**", "**class DC**"]) expect(f, w).toContain(w);
   });
 });
 
@@ -851,7 +873,7 @@ describe("file layout (MODEL-025)", () => {
 describe("versioning policy (MODEL-026)", () => {
   it("[MODEL-026] docs/versioning.md describes the breaking gate and the 0.x break procedure", () => {
     const doc = readDoc("versioning.md");
-    for (const w of ["v0.1.0", "BUF_BREAKING_AGAINST", "release notes", "that PR only"]) expect(doc, w).toContain(w);
+    expectTokens(docSection(doc, "## The breaking gate"), ["v0.1.0", "BUF_BREAKING_AGAINST", "in that PR only", "MINOR", "CHANGELOG.md", "release notes"]);
   });
 });
 
@@ -911,18 +933,17 @@ describe("dates (MODEL-029)", () => {
 describe("review fixes: documented rules", () => {
   it("[MODEL-024] release order makes supersedes a hard constraint", () => {
     const doc = readDoc("model.md");
-    const order = doc.slice(doc.indexOf("## Release order"), doc.indexOf("## Stacking"));
-    for (const w of ["after every release it supersedes", "cycle", "releaseDate", "Kind rank", "source.id"]) {
-      expect(order, w).toContain(w);
-    }
+    expect(doc.indexOf("\n## Release order\n"), "Release order precedes Stacking").toBeLessThan(doc.indexOf("\n## Stacking\n"));
+    expectTokens(docSection(doc, "## Release order"), ["after every release it supersedes", "ReleaseRef", "cycle", "releaseDate", "Kind rank", "source.id"]);
   });
 
   it.each<[string, string]>([
     ["model.md", readDoc("model.md")],
     ["s2-sf2e-data.md", readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8")],
-  ])("[MODEL-012] the S2 duties in %s cover PATCH body members and unique local ids", (_name, doc) => {
-    expect(doc).toMatch(/fieldMask[^\n]*body member[^\n]*target/);
-    expect(doc).toMatch(/`Effect\.id`[^\n]*`ChoiceSet\.id`[^\n]*unique within/);
+  ])("[MODEL-012] the S2 duties in %s cover PATCH body members and unique local ids", (name, doc) => {
+    const duties = docSection(doc, name === "model.md" ? "## Validation layers" : "## S2 validator duties");
+    expectLine(duties, ["fieldMask", "PATCH", "feat.level", "names the target's body member"]);
+    expectLine(duties, ["`Effect.id`", "`ChoiceSet.id`", "unique within an entity"]);
   });
 
   it("[MODEL-014] the package ships buf.yaml and buf.lock and documents the protovalidate dependency", () => {
@@ -936,7 +957,10 @@ describe("review fixes: documented rules", () => {
   });
 
   it("[MODEL-026] the 0.x break procedure keeps the override until the new tag exists", () => {
-    expect(readDoc("versioning.md")).toMatch(/until the new (MINOR )?tag exists/);
+    const gate = docSection(readDoc("versioning.md"), "## The breaking gate");
+    expectTokens(gate, ["BUF_BREAKING_AGAINST", "follow-up"]);
+    expectLine(gate, ["Keep the override until the new tag exists"]);
+    expect(gate.indexOf("BUF_BREAKING_AGAINST"), "override is set before it is removed").toBeLessThan(gate.indexOf("follow-up"));
   });
 });
 
