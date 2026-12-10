@@ -23,7 +23,7 @@ if (import.meta.main) {
   }
   let base;
   try {
-    base = override || latestTag();
+    base = override || latestTag(process.cwd(), { PATH: process.env.PATH, HOME: process.env.HOME });
   } catch (e) {
     console.error(`buf-breaking: ${errorForLog(e)}`);
     process.exit(1);

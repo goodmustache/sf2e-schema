@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseVersionInfo } from "../scripts/delta.mjs";
 import { buildSite } from "../scripts/build-site.mjs";
@@ -121,14 +121,14 @@ describe("buildSite", () => {
     const snapshot = () => readdirSync(root, { recursive: true, encoding: "utf8" }).sort();
     const before = snapshot();
     for (const out of [root, join(root, "gen"), join(root, "gen", "jsonschema")]) {
-      expect(() => buildSite({ channel: "delta", commit: SHA, root, out })).toThrow(out);
+      expect(() => buildSite({ channel: "delta", commit: SHA, root, out })).toThrow(new Error(`out ${escapeForLog(resolve(out))} must be absent or an empty directory`));
     }
     expect(snapshot()).toEqual(before);
     expect(readFileSync(join(root, "gen", "jsonschema", "a.jsonschema.json"), "utf8")).toBe("{}");
 
     const stale = tempDir("site-out-");
     writeFileSync(join(stale, "old.txt"), "x");
-    expect(() => buildSite({ channel: "delta", commit: SHA, root, out: stale })).toThrow(stale);
+    expect(() => buildSite({ channel: "delta", commit: SHA, root, out: stale })).toThrow(new Error(`out ${escapeForLog(resolve(stale))} must be absent or an empty directory`));
     expect(readdirSync(stale)).toEqual(["old.txt"]);
   });
 
@@ -142,25 +142,24 @@ describe("buildSite", () => {
     writeFileSync(join(root, "gen", "jsonschema", "a.json"), "{}");
     const alias = join(base, "alias");
     symlinkSync(real, alias);
-    expect(() => buildSite({ channel: "delta", commit: SHA, root: join(alias, "proj"), out: real })).toThrow(real);
+    expect(() => buildSite({ channel: "delta", commit: SHA, root: join(alias, "proj"), out: real })).toThrow(new Error(`out ${escapeForLog(real)} must be absent or an empty directory`));
     expect(readFileSync(join(root, "gen", "jsonschema", "a.json"), "utf8")).toBe("{}");
     expect(existsSync(join(root, "package.json"))).toBe(true);
   });
 
-  it("[RELEASE-005] refuses an out that is a file and leaves it unchanged", () => {
+  it.each(["inside the root", "outside the root"])("[RELEASE-005] refuses an out that is a file and leaves it unchanged (%s)", (where) => {
     const root = fakeRoot();
-    for (const out of [join(root, "notes.txt"), join(tempDir("site-out-"), "f")]) {
-      writeFileSync(out, "keep", { flag: "w" });
-      expect(() => buildSite({ channel: "delta", commit: SHA, root, out })).toThrow(out);
-      expect(readFileSync(out, "utf8")).toBe("keep");
-    }
+    const out = where === "inside the root" ? join(root, "notes.txt") : join(tempDir("site-out-"), "f");
+    writeFileSync(out, "keep", { flag: "w" });
+    expect(() => buildSite({ channel: "delta", commit: SHA, root, out })).toThrow(new Error(`out ${escapeForLog(resolve(out))} must be absent or an empty directory`));
+    expect(readFileSync(out, "utf8")).toBe("keep");
   });
 
   it("[RELEASE-005] fails clearly when gen/jsonschema is missing", () => {
     const root = tempDir("site-root-");
     writeFileSync(join(root, "package.json"), JSON.stringify({ version: "1.0.0" }));
     const out = join(tempDir("site-out-"), "site");
-    expect(() => buildSite({ channel: "delta", commit: SHA, root, out })).toThrow(/gen\/jsonschema/);
+    expect(() => buildSite({ channel: "delta", commit: SHA, root, out })).toThrow(new Error("no files in gen/jsonschema"));
     expect(existsSync(out)).toBe(false);
   });
 
@@ -169,39 +168,36 @@ describe("buildSite", () => {
     const base = tempDir("site-out-");
     const out = join(base, "site");
     // @ts-expect-error unknown channel
-    expect(() => buildSite({ channel: "beta", commit: SHA, root, out })).toThrow(/channel/);
-    expect(() => buildSite({ channel: "delta", commit: "abc", root, out })).toThrow(/commit/);
-    expect(() => buildSite({ channel: "delta", commit: SHA.toUpperCase(), root, out })).toThrow(/commit/);
+    expect(() => buildSite({ channel: "beta", commit: SHA, root, out })).toThrow(new Error('unknown channel "beta"'));
+    expect(() => buildSite({ channel: "delta", commit: "abc", root, out })).toThrow(new Error('commit must be 40 lowercase hex characters, got "abc"'));
+    expect(() => buildSite({ channel: "delta", commit: SHA.toUpperCase(), root, out })).toThrow(new Error(`commit must be 40 lowercase hex characters, got "${SHA.toUpperCase()}"`));
     const empty = tempDir("site-root-");
     writeFileSync(join(empty, "package.json"), JSON.stringify({ version: "1.0.0" }));
     mkdirSync(join(empty, "gen", "jsonschema"), { recursive: true });
     writeFileSync(join(empty, "gen", "jsonschema", "readme.txt"), "");
-    expect(() => buildSite({ channel: "delta", commit: SHA, root: empty, out })).toThrow(/gen\/jsonschema/);
+    expect(() => buildSite({ channel: "delta", commit: SHA, root: empty, out })).toThrow(new Error("no files in gen/jsonschema"));
     expect(existsSync(out)).toBe(false);
   });
 
-  it("[RELEASE-005] writes nothing when package.json has no X.Y.Z version", () => {
-    const parseError = (() => {
-      try {
-        JSON.parse("{ nope");
-      } catch (e) {
-        return (e as Error).message;
-      }
-    })();
-    const cases: [string, string][] = [
-      ["{ nope", `package.json is not valid JSON: ${escapeForLog(parseError)}`],
-      ["null", 'version "undefined" is not X.Y.Z without leading zeros'],
-      ['{"version":["1.2.3"]}', 'version "1.2.3" is not X.Y.Z without leading zeros'],
-      ['{"version":"1.2.3\\n::error::x"}', `version ${escapeForLog("1.2.3\n::error::x")} is not X.Y.Z without leading zeros`],
-      ['{"version":"01.2.3"}', 'version "01.2.3" is not X.Y.Z without leading zeros'],
-    ];
-    for (const [text, message] of cases) {
-      const root = fakeRoot();
-      writeFileSync(join(root, "package.json"), text);
-      const out = join(tempDir("site-out-"), "site");
-      expect(() => buildSite({ channel: "delta", commit: SHA, root, out }), text).toThrow(new Error(message));
-      expect(existsSync(out)).toBe(false);
+  const parseError = (() => {
+    try {
+      JSON.parse("{ nope");
+    } catch (e) {
+      return (e as Error).message;
     }
+  })();
+  it.each([
+    ["{ nope", `package.json is not valid JSON: ${escapeForLog(parseError)}`],
+    ["null", 'version "undefined" is not X.Y.Z without leading zeros'],
+    ['{"version":["1.2.3"]}', 'version "1.2.3" is not X.Y.Z without leading zeros'],
+    ['{"version":"1.2.3\\n::error::x"}', `version ${escapeForLog("1.2.3\n::error::x")} is not X.Y.Z without leading zeros`],
+    ['{"version":"01.2.3"}', 'version "01.2.3" is not X.Y.Z without leading zeros'],
+  ])("[RELEASE-005] writes nothing when package.json has no X.Y.Z version (%j)", (text, message) => {
+    const root = fakeRoot();
+    writeFileSync(join(root, "package.json"), text);
+    const out = join(tempDir("site-out-"), "site");
+    expect(() => buildSite({ channel: "delta", commit: SHA, root, out })).toThrow(new Error(message));
+    expect(existsSync(out)).toBe(false);
   });
 
   it("[RELEASE-006] links to the default repository when none is given", () => {
@@ -220,12 +216,10 @@ describe("buildSite", () => {
     expect(html).not.toContain("goodmustache");
   });
 
-  it("[RELEASE-006] rejects a malformed repository before writing", () => {
+  it.each(['a/b"><script>', "acme", "a/b/c", "a b/c"])("[RELEASE-006] rejects a malformed repository before writing (%j)", (repository) => {
     const root = fakeRoot();
     const out = join(tempDir("site-out-"), "site");
-    for (const repository of ['a/b"><script>', "acme", "a/b/c", "a b/c"]) {
-      expect(() => buildSite({ channel: "delta", commit: SHA, root, repository, out })).toThrow(/repository/);
-    }
+    expect(() => buildSite({ channel: "delta", commit: SHA, root, repository, out })).toThrow(new Error(`repository must be owner/name, got ${escapeForLog(repository)}`));
     expect(existsSync(out)).toBe(false);
   });
 
@@ -262,7 +256,7 @@ describe("build-site CLI", () => {
     const root = fakeRoot();
     const r = run(["--channel", "delta", "--commit", SHA], testEnv(), root);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("missing --out");
+    expect(r.stderr).toBe("build-site: missing --out\n");
   });
 
   it.each([
@@ -283,7 +277,7 @@ describe("build-site CLI", () => {
     const out = join(tempDir("site-out-"), "site");
     const r = run(["--channel", "beta", "--commit", SHA, "--out", out], testEnv(), root);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain("channel");
+    expect(r.stderr).toBe('build-site: unknown channel "beta"\n');
     expect(existsSync(out)).toBe(false);
   });
 });

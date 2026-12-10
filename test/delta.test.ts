@@ -201,13 +201,13 @@ describe("needsDelta [RELEASE-004]", () => {
   });
 
   it("rejects an unknown event", () => {
-    expect(() => needsDelta({ ...base, event: "pull_request" })).toThrow();
+    expect(() => needsDelta({ ...base, event: "pull_request" })).toThrow(new Error('unknown event "pull_request"'));
   });
 });
 
 describe("delta.mjs plan [RELEASE-004]", () => {
   // A stub `gh` that logs its argv and answers from a JS function body.
-  function run(answer: string, args: string[]) {
+  function run(answer: string, args: string[], env: Record<string, string> = {}) {
     const dir = mkdtempSync(join(tmpdir(), "delta-"));
     dirs.push(dir);
     const log = join(dir, "calls.log");
@@ -219,6 +219,7 @@ const fs = require("node:fs");
 const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
 fs.writeFileSync(${JSON.stringify(join(dir, "cwd"))}, process.cwd());
+fs.appendFileSync(${JSON.stringify(join(dir, "envs.log"))}, Object.keys(process.env).filter((k) => k !== "__CF_USER_TEXT_ENCODING").sort().join(" ") + "\\n");
 const out = (s) => process.stdout.write(s);
 const fail = (s) => { process.stderr.write(s + "\\n"); process.exit(1); };
 ${answer}
@@ -228,10 +229,11 @@ ${answer}
     const r = spawnSync(process.execPath, ["--no-env-file", script, "plan", ...args], {
       cwd: dir,
       encoding: "utf8",
-      env: testEnv({ PATH: `${dir}${delimiter}${process.env["PATH"]}`, GH_REPO: "o/r", GH_TOKEN: "t" }),
+      env: testEnv({ PATH: `${dir}${delimiter}${process.env["PATH"]}`, GH_REPO: "o/r", GH_TOKEN: "t", ...env }),
     });
     const calls = existsSync(log) ? readFileSync(log, "utf8") : "";
-    return { ...r, calls, dir, cwd: existsSync(join(dir, "cwd")) ? readFileSync(join(dir, "cwd"), "utf8") : "" };
+    const envs = existsSync(join(dir, "envs.log")) ? readFileSync(join(dir, "envs.log"), "utf8").trim().split("\n") : [];
+    return { ...r, calls, envs, dir, cwd: existsSync(join(dir, "cwd")) ? readFileSync(join(dir, "cwd"), "utf8") : "" };
   }
 
   const NOT_FOUND = `fail("gh: Not Found (HTTP 404)");`;
@@ -240,7 +242,7 @@ ${answer}
   it("[RELEASE-006] --head is escaped in the error", () => {
     const r = run(`fail("must not be called");`, ["--event", "push", "--head", "a\nb\x1b[31m"]);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain(String.raw`got "a\nb\u001b[31m"`);
+    expect(r.stderr).toBe(String.raw`delta: --head must be 40 hex characters, got "a\nb\u001b[31m"`+"\n");
     expect(r.stderr).not.toContain("\x1b");
     expect(r.stderr.trimEnd().split("\n")).toHaveLength(1);
   });
@@ -250,13 +252,11 @@ ${answer}
     expect(realpathSync(r.cwd)).toBe(realpathSync(r.dir));
   });
 
-  it("push and workflow_dispatch build without calling gh", () => {
-    for (const event of ["push", "workflow_dispatch"]) {
-      const r = run(`fail("must not be called");`, ["--event", event, "--head", A]);
-      expect(r.status).toBe(0);
-      expect(r.stdout).toBe("build=true\n");
-      expect(r.calls).toBe("");
-    }
+  it.each(["push", "workflow_dispatch"])("push and workflow_dispatch build without calling gh (%j)", (event) => {
+    const r = run(`fail("must not be called");`, ["--event", event, "--head", A]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("build=true\n");
+    expect(r.calls).toBe("");
   });
 
   it("a 404 for the ref builds", () => {
@@ -294,6 +294,13 @@ else if (s.includes("releases/assets/")) {
 }
 else fail("unexpected " + s);`;
   const schedule = ["--event", "schedule", "--head", A];
+
+  it("[RELEASE-006] gh gets only GH_REPO, GH_TOKEN, HOME and PATH", () => {
+    const r = run(release([[]]), schedule, { HOME: tmpdir(), SECRET: "s" });
+    expect([r.status, r.stderr]).toEqual([0, ""]);
+    expect(r.envs.length).toBeGreaterThan(0);
+    expect(new Set(r.envs)).toEqual(new Set(["GH_REPO GH_TOKEN HOME PATH"]));
+  });
 
   it("a release without the commit's build builds, after listing the release's assets", () => {
     const r = run(release([[asset(1, `version-${B}-1-1.json`)]]), schedule);
@@ -379,7 +386,7 @@ else fail("unexpected " + s);`;
     const r = run(`fail("gh: Server Error (HTTP 500)");`, ["--event", "schedule", "--head", A]);
     expect(r.status).toBe(1);
     expect(r.stdout).toBe("");
-    expect(r.stderr).toContain("HTTP 500");
+    expect(r.stderr).toBe('delta: gh api "repos/o/r/git/ref/tags/delta" failed (exit 1): "gh: Server Error (HTTP 500)"\n');
   });
 
   it("[RELEASE-009] prints the gh error escaped", () => {

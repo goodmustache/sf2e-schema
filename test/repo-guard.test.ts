@@ -1,10 +1,11 @@
 // The repository guard: no source PDF or raw/ output is tracked, staged or added by a commit (SCHEMA-006, SCHEMA-007).
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { testEnv } from "./helpers/env.js";
+import { gitWrapper } from "./helpers/git-wrapper.js";
 import { BAD_SHAS, removeTempDirs, root as REPO, tempDir } from "./helpers/workflow.js";
 
 const HOSTILE_NAME = "x\n::error::pwn";
@@ -20,7 +21,11 @@ function tempTree(files: Record<string, string>): string {
   return dir;
 }
 
-afterAll(removeTempDirs);
+const dirs: string[] = [];
+afterAll(() => {
+  removeTempDirs();
+  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+});
 
 describe("repository hygiene", () => {
   /** A git repository with the legal notices and `files` tracked. */
@@ -39,12 +44,10 @@ describe("repository hygiene", () => {
     expect(res).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 
-  it("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked", () => {
-    for (const bad of ["book.pdf", "raw/extract.txt"]) {
-      const dir = guarded({ [bad]: "x" });
-      const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
-      expect(res).toMatchObject({ status: 1, stdout: `ERROR forbidden file is tracked: ${JSON.stringify(bad)}\n`, stderr: "" });
-    }
+  it.each(["book.pdf", "raw/extract.txt"])("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked (%j)", (bad) => {
+    const dir = guarded({ [bad]: "x" });
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
+    expect(res).toMatchObject({ status: 1, stdout: `ERROR forbidden file is tracked: ${JSON.stringify(bad)}\n`, stderr: "" });
   });
 
   /** A git repository (no legal notices) with `files` written and `staged` staged, ignoring PDFs and raw/ as this repository does. */
@@ -107,6 +110,42 @@ describe("repository hygiene", () => {
     const dir = staging({ "d/RAW/out.txt": "x", "Raw/a.txt": "x" }, "d/RAW/out.txt", "Raw/a.txt");
     const out = ["Raw/a.txt", "d/RAW/out.txt"].map((f) => `ERROR forbidden file is staged: ${JSON.stringify(f)}\n`).join("");
     expect(staged(dir)).toMatchObject({ status: 1, stdout: out, stderr: "" });
+  });
+
+  it("[SCHEMA-007] [RELEASE-006] repo-guard --staged reads the index and repository that GIT_INDEX_FILE and GIT_DIR name", () => {
+    // Kills leaving GIT_INDEX_FILE or GIT_DIR out of git's env: `git commit <paths>` stages into a temporary index.
+    const dir = staging({ "book.pdf": "x", "notes.txt": "x" }, "notes.txt");
+    const index = join(tempDir("repo-guard-index-"), "index");
+    execFileSync("git", ["add", "-f", "--", "book.pdf"], { cwd: dir, env: testEnv({ GIT_INDEX_FILE: index }) });
+    expect(staged(dir)).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    const out = `ERROR forbidden file is staged: "book.pdf"\n`;
+    const run = (cwd: string, env: Record<string, string>) =>
+      spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), "--staged"], { cwd, encoding: "utf8", env: testEnv(env) });
+    expect(run(dir, { GIT_INDEX_FILE: index })).toMatchObject({ status: 1, stdout: out, stderr: "" });
+    expect(run(tempDir("repo-guard-elsewhere-"), { GIT_DIR: join(dir, ".git"), GIT_WORK_TREE: dir, GIT_INDEX_FILE: index })).toMatchObject({ status: 1, stdout: out, stderr: "" });
+  });
+
+  it("[RELEASE-006] gives each git call exactly PATH, HOME, the GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE it was given, and GIT_NO_REPLACE_OBJECTS", () => {
+    // Kills passing git the whole environment: SECRET and the test's git configuration variables must not reach it.
+    const dir = staging({ "notes.txt": "x" }, "notes.txt");
+    const w = gitWrapper(dirs);
+    const guard = (cwd: string, args: string[], extra: Record<string, string> = {}) =>
+      spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs"), ...args], {
+        cwd,
+        encoding: "utf8",
+        env: testEnv({ PATH: w.path, HOME: tempDir("repo-guard-home-"), SECRET: "s", ...extra }),
+      });
+    const hook = { GIT_DIR: join(dir, ".git"), GIT_INDEX_FILE: join(dir, ".git/index"), GIT_WORK_TREE: dir };
+    expect(guard(tempDir("repo-guard-elsewhere-"), ["--staged"], hook)).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    const withHook = w.calls();
+    expect(withHook.length).toBeGreaterThan(0);
+    expect(withHook.map((c) => c.env)).toEqual(withHook.map(() => ["GIT_DIR", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_WORK_TREE", "HOME", "PATH"]));
+    expect(guard(dir, ["--staged"])).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    const { dir: repo, sha } = history([["b", "echo x > notes.txt && git add notes.txt"]]);
+    expect(guard(repo, ["--commits", sha["b"]])).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+    const plain = w.calls().slice(withHook.length);
+    expect(plain.map((c) => c.argv[0])).toEqual(expect.arrayContaining(["diff", "rev-list"]));
+    expect(plain.map((c) => c.env)).toEqual(plain.map(() => ["GIT_NO_REPLACE_OBJECTS", "HOME", "PATH"]));
   });
 
   /** A repository whose commits are made by `steps`, without hooks; returns each commit's SHA by name. */

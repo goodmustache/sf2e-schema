@@ -86,6 +86,12 @@ const CONTAINER: Record<string, { rule: string; body: string; drop: (e: Obj) => 
     ),
   ),
 };
+/** Expects exactly one violation, from rule `id`, whose text starts as `prefix` says. */
+function expectRule(violations: string[], prefix: RegExp, id: string): void {
+  expect(violations).toHaveLength(1);
+  expect(violations[0]).toMatch(prefix);
+  expect(violations[0]).toMatch(new RegExp(` \\[${escapeRegExp(id)}\\]$`));
+}
 const wholeWith = (body: string): Obj => ({ ...whole, id: `${body}.example`, [body]: BODIES[body] });
 
 /**
@@ -174,31 +180,35 @@ describe("required fields (MODEL-031)", () => {
     expect(annotated.sort()).toEqual(listed.sort());
   });
 
-  for (const [message, { sample, required }] of Object.entries(REQUIRED)) {
-    it(`[MODEL-031] ${message}: the sample is valid; each required field missing or empty fails`, async () => {
+  it.each(Object.entries(REQUIRED))("[MODEL-031] %s: the sample is valid", async (message, { sample }) => {
+    const schema = await messageSchema(message);
+    const ok = checkBoth(schema, message, sample);
+    expect(ok.schemaOk, `${message} sample: ${ok.schemaErrors}`).toBe(true);
+    expect(ok.fromJsonOk, `${message} sample: ${ok.fromJsonError}`).toBe(true);
+    expect(protovalidateViolations(schema, sample)).toEqual([]);
+  });
+
+  it.each(Object.entries(REQUIRED).flatMap(([message, { sample, required }]) => required.map((k) => [message, k, sample] as const)))(
+    "[MODEL-031] %s.%s: missing or empty fails",
+    async (message, k, sample) => {
       const schema = await messageSchema(message);
-      const ok = checkBoth(schema, message, sample);
-      expect(ok.schemaOk, `${message} sample: ${ok.schemaErrors}`).toBe(true);
-      expect(ok.fromJsonOk, `${message} sample: ${ok.fromJsonError}`).toBe(true);
-      expect(protovalidateViolations(schema, sample), `${message} sample`).toEqual([]);
+      const field = schema.fields.find((f) => f.jsonName === k)!;
+      const missing = without(sample, k);
+      expect(protovalidateViolations(schema, missing), "missing (protovalidate)").toEqual([`${field.name}: value is required [required]`]);
+      expect(checkBoth(schema, message, missing).schemaOk, "missing (strict JSON Schema)").toBe(false);
 
-      for (const k of required) {
-        const field = schema.fields.find((f) => f.jsonName === k)!;
-        const missing = without(sample, k);
-        expect(protovalidateViolations(schema, missing).join(), `${message}.${k} missing (protovalidate)`).toMatch(
-          new RegExp(`\\b${escapeRegExp(field.name)}\\b.*required`),
-        );
-        expect(checkBoth(schema, message, missing).schemaOk, `${message}.${k} missing (strict JSON Schema)`).toBe(false);
-
-        // An explicit empty string or list is not "set" either. (Enums: MODEL-002 covers *_UNSPECIFIED.)
-        const empty = field.fieldKind === "scalar" ? "" : field.fieldKind === "list" ? [] : undefined;
-        if (empty === undefined) continue;
-        const blank = { ...sample, [k]: empty };
-        expect(protovalidateViolations(schema, blank), `${message}.${k} empty (protovalidate)`).not.toEqual([]);
-        expect(checkBoth(schema, message, blank).schemaOk, `${message}.${k} empty (strict JSON Schema)`).toBe(false);
-      }
-    });
-  }
+      // An explicit empty string or list is not "set" either. (Enums: MODEL-002 covers *_UNSPECIFIED.)
+      const empty = field.fieldKind === "scalar" ? "" : field.fieldKind === "list" ? [] : undefined;
+      if (empty === undefined) return;
+      const blank = { ...sample, [k]: empty };
+      const violations = protovalidateViolations(schema, blank);
+      expect(violations, "empty (protovalidate)").toHaveLength(1);
+      expect(violations[0], "empty (protovalidate)").toMatch(
+        new RegExp(`^${escapeRegExp(field.name)}: (must be at least 1 characters \\[string\\.min_len\\]|does not match regex pattern \`[^\`]+\` \\[string\\.pattern\\]|value is required \\[required\\])$`),
+      );
+      expect(checkBoth(schema, message, blank).schemaOk, "empty (strict JSON Schema)").toBe(false);
+    },
+  );
 
   it("[MODEL-031] GrantProficiency.onRedundant stays optional (unset means ON_REDUNDANT_NONE)", async () => {
     const schema = await messageSchema("GrantProficiency");
@@ -209,67 +219,67 @@ describe("required fields (MODEL-031)", () => {
 });
 
 describe("whole entities in containers (MODEL-032)", () => {
-  it("[MODEL-032] a whole entity of each body kind passes in a bundle and a REPLACE override", async () => {
+  it.each(Object.keys(BODIES))("[MODEL-032] a whole %s entity passes in a bundle and a REPLACE override", async (body) => {
     const bundle = await messageSchema("ReleaseBundle");
     const override = await messageSchema("Override");
-    for (const body of Object.keys(BODIES)) {
-      const e = wholeWith(body);
-      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }), body).toEqual([]);
-      expect(protovalidateViolations(override, { targetId: e.id, op: "OVERRIDE_OP_REPLACE", entity: e }), body).toEqual([]);
-    }
+    const e = wholeWith(body);
+    expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] })).toEqual([]);
+    expect(protovalidateViolations(override, { targetId: e.id, op: "OVERRIDE_OP_REPLACE", entity: e })).toEqual([]);
   });
 
-  for (const [field, { rule, body, drop }] of Object.entries(CONTAINER)) {
-    it(`[MODEL-032] ${field}: required on bundle and REPLACE entities, not on a PATCH partial`, async () => {
-      const bundle = await messageSchema("ReleaseBundle");
-      const override = await messageSchema("Override");
-      const e = drop(wholeWith(body));
-      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }).join()).toContain(
-        `release_bundle.entity_${rule}`,
-      );
-      expect(
-        protovalidateViolations(override, { targetId: e.id as string, op: "OVERRIDE_OP_REPLACE", entity: e }).join(),
-      ).toContain(`override.replace_entity_${rule}`);
-      const patch = { targetId: e.id, op: "OVERRIDE_OP_PATCH", fieldMask: "name", entity: e };
-      expect(protovalidateViolations(override, patch), "PATCH (protovalidate)").toEqual([]);
-      const r = checkBoth(override, "Override", patch);
-      expect(r.schemaOk, `PATCH (strict JSON Schema): ${r.schemaErrors}`).toBe(true);
-    });
-  }
+  it.each(Object.entries(CONTAINER))("[MODEL-032] %s: required on bundle and REPLACE entities, not on a PATCH partial", async (_field, { rule, body, drop }) => {
+    const bundle = await messageSchema("ReleaseBundle");
+    const override = await messageSchema("Override");
+    const e = drop(wholeWith(body));
+    expectRule(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }), /^entities\[0\]: /, `release_bundle.entity_${rule}`);
+    expectRule(
+      protovalidateViolations(override, { targetId: e.id as string, op: "OVERRIDE_OP_REPLACE", entity: e }),
+      /^a REPLACE override's entity /,
+      `override.replace_entity_${rule}`,
+    );
+    const patch = { targetId: e.id, op: "OVERRIDE_OP_PATCH", fieldMask: "name", entity: e };
+    expect(protovalidateViolations(override, patch), "PATCH (protovalidate)").toEqual([]);
+    const r = checkBoth(override, "Override", patch);
+    expect(r.schemaOk, `PATCH (strict JSON Schema): ${r.schemaErrors}`).toBe(true);
+  });
 
-  it("[MODEL-032] explicit empty name or text fails a bundle and a REPLACE", async () => {
+  it("[MODEL-032] an explicit empty sourceId fails", async () => {
     const provenance = await messageSchema("Provenance");
-    expect(protovalidateViolations(provenance, { ...release, sourceId: "" }), "explicit empty sourceId").not.toEqual([]);
+    expect(protovalidateViolations(provenance, { ...release, sourceId: "" })).toEqual(["source_id: must be at least 1 characters [string.min_len]"]);
     expect(checkBoth(provenance, "Provenance", { ...release, sourceId: "" }).schemaOk).toBe(false);
-    const bundle = await messageSchema("ReleaseBundle");
-    const override = await messageSchema("Override");
-    const cases: [string, Obj][] = [["name", { ...wholeWith("feat"), name: "" }], ["text", { ...wholeWith("feat"), text: [] }]];
-    for (const [rule, e] of cases) {
-      expect(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }).join()).toContain(
-        `release_bundle.entity_${rule}`,
-      );
-      expect(protovalidateViolations(override, { targetId: e.id as string, op: "OVERRIDE_OP_REPLACE", entity: e }).join()).toContain(
-        `override.replace_entity_${rule}`,
-      );
-    }
   });
 
-  it("[MODEL-032] a PATCH partial needs only id; REMOVE needs no entity", async () => {
+  it.each([
+    ["name", { ...wholeWith("feat"), name: "" }],
+    ["text", { ...wholeWith("feat"), text: [] }],
+  ] as [string, Obj][])("[MODEL-032] an explicit empty %s fails a bundle and a REPLACE", async (rule, e) => {
+    const bundle = await messageSchema("ReleaseBundle");
     const override = await messageSchema("Override");
-    const cases = [
-      { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "feat.level", entity: { id: "feat.example", feat: { level: 2 } } },
-      { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "provenance.page", entity: { id: "feat.example", provenance: { page: 3 } } },
-      { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "traits", entity: { id: "feat.example" } },
-      { targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" },
-    ];
-    for (const c of cases) {
-      expect(protovalidateViolations(override, c), JSON.stringify(c)).toEqual([]);
-      const r = checkBoth(override, "Override", c);
-      expect(r.schemaOk, `${JSON.stringify(c)}: ${r.schemaErrors}`).toBe(true);
-    }
+    expectRule(protovalidateViolations(bundle, { ...REQUIRED.ReleaseBundle.sample, entities: [e] }), /^entities\[0\]: /, `release_bundle.entity_${rule}`);
+    expectRule(
+      protovalidateViolations(override, { targetId: e.id as string, op: "OVERRIDE_OP_REPLACE", entity: e }),
+      /^a REPLACE override's entity /,
+      `override.replace_entity_${rule}`,
+    );
+  });
+
+  it.each([
+    ["a feat field", { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "feat.level", entity: { id: "feat.example", feat: { level: 2 } } }],
+    ["a provenance field", { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "provenance.page", entity: { id: "feat.example", provenance: { page: 3 } } }],
+    ["a repeated field", { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "traits", entity: { id: "feat.example" } }],
+    ["a REMOVE with no entity", { targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" }],
+  ])("[MODEL-032] a PATCH partial needs only id; REMOVE needs no entity (%s)", async (_what, c) => {
+    const override = await messageSchema("Override");
+    expect(protovalidateViolations(override, c)).toEqual([]);
+    const r = checkBoth(override, "Override", c);
+    expect(r.schemaOk, r.schemaErrors).toBe(true);
+  });
+
+  it("[MODEL-032] a PATCH partial without an id fails; a deeper message keeps its field rules", async () => {
+    const override = await messageSchema("Override");
     expect(
-      protovalidateViolations(override, { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "name", entity: { name: "X" } }).join(),
-    ).toMatch(/\bid\b.*required/);
+      protovalidateViolations(override, { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "name", entity: { name: "X" } }),
+    ).toEqual(["entity.id: value is required [required]"]);
     // A deeper message keeps its field rules, so a PATCH that sets one carries it complete.
     const deep = {
       targetId: "feat.example",
@@ -277,7 +287,7 @@ describe("whole entities in containers (MODEL-032)", () => {
       fieldMask: "feat.actionCost.actions",
       entity: { id: "feat.example", feat: { actionCost: { actions: 2 } } },
     };
-    expect(protovalidateViolations(override, deep).join()).toMatch(/kind.*required/);
+    expect(protovalidateViolations(override, deep)).toEqual(["entity.feat.action_cost.kind: value is required [required]"]);
     expect(checkBoth(override, "Override", deep).schemaOk).toBe(false);
     const complete = { ...deep, entity: { id: "feat.example", feat: { actionCost: { kind: "ACTION_KIND_ACTIONS", actions: 2 } } } };
     expect(protovalidateViolations(override, complete)).toEqual([]);

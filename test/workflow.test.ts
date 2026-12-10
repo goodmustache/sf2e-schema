@@ -8,6 +8,7 @@ import { changelogSection } from "../scripts/release.mjs";
 import { BAD_SHAS, HASH_FILES, evaluate, inspectPreload, interpolate, loadWorkflow, removeTempDirs, root, runJob, shells, tempDir, TSCONFIGS, tsconfigHijack, type Job, type Need, type State, type Step, type Workflow } from "./helpers/workflow.js";
 import { lex } from "./helpers/source.js";
 import { testEnv } from "./helpers/env.js";
+import { parse } from "yaml";
 
 const workflow = loadWorkflow("publish.yml");
 const ci = loadWorkflow("ci.yml");
@@ -230,10 +231,8 @@ describe("channel independence and permissions [RELEASE-007]", () => {
     expect(jobs[name].concurrency).toEqual({ group: name.replace("publish-", ""), queue: "max" });
   });
 
-  it("[RELEASE-007] checkouts don't keep credentials", () => {
-    for (const [name, job] of Object.entries(jobs)) {
-      for (const s of uses(job, "actions/checkout")) expect(s.with, name).toMatchObject({ "persist-credentials": false });
-    }
+  it.each(Object.entries(jobs))("[RELEASE-007] checkouts don't keep credentials (%j)", (name, job) => {
+    for (const s of uses(job, "actions/checkout")) expect(s.with, name).toMatchObject({ "persist-credentials": false });
   });
 
   it.each(["publish.yml", "ci.yml"])("[RELEASE-007] %s run blocks use bash and take values only from the environment", (file) => {
@@ -715,9 +714,33 @@ describe("pinned actions and replaced workflows", () => {
     expect(interpolate(CACHE_WITH.key, { runner: { os: "macOS" } })).toBe(`bun-macOS-${HASH_FILES}`);
   });
 
+  // A workflow can publish only through a token that may write. A scope left out of a `permissions` map is
+  // `none`; a job without `permissions`, under a workflow without them, gets the repository's default token, which may
+  // write, so that is a grant too.
+  const grants = (wf: { permissions?: unknown; jobs?: Record<string, { permissions?: unknown }> }) => {
+    const writes = (where: string, p: unknown) =>
+      p === undefined ? [] : typeof p === "object" && p !== null ? Object.entries(p).filter(([, v]) => v !== "read" && v !== "none").map(([k, v]) => `${where} ${k}: ${String(v)}`) : p === "read-all" ? [] : [`${where} ${JSON.stringify(p)}`];
+    return [
+      ...writes("workflow", wf.permissions),
+      ...Object.entries(wf.jobs ?? {}).flatMap(([name, job]) => (job.permissions === undefined && wf.permissions === undefined ? [`${name} default`] : writes(name, job.permissions))),
+    ];
+  };
+
+  it.each<[string, string]>([
+    ["a job that writes Pages", "permissions: {}\njobs:\n  deploy:\n    permissions:\n      pages: write\n"],
+    ["a workflow that writes contents", "permissions:\n  contents: write\njobs:\n  tag: {}\n"],
+    ["write-all", "permissions: write-all\njobs:\n  tag: {}\n"],
+    ["the default token", "jobs:\n  tag: {}\n"],
+  ])("[RELEASE-007] the publishing check finds %s", (_name, text) => {
+    expect(grants(parse(text))).not.toEqual([]);
+  });
+
   it("[RELEASE-007] publish.yml is the only publishing workflow", () => {
-    expect(existsSync(join(root, ".github/workflows/pages.yml"))).toBe(false);
-    expect(existsSync(join(root, ".github/workflows/release.yml"))).toBe(false);
+    const dir = join(root, ".github/workflows");
+    const others = readdirSync(dir).filter((f) => f !== "publish.yml");
+    expect(others.filter((f) => !/\.ya?ml$/.test(f))).toEqual([]);
+    expect(others).toContain("ci.yml");
+    for (const f of others) expect(grants(loadWorkflow(f) as Parameters<typeof grants>[0]), f).toEqual([]);
   });
 });
 
@@ -905,8 +928,7 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
     // Bun runs a bare `a/b.mjs` that is not a file as the package script of that name; `./a/b.mjs` is a path.
     const FAKE = '{"scripts":{"scripts/repo-guard.mjs":"echo FAKE-PASS"}}\n';
     function expectClosed(r: ReturnType<typeof runStep>) {
-      expect(r.status).not.toBe(0);
-      expect(`${r.stdout}${r.stderr}`).toContain("Module not found");
+      expect(r.status).toBe(1);
       expect(`${r.stdout}${r.stderr}`).not.toContain("FAKE-PASS");
     }
 
@@ -1056,20 +1078,21 @@ describe("fork independence [RELEASE-006]", () => {
   });
 
   /** Reads of the environment in a script, other than of a named variable that is allowed. */
-  const ALLOWED_ENV = ["GITHUB_REPOSITORY", "GH_REPO", "BUF_BREAKING_AGAINST"];
-  const otherReads = (source: string) => {
+  const ALLOWED_ENV = ["GITHUB_REPOSITORY", "GH_REPO", "BUF_BREAKING_AGAINST", "PATH", "HOME", "GH_TOKEN"];
+  /** What `repo-guard.mjs` reads besides: the variables git sets for a hook to name the repository and the index. */
+  const HOOK_GIT_ENV = ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"];
+  const otherReads = (source: string, allowed = ALLOWED_ENV) => {
     const { stripped, masked } = lex(source);
     // A module specifier is a whole string literal; everything else is read from the code with literals and comments masked.
     const specifiers = [...stripped.matchAll(/(["'])(?:node:)?process\1/g)].map(([text]) => text);
     const reads = [...masked.matchAll(/\bprocess\s*\[|\bprocess\?|[=(]\s*process\b(?!\.)|\bprocess\.env\b(?:\.(\w+))?[^\n]?/g)]
       // The whole environment, passed on to a child process.
-      .filter(([text, name]) => (name === undefined ? !/^process\.env[,)]$/.test(text) : !ALLOWED_ENV.includes(name)))
+      .filter(([text, name]) => (name === undefined ? !/^process\.env[,)]$/.test(text) : !allowed.includes(name)))
       .map(([text]) => text);
     return [...specifiers, ...reads];
   };
 
-  it("[RELEASE-006] the environment check finds every kind of read", () => {
-    for (const source of [
+  it.each([
       "process.env.SF2E_OTHER;",
       'process.env["SF2E_OTHER"]',
       "const { SF2E_OTHER } = process.env;",
@@ -1079,15 +1102,16 @@ describe("fork independence [RELEASE-006]", () => {
       "const p = process;",
       "const { env } = process;",
       'process["env"].SF2E_OTHER',
-    ]) {
-      expect(otherReads(source), source).not.toEqual([]);
-    }
+    ])("[RELEASE-006] the environment check finds every kind of read (%j)", (source) => {
+    expect(otherReads(source), source).not.toEqual([]);
+  });
+  it("[RELEASE-006] the environment check ignores an allowed whole-env pass and reads inside literals", () => {
     expect(otherReads("f(process.cwd(), process.env, process.env.GH_REPO); g(process.env);\nprocess.exit(1)")).toEqual([]);
     expect(otherReads("const s = \"process.env.SF2E_OTHER\"; // process.env.SF2E_OTHER\n/* process[\"env\"] */ const t = `process.env.SF2E_OTHER`;")).toEqual([]);
   });
 
   it.each(scripts)("[RELEASE-006] scripts/%s reads only the variables it may", (file) => {
-    expect(otherReads(read(`scripts/${file}`))).toEqual([]);
+    expect(otherReads(read(`scripts/${file}`), file === "repo-guard.mjs" ? [...ALLOWED_ENV, ...HOOK_GIT_ENV] : ALLOWED_ENV)).toEqual([]);
   });
 
   it.each(WORKFLOWS)("[RELEASE-006] %s takes its repository from the running repository", (file) => {
@@ -1096,5 +1120,23 @@ describe("fork independence [RELEASE-006]", () => {
     const repos = [...text.matchAll(/^\s*GH_REPO:\s*(.+)$/gm)].map((m) => m[1]);
     if (file === "publish.yml") expect(repos.length).toBeGreaterThan(0);
     for (const r of repos) expect(r).toBe("${{ github.repository }}");
+  });
+});
+
+describe("gitignore release output", () => {
+  const check = (path: string) => {
+    const dir = tempDir("ignore-");
+    cpSync(join(root, ".gitignore"), join(dir, ".gitignore"));
+    const git = (...args: string[]) => spawnSync("git", args, { cwd: dir, encoding: "utf8", env: testEnv() });
+    expect(git("init", "-q").status).toBe(0);
+    return git("check-ignore", "--no-index", path);
+  };
+
+  it.each(["_site/index.html", "_out/version.json", "notes.md"])("[RELEASE-004] ignores %s at the repo root", (path) => {
+    expect(check(path)).toMatchObject({ status: 0, stdout: `${path}\n`, stderr: "" });
+  });
+
+  it.each(["a/_site/x", "a/_out/x", "a/notes.md"])("[RELEASE-004] does not ignore the nested %s", (path) => {
+    expect(check(path)).toMatchObject({ status: 1, stdout: "", stderr: "" });
   });
 });

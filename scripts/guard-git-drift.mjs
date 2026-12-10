@@ -15,8 +15,8 @@ import { errorForLog, escapeForLog } from "./cli.mjs";
 export const DEFAULT_REMOTE = "https://github.com/goodmustache/guard-git";
 const PREFIX = "guard-git";
 const SHA = /^[0-9a-f]{40}$/;
-// Replace refs are ignored, so `git replace` can't make a commit read as another one.
-const ENV = { ...process.env, GIT_NO_REPLACE_OBJECTS: "1" };
+// git gets `PATH` alone, so no user git configuration applies, and never prompts for credentials (RELEASE-006). Replace refs are ignored, so `git replace` can't make a commit read as another one.
+const ENV = { PATH: process.env.PATH, GIT_NO_REPLACE_OBJECTS: "1", GIT_TERMINAL_PROMPT: "0" };
 
 /** What `git <args>` printed, or an Error carrying git's stderr. */
 function git(cwd, args) {

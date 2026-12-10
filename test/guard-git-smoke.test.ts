@@ -29,7 +29,7 @@ function git(cwd: string, ...args: string[]) {
   return spawnSync("git", args, { cwd, env: testEnv(), encoding: "utf8" });
 }
 
-/** A repository holding FILES as the working tree has them, committed without hooks, then set up by scripts/setup-claude.sh (its `claude` and language server are stubs). */
+/** A repository holding FILES as the working tree has them, committed without hooks, then set up by scripts/setup-claude.sh (its `claude`, `bun` and language server are stubs). */
 function hostRepo(): string {
   const dir = tempDir("guard-git-smoke-");
   for (const f of FILES) {
@@ -47,6 +47,8 @@ function hostRepo(): string {
     writeFileSync(join(stubs, name), "#!/bin/sh\nexit 0\n");
     chmodSync(join(stubs, name), 0o755);
   }
+  writeFileSync(join(stubs, "bun"), '#!/bin/sh\ndirname "$0"\n');
+  chmodSync(join(stubs, "bun"), 0o755);
   const setup = spawnSync("bash", [join(dir, "scripts/setup-claude.sh")], { cwd: dir, env: testEnv({ PATH: `${stubs}${delimiter}${process.env["PATH"]}` }), encoding: "utf8" });
   expect(setup.status, setup.stderr).toBe(0);
   return dir;
@@ -73,15 +75,18 @@ describe("the host runs guard-git from the subtree", () => {
     expect(git(dir, "add", "-f", "x.pdf").status).toBe(0);
     const commit = git(dir, "commit", "-m", "pdf");
     expect(commit.status).not.toBe(0);
-    expect(commit.stderr).toContain("forbidden file is staged");
+    expect(commit.stderr).toEqual('ERROR forbidden file is staged: "x.pdf"\n');
     expect(git(dir, "rev-list", "--count", "HEAD").stdout).toBe("1\n");
-
-    for (const command of ["git add x.pdf", "git commit -n -m x"]) {
-      const result = claudeHook(dir, command);
-      expect(result.status, command).toBe(2);
-      expect(result.stderr, command).toContain("guard-git/guard-git.mjs");
-    }
     expect(claudeHook(dir, "git status").status).toBe(0);
+  });
+
+  it.each([
+    ["git add x.pdf", 'Blocked by guard-git/guard-git.mjs: source PDFs / raw extraction output must never be committed: "x.pdf"\n'],
+    ["git commit -n -m x", "Blocked by guard-git/guard-git.mjs: `git commit --no-verify` and `-n` are not allowed: they skip the pre-commit hook that refuses PDFs and raw/ output.\n"],
+  ])("[SCHEMA-007] the Claude hook refuses %s", (command, stderr) => {
+    const result = claudeHook(hostRepo(), command);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toEqual(stderr);
   });
 
   it("[SCHEMA-007] a package.json script named scripts/repo-guard.mjs does not stand in for the deleted guard", () => {
@@ -107,7 +112,7 @@ describe("the host runs guard-git from the subtree", () => {
 
     const move = git(dir, "branch", "moved", pdf);
     expect(move.status).not.toBe(0);
-    expect(move.stderr).toContain(`forbidden file in commit ${pdf}: "x.pdf"`);
+    expect(move.stderr.split("\n")).toContainEqual(`ERROR forbidden file in commit ${pdf}: "x.pdf"`);
     expect(git(dir, "rev-parse", "--verify", "-q", "refs/heads/moved").status).not.toBe(0);
   });
 });

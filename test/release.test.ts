@@ -2,10 +2,11 @@
 import { testEnv } from "./helpers/env.js";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { BAD_VERSIONS } from "./helpers/workflow.js";
+import { gitWrapper } from "./helpers/git-wrapper.js";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   changelogSection,
@@ -16,6 +17,7 @@ import {
   tagVersion,
   planPush,
   releaseTags,
+  latestTag,
 } from "../scripts/release.mjs";
 
 const script = join(import.meta.dirname, "..", "scripts", "release.mjs");
@@ -50,7 +52,7 @@ function commitVersion(r: { dir: string; git: (...args: string[]) => string }, v
 }
 
 function cli(dir: string, ...args: string[]) {
-  const env = testEnv({ GIT_CEILING_DIRECTORIES: dirname(dir) });
+  const env = testEnv();
   return spawnSync(process.execPath, ["--no-env-file", script, ...args], { cwd: dir, encoding: "utf8", env });
 }
 
@@ -65,11 +67,11 @@ afterAll(() => {
 const changelog = "# Changelog\n\n## 0.3.0\n\nAdded things.\n\n## 0.2.0\n\nOlder.\n";
 
 describe("versions", () => {
+  it.each(["01.0.0", "0.3", "v0.3.0", "0.3.0-rc.1", "0.3.0 ", "1.2.3.4", ""])("[RELEASE-001] parseVersion rejects %j", (bad) => {
+    expect(parseVersion(bad), bad).toBeUndefined();
+  });
   it("[RELEASE-001] parseVersion accepts exact X.Y.Z without leading zeros", () => {
     expect(parseVersion("0.10.3")).toEqual([0, 10, 3]);
-    for (const bad of ["01.0.0", "0.3", "v0.3.0", "0.3.0-rc.1", "0.3.0 ", "1.2.3.4", ""]) {
-      expect(parseVersion(bad), bad).toBeUndefined();
-    }
   });
 
   it("[RELEASE-001] parseVersion and tagVersion accept only strings", () => {
@@ -78,16 +80,18 @@ describe("versions", () => {
     expect(tagVersion({ toString: () => "v1.0.0" } as unknown as string)).toBeUndefined();
   });
 
+  it.each(["v1.0.0\n::error::x", "x\nv1.0.0", "vnext", "1.0.0", "v1.0", "v01.0.0"])("[RELEASE-001] tagVersion rejects %j", (bad) => {
+    expect(tagVersion(bad), bad).toBeUndefined();
+  });
   it("[RELEASE-001] tagVersion reads only a whole vX.Y.Z", () => {
     expect(tagVersion("v1.0.0")).toBe("1.0.0");
-    for (const bad of ["v1.0.0\n::error::x", "x\nv1.0.0", "vnext", "1.0.0", "v1.0", "v01.0.0"]) expect(tagVersion(bad), bad).toBeUndefined();
   });
 
   it("[RELEASE-001] compareVersions compares numerically and throws on a malformed version", () => {
     expect(compareVersions("0.10.0", "0.9.1")).toBeGreaterThan(0);
     expect(compareVersions("0.2.0", "0.2.0")).toBe(0);
     expect(compareVersions("1.0.0", "2.0.0")).toBeLessThan(0);
-    expect(() => compareVersions("0.3", "0.3.0")).toThrow(/0\.3/);
+    expect(() => compareVersions("0.3", "0.3.0")).toThrow(new Error("malformed version \"0.3\""));
   });
 });
 
@@ -130,7 +134,7 @@ describe("check command", () => {
     commitVersion(r, "0.3.0");
     const bad = cli(r.dir, "check");
     expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain("0.3.0");
+    expect(bad.stderr).toBe('release: CHANGELOG.md has no section for version "0.3.0"\n');
     writeFileSync(join(r.dir, "CHANGELOG.md"), "## 0.3.0\n\nNotes.\n");
     expect(cli(r.dir, "check").status).toBe(0);
   });
@@ -154,8 +158,9 @@ describe("releaseTags", () => {
 
   it("[RELEASE-002] throws when git fails", () => {
     const dir = tempDir("release-nogit-");
-    const env = testEnv({ GIT_CEILING_DIRECTORIES: dirname(dir) });
-    expect(() => releaseTags(dir, env)).toThrow();
+    writeFileSync(join(dir, ".git"), "gitdir: ./missing\n");
+    const env = testEnv();
+    expect(() => releaseTags(dir, env)).toThrow(/^git tag failed \(exit 128\): "fatal: [^\n]*"$/);
   });
 });
 
@@ -193,13 +198,13 @@ describe("planPush", () => {
   it("[RELEASE-002] checks the tag before the highest merged tag and the changelog", () => {
     const off = { head: "b".repeat(40), tagged: "a".repeat(40) };
     expect(planPush({ ...base, ...off, version: "0.1.0", tags: ["v0.1.0", "v0.2.0"], changelog: "" }).release).toBe(false);
-    expect(() => planPush({ ...base, version: "0.1.0", tags: ["v0.2.0"], head: "b".repeat(40) })).toThrow(/0\.1\.0/);
+    expect(() => planPush({ ...base, version: "0.1.0", tags: ["v0.2.0"], head: "b".repeat(40) })).toThrow(new Error("version \"0.1.0\" is below the latest tag \"v0.2.0\""));
   });
 
   it("[RELEASE-002] releases again when the version's tag is at the pushed commit", () => {
     const at = { head: "a".repeat(40), tagged: "a".repeat(40) };
     expect(planPush({ ...base, ...at, version: "0.3.0", tags: ["v0.3.0", "v0.2.0"] })).toEqual({ release: true, rebuild: false, tag: "v0.3.0" });
-    expect(() => planPush({ ...base, ...at, version: "0.3.0", tags: ["v0.3.0"], changelog: "" })).toThrow(/0\.3\.0/);
+    expect(() => planPush({ ...base, ...at, version: "0.3.0", tags: ["v0.3.0"], changelog: "" })).toThrow(new Error("CHANGELOG.md has no section for version \"0.3.0\""));
   });
 
   it("[RELEASE-002] does not warn about a missing tag below a release tag", () => {
@@ -213,7 +218,7 @@ describe("planPush", () => {
   });
 
   it("[RELEASE-002] throws when the version is below a merged tag", () => {
-    expect(() => planPush({ ...base, version: "0.1.0", before: "0.2.0", merged: ["v0.2.0"] })).toThrow(/0\.1\.0/);
+    expect(() => planPush({ ...base, version: "0.1.0", before: "0.2.0", merged: ["v0.2.0"] })).toThrow(new Error("version \"0.1.0\" is below the latest tag \"v0.2.0\""));
   });
 
   it("[RELEASE-002] ignores tags that are not reachable from the pushed commit", () => {
@@ -227,15 +232,15 @@ describe("planPush", () => {
   });
 
   it("[RELEASE-001] requires a changelog section for a release", () => {
-    expect(() => planPush({ ...base, version: "0.3.0", changelog: "## 0.2.0\n\nOlder.\n" })).toThrow(/0\.3\.0/);
+    expect(() => planPush({ ...base, version: "0.3.0", changelog: "## 0.2.0\n\nOlder.\n" })).toThrow(new Error("CHANGELOG.md has no section for version \"0.3.0\""));
   });
 
   it("[RELEASE-001] requires a changelog section when releasing again at an existing tag", () => {
-    expect(() => planPush({ ...base, version: "0.2.0", before: "0.1.0", changelog: "" })).toThrow(/0\.2\.0/);
+    expect(() => planPush({ ...base, version: "0.2.0", before: "0.1.0", changelog: "" })).toThrow(new Error("CHANGELOG.md has no section for version \"0.2.0\""));
   });
 
   it("[RELEASE-001] throws on a malformed version", () => {
-    expect(() => planPush({ ...base, version: "0.3", changelog })).toThrow(/0\.3/);
+    expect(() => planPush({ ...base, version: "0.3", changelog })).toThrow(new Error("version \"0.3\" is not X.Y.Z without leading zeros"));
   });
 });
 
@@ -251,16 +256,16 @@ describe("planManual", () => {
   });
 
   it("[RELEASE-001] throws for an untagged version without a section", () => {
-    expect(() => planManual({ version: "0.3.0", tags: ["v0.2.0"], changelog: "## 0.2.0\n\nOlder.\n", hasScript })).toThrow(/0\.3\.0/);
+    expect(() => planManual({ version: "0.3.0", tags: ["v0.2.0"], changelog: "## 0.2.0\n\nOlder.\n", hasScript })).toThrow(new Error("CHANGELOG.md has no section for version \"0.3.0\""));
   });
 
   it("[RELEASE-002] throws for 0.0.0 as unreleased, with or without tags", () => {
-    expect(() => planManual({ version: "0.0.0", tags: [], changelog: "## 0.0.0\n\nx\n", hasScript })).toThrow(/0\.0\.0.*unreleased/);
-    expect(() => planManual({ version: "0.0.0", tags: ["v0.2.0"], changelog, hasScript })).toThrow(/0\.0\.0.*unreleased/);
+    expect(() => planManual({ version: "0.0.0", tags: [], changelog: "## 0.0.0\n\nx\n", hasScript })).toThrow(new Error("version 0.0.0 is unreleased"));
+    expect(() => planManual({ version: "0.0.0", tags: ["v0.2.0"], changelog, hasScript })).toThrow(new Error("version 0.0.0 is unreleased"));
   });
 
   it("[RELEASE-002] throws for an untagged version below the highest tag", () => {
-    expect(() => planManual({ version: "0.1.0", tags: ["v0.2.0"], changelog: "## 0.1.0\n\nOlder.\n", hasScript })).toThrow(/0\.1\.0/);
+    expect(() => planManual({ version: "0.1.0", tags: ["v0.2.0"], changelog: "## 0.1.0\n\nOlder.\n", hasScript })).toThrow(new Error("version \"0.1.0\" is below the latest tag \"v0.2.0\""));
   });
 
   it("[RELEASE-002] rebuilds the highest tag when the version is tagged", () => {
@@ -272,24 +277,24 @@ describe("planManual", () => {
   });
 
   it("[RELEASE-002] throws when the tag to rebuild lacks scripts/release.mjs", () => {
-    expect(() => planManual({ version: "0.2.0", tags: ["v0.2.0"], changelog, hasScript: () => false })).toThrow(/v0\.2\.0/);
+    expect(() => planManual({ version: "0.2.0", tags: ["v0.2.0"], changelog, hasScript: () => false })).toThrow(new Error("\"v0.2.0\" does not contain scripts/release.mjs"));
   });
 
   it("[RELEASE-009] prints a tag without the script escaped", () => {
     expect(() => planManual({ version: "0.2.0", tags: ["v0.2.0"], changelog, hasScript: () => false })).toThrow(
-      `${escapeForLog("v0.2.0")} does not contain`,
+      new Error(`${escapeForLog("v0.2.0")} does not contain scripts/release.mjs`),
     );
   });
 
   it("[RELEASE-001] rejects a version that is not a string, even one whose text is a tagged version", () => {
     expect(() => planManual({ version: ["1.0.0"] as unknown as string, tags: ["v1.0.0"], changelog: "## 1.0.0\n\nx\n", hasScript })).toThrow(
-      `version ${escapeForLog("1.0.0")} is not X.Y.Z`,
+      new Error(`version ${escapeForLog("1.0.0")} is not X.Y.Z without leading zeros`),
     );
   });
 
   it.each(BAD_VERSIONS)("[RELEASE-001] rejects a version with %s before reading the tags", (_n, bad) => {
     const tags = { get length(): number { throw new Error("read the tags"); } } as unknown as string[];
-    expect(() => planManual({ version: bad as string, tags, changelog, hasScript })).toThrow(`version ${escapeForLog(String(bad))} is not X.Y.Z`);
+    expect(() => planManual({ version: bad as string, tags, changelog, hasScript })).toThrow(new Error(`version ${escapeForLog(String(bad))} is not X.Y.Z without leading zeros`));
   });
 });
 
@@ -403,15 +408,13 @@ describe("plan command", () => {
     expect(out.stderr).toContain("0.1.0");
   });
 
-  it("[RELEASE-002] does not warn at 0.0.0, with a tag, or when releasing", () => {
-    for (const [before, version, tag] of [["0.0.0", "0.0.0", "v0.1.0"], ["0.2.0", "0.2.0", "v0.2.0"], ["0.2.0", "0.3.0", "v0.2.0"]] as const) {
-      const r = pushRepo(before);
-      r.git("tag", tag);
-      commitVersion(r, version, "next");
-      const out = cli(r.dir, "plan", "--event", "push", "--before", r.before);
-      expect(out.status, out.stderr).toBe(0);
-      expect(out.stderr).toBe("");
-    }
+  it.each([["0.0.0", "0.0.0", "v0.1.0"], ["0.2.0", "0.2.0", "v0.2.0"], ["0.2.0", "0.3.0", "v0.2.0"]] as const)("[RELEASE-002] does not warn at 0.0.0, with a tag, or when releasing (%j)", (before, version, tag) => {
+    const r = pushRepo(before);
+    r.git("tag", tag);
+    commitVersion(r, version, "next");
+    const out = cli(r.dir, "plan", "--event", "push", "--before", r.before);
+    expect(out.status, out.stderr).toBe(0);
+    expect(out.stderr).toBe("");
   });
 
   it("[RELEASE-002] an invalid version fails without a warning", () => {
@@ -668,5 +671,83 @@ describe("changelogSection", () => {
   it("[RELEASE-003] returns undefined when the section is absent or empty", () => {
     expect(changelogSection("", "0.3.0")).toBeUndefined();
     expect(changelogSection("## 0.3.0\n\n  \n## 0.2.0\n\nx\n", "0.3.0")).toBeUndefined();
+  });
+});
+
+describe("the environment of release.mjs's git [RELEASE-006]", () => {
+  function envRepo(): { dir: string; git: (...args: string[]) => string; commit: (version: string) => string } {
+    const r = tempRepo();
+    const commit = (version: string) => {
+      writeFileSync(join(r.dir, "CHANGELOG.md"), `# Changelog\n\n## ${version}\n\nChanged.\n`);
+      return commitVersion(r, version, version);
+    };
+    return { ...r, commit };
+  }
+
+  /** The items of `expected` that occur in `argvs` in this order, so a missing or reordered call shortens the result. */
+  function inOrder(argvs: string[][], expected: string[][]): string[][] {
+    const found: string[][] = [];
+    for (const argv of argvs) {
+      const next = expected[found.length];
+      if (next !== undefined && JSON.stringify(argv) === JSON.stringify(next)) found.push(argv);
+    }
+    return found;
+  }
+
+  function plan(dir: string, path: string, ...args: string[]) {
+    return spawnSync(process.execPath, ["--no-env-file", script, "plan", ...args], {
+      cwd: dir,
+      encoding: "utf8",
+      env: testEnv({ PATH: path, HOME: tempDir("release-home-"), SECRET: "s" }),
+    });
+  }
+
+  it("[RELEASE-006] plan --event push gives each git call exactly PATH and HOME", () => {
+    const r = envRepo();
+    const before = r.commit("0.1.0");
+    r.commit("0.2.0");
+    const w = gitWrapper(dirs);
+    const out = plan(r.dir, w.path, "--event", "push", "--before", before);
+    expect([out.status, out.stderr, out.stdout]).toEqual([0, "", "release=true\nrebuild=false\ntag=v0.2.0\n"]);
+    const calls = w.calls();
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.map((c) => c.env)).toEqual(calls.map(() => ["HOME", "PATH"]));
+    const expected = [
+      ["cat-file", "-e", before],
+      ["merge-base", "--is-ancestor", before, "HEAD"],
+      ["show", `${before}:package.json`],
+      ["rev-parse", "HEAD"],
+    ];
+    expect(inOrder(calls.map((c) => c.argv), expected)).toEqual(expected);
+  });
+
+  it("[RELEASE-006] plan --event manual and check give each git call exactly PATH and HOME", () => {
+    const r = envRepo();
+    mkdirSync(join(r.dir, "scripts"));
+    writeFileSync(join(r.dir, "scripts", "release.mjs"), "");
+    r.commit("0.2.0");
+    r.git("tag", "v0.2.0");
+    const w = gitWrapper(dirs);
+    const out = plan(r.dir, w.path, "--event", "manual");
+    expect([out.status, out.stderr, out.stdout]).toEqual([0, "", "release=false\nrebuild=true\ntag=v0.2.0\n"]);
+    const env = testEnv({ PATH: w.path, HOME: tempDir("release-home-"), SECRET: "s" });
+    const check = spawnSync(process.execPath, ["--no-env-file", script, "check"], { cwd: r.dir, encoding: "utf8", env });
+    expect([check.status, check.stderr]).toEqual([0, ""]);
+    const calls = w.calls();
+    expect(calls.map((c) => c.env)).toEqual(calls.map(() => ["HOME", "PATH"]));
+    const expected = [["cat-file", "-e", "v0.2.0:scripts/release.mjs"], ["tag", "--list", "v*"]];
+    expect(inOrder(calls.map((c) => c.argv), expected)).toEqual(expected);
+  });
+
+  it.each([
+    ["releaseTags", (dir: string, e: Record<string, string | undefined>) => releaseTags(dir, e)],
+    ["latestTag", (dir: string, e: Record<string, string | undefined>) => [latestTag(dir, e)]],
+  ])("[RELEASE-006] %s gives git exactly PATH and HOME of the env it is passed", (_name, call) => {
+    const r = envRepo();
+    r.commit("0.2.0");
+    r.git("tag", "v0.2.0");
+    const w = gitWrapper(dirs);
+    expect(call(r.dir, { PATH: w.path, HOME: tempDir("release-home-"), SECRET: "s" })).toEqual(["v0.2.0"]);
+    expect(w.calls()).toEqual([{ argv: ["tag", "--list", "v*"], env: ["HOME", "PATH"] }]);
   });
 });

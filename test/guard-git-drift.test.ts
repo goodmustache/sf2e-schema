@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { testEnv } from "./helpers/env.js";
+import { gitWrapper } from "./helpers/git-wrapper.js";
 import { DEFAULT_REMOTE } from "../scripts/guard-git-drift.mjs";
 
 const script = join(import.meta.dirname, "..", "scripts", "guard-git-drift.mjs");
@@ -199,5 +200,23 @@ describe("guard-git drift check [SCHEMA-009]", () => {
 
   it("[SCHEMA-009] defaults to the goodmustache/guard-git remote", () => {
     expect(DEFAULT_REMOTE).toBe("https://github.com/goodmustache/guard-git");
+  });
+});
+
+describe("the environment of guard-git-drift.mjs's git [RELEASE-006]", () => {
+  it("[RELEASE-006] gives each git call exactly PATH, GIT_NO_REPLACE_OBJECTS and GIT_TERMINAL_PROMPT", () => {
+    const up = upstream();
+    const dir = host(up.url, "v0.1.0");
+    const w = gitWrapper(dirs);
+    const r = spawnSync(process.execPath, ["--no-env-file", script, "--remote", up.url], {
+      cwd: dir,
+      encoding: "utf8",
+      env: testEnv({ PATH: w.path, HOME: tempDir("guard-git-home-"), SECRET: "s" }),
+      timeout: 20_000,
+    });
+    expect(r).toMatchObject(OK);
+    const calls = w.calls();
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.map((c) => c.env)).toEqual(calls.map(() => ["GIT_NO_REPLACE_OBJECTS", "GIT_TERMINAL_PROMPT", "PATH"]));
   });
 });
