@@ -9,6 +9,7 @@ import { escapeForLog } from "../scripts/cli.mjs";
 import { checkVersion, compareVersions, planPush } from "../scripts/release.mjs";
 import { testEnv } from "./helpers/env.js";
 import { BAD_IDS, BAD_SHAS, GOOD_IDS, nestedTag, type GitObject } from "./helpers/workflow.js";
+import { wording } from "./helpers/wording.js";
 
 const scripts = join(import.meta.dirname, "..", "scripts");
 const HOSTILE = "\n::error::x##[error]y";
@@ -62,6 +63,29 @@ function expectQuoted(r: { status: number | null; stderr: string }, value: strin
 
 /** A non-JSON text whose parse error repeats a hostile line. */
 const NOT_JSON = "x\n::error::p##[e]";
+
+// These pin the test helper, not a requirement.
+describe("wording", () => {
+  const pattern = wording('release: git tag failed: "', '"');
+  it.each([
+    'release: git tag failed: "Executable not found in $PATH: "git""\n',
+    'release: git tag failed: "a\nb"\n',
+    'release: git tag failed: "a\\"\n',
+  ])("between quotes, matches only an escaped string %j", (output) => {
+    expect(output).not.toMatch(pattern);
+  });
+
+  it("between quotes, matches a tool's own wording as escapeForLog writes it", () => {
+    expect(`release: git tag failed: ${escapeForLog('Executable not found in $PATH: "git"')}\n`).toMatch(pattern);
+  });
+
+  it("without a line end, matches a whole message and not a message plus more", () => {
+    const thrown = wording('x failed (exit 1): "', '"', { line: false });
+    expect(`x failed (exit 1): ${escapeForLog('say "hi"')}`).toMatch(thrown);
+    expect('x failed (exit 1): "say "hi""').not.toMatch(thrown);
+    expect('x failed (exit 1): "a"\n').not.toMatch(thrown);
+  });
+});
 
 describe("parseOptions log escaping [RELEASE-009]", () => {
   const run = (...args: string[]) => runScript("delta.mjs", ["plan", ...args], tempDir("log-cwd-"), { PATH: GIT_ENV.PATH });

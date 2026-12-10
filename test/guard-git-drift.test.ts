@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { NETWORK_TEST_ENV, networkNames, testEnv } from "./helpers/env.js";
 import { gitWrapper } from "./helpers/git-wrapper.js";
+import { wording } from "./helpers/wording.js";
 import { DEFAULT_REMOTE } from "../scripts/guard-git-drift.mjs";
 
 const script = join(import.meta.dirname, "..", "scripts", "guard-git-drift.mjs");
@@ -182,7 +183,8 @@ describe("guard-git drift check [SCHEMA-009]", () => {
     const r = drift(dir, `file://${join(dir, "no-such-repository")}`);
     expect(r.status).toBe(1);
     expect(r.stdout).toBe("");
-    expect(r.stderr).toMatch(/^guard-git-drift: git fetch failed: [^\n]*\n$/);
+    expect(r.stderr).toMatch(wording('guard-git-drift: git fetch failed: "', '"'));
+    expect(r.stderr).toContain('failed: "fatal: ');
   });
 
   it("[SCHEMA-009] prints a rejected argument escaped on one line", () => {

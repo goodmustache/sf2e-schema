@@ -8,6 +8,7 @@ import { escapeForLog } from "../scripts/cli.mjs";
 import { latestTag } from "../scripts/buf-breaking.mjs";
 import { bufEnv, testEnv } from "./helpers/env.js";
 import { gitWrapper } from "./helpers/git-wrapper.js";
+import { wording } from "./helpers/wording.js";
 
 const script = join(import.meta.dirname, "..", "scripts", "buf-breaking.mjs");
 const dirs: string[] = [];
@@ -48,7 +49,8 @@ describe("tag-based breaking check", () => {
     dirs.push(dir);
     writeFileSync(join(dir, ".git"), "gitdir: ./missing\n");
     const env = testEnv();
-    expect(() => latestTag(dir, env)).toThrow(/^git tag failed \(exit 128\): "fatal: [^\n]*"$/);
+    expect(() => latestTag(dir, env)).toThrow(wording('git tag failed (exit 128): "', '"', { line: false }));
+    expect(() => latestTag(dir, env)).toThrow(/: "fatal: /);
     const r = spawnSync(process.execPath, ["--no-env-file", script], { cwd: dir, encoding: "utf8", env });
     expect(r.status, r.stdout + r.stderr).not.toBe(0);
     expect(r.stdout).not.toContain("no v* tag yet");
