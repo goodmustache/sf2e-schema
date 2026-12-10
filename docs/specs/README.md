@@ -21,20 +21,21 @@ owner: <github handle or team>
 
 ## Requirements
 
-- **[RULESET-001]** Releases are applied in ascending `release_date` order.
-- **[RULESET-002]** When two releases define the same entity id, the later release wins.
+- **[EXAMPLE-001]** Releases are applied in ascending `release_date` order.
+- **[EXAMPLE-002]** When two releases define the same entity id, the later release wins.
 ```
 
-- Each **requirement ID** is `<AREA>-<NNN>`, where AREA is uppercase (sub-areas are allowed, e.g. `CHAR-BUILD-012`). IDs are never reused or renumbered. If you remove a requirement, keep a strikethrough line with `(removed YYYY-MM-DD: reason)` and leave the bold-bracket ID markup off it.
-- `status: implemented` means every requirement in the file has at least one test. `guard-git/spec-check.mjs` (GUARD-011 to GUARD-014) enforces this in CI.
-- **Tests** cite requirements by putting the ID in brackets in the test name, e.g. `it("[RULESET-002] later release wins", …)`.
+- A **requirement ID** is `<AREA>-<NNN>`; the definition, citation and uniqueness rules are GUARD-011, and `spec-check`'s options, output and cross-repo references are GUARD-012 to GUARD-014 in `guard-git/docs/spec.md`. IDs are never reused or renumbered. A removed requirement keeps a strikethrough line with `(removed YYYY-MM-DD: reason)` and no bold-bracket ID markup.
+- `status: implemented` means every requirement in the file has at least one test. `guard-git/spec-check.mjs` enforces this in CI.
+- **Tests** cite requirements by putting the ID in brackets in the test name, e.g. `it("[EXAMPLE-002] later release wins", …)`.
+- Text another repo owns is referenced by its ID, not restated; cross-repo references are links. In "Per [T RELEASE-005](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md); here: …" the delta replaces T where they differ, and a bare ID inside this repo's files is this repo's.
 
 ## Workflow
 
-1. Brainstorm with Superpowers. The resulting design doc lists the requirement IDs it adds, changes or removes.
+1. Brainstorm with `superpowers:brainstorming`. The design doc lists the requirement IDs it adds, changes or removes.
 2. Update the living spec **first**, before writing code.
-3. Write tests that cite the IDs, then implement (TDD).
-4. Finish by running `bun run spec:check` and the `spec-gap-audit` skill.
+3. Plan with `superpowers:writing-plans`; its last task is "update living specs and run spec-gap-audit". Write tests that cite the IDs, then implement (TDD, `superpowers:test-driven-development`).
+4. Finish by running `bun run spec:check`, the `spec-gap-audit` skill (or the `spec-auditor` agent) and `bun scripts/repo-guard.mjs`; run `legal-check` when game data, UI text, branding, network calls or dependencies change.
 
 ### Bug fixes
 Classify the bug before you fix it:
@@ -43,3 +44,5 @@ Classify the bug before you fix it:
 - **Code violates spec.** No spec change is needed.
 
 In every case, add a regression test that cites the requirement ID.
+
+`docs/superpowers/**` are dated cycle records, not current behavior; `docs/specs` wins on conflict.
