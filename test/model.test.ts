@@ -892,17 +892,18 @@ describe("entity bodies in containers (MODEL-008)", () => {
 
 describe("dates (MODEL-029)", () => {
   const cases: [string, (d: string) => unknown][] = [
-    ["SourceRelease", (d) => ({ sourceId: "example", releaseDate: d })],
-    ["SourceRelease", (d) => ({ sourceId: "example", releaseDate: "2026-01-15", retrievedOn: d })],
-    ["ReleaseRef", (d) => ({ sourceId: "example", releaseDate: d })],
-    ["Provenance", (d) => ({ sourceId: "example", releaseDate: d })],
-    ["ManifestRelease", (d) => ({ releaseDate: d, path: "v1/x.json", sha256: "a".repeat(64) })],
+    ["SourceRelease.releaseDate", (d) => ({ sourceId: "example", releaseDate: d })],
+    ["SourceRelease.retrievedOn", (d) => ({ sourceId: "example", releaseDate: "2026-01-15", retrievedOn: d })],
+    ["ReleaseRef.releaseDate", (d) => ({ sourceId: "example", releaseDate: d })],
+    ["Provenance.releaseDate", (d) => ({ sourceId: "example", releaseDate: d })],
+    ["ManifestRelease.releaseDate", (d) => ({ releaseDate: d, path: "v1/x.json", sha256: "a".repeat(64) })],
   ];
-  it.each(cases)("[MODEL-029] every date field accepts YYYY-MM-DD and rejects other forms (%j)", (message, make) => {
+  it.each(cases)("[MODEL-029] every date field accepts YYYY-MM-DD and rejects other forms (%s)", (field, make) => {
+    const message = field.split(".")[0];
     const v = strictValidator(message);
-    expect(v(make("2026-01-15")), `${message} 2026-01-15`).toBe(true);
+    expect(v(make("2026-01-15")), `${field} 2026-01-15`).toBe(true);
     for (const bad of ["2026-1-15", "2026-01-5", "20260115", "15/01/2026"]) {
-      expect(v(make(bad)), `${message} ${bad}`).toBe(false);
+      expect(v(make(bad)), `${field} ${bad}`).toBe(false);
     }
   });
 });
@@ -916,7 +917,10 @@ describe("review fixes: documented rules", () => {
     }
   });
 
-  it.each([readDoc("model.md"), readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8")])("[MODEL-012] the S2 duties cover PATCH body members and unique local ids (%j)", (doc) => {
+  it.each<[string, string]>([
+    ["model.md", readDoc("model.md")],
+    ["s2-sf2e-data.md", readFileSync(join(import.meta.dirname, "..", "docs", "migration", "s2-sf2e-data.md"), "utf8")],
+  ])("[MODEL-012] the S2 duties in %s cover PATCH body members and unique local ids", (_name, doc) => {
     expect(doc).toMatch(/fieldMask[^\n]*body member[^\n]*target/);
     expect(doc).toMatch(/`Effect\.id`[^\n]*`ChoiceSet\.id`[^\n]*unique within/);
   });

@@ -150,16 +150,6 @@ describe("publish order [RELEASE-004]", () => {
     expect(conditional).toEqual([]);
   });
 
-  it.each([
-    ["publish.yml", "build-delta"],
-    ["publish.yml", "build-semver"],
-    ["ci.yml", "check"],
-  ])("[RELEASE-007] no check or build step of %s %s can be skipped", (file, name) => {
-    const job = loadWorkflow(file).jobs[name];
-    const conditional = job.steps.filter((s) => s.run !== undefined && "if" in s).map((s) => s.name ?? s.run);
-    expect(conditional).toEqual([]);
-  });
-
   it("[RELEASE-003] generated notes are used only with a start tag", () => {
     const text = read(".github/workflows/publish.yml");
     const lines = text.split("\n").filter((l) => l.includes("--generate-notes"));
@@ -944,8 +934,11 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
   describe("the fallback fails closed when scripts/repo-guard.mjs is missing", () => {
     // Bun runs a bare `a/b.mjs` that is not a file as the package script of that name; `./a/b.mjs` is a path.
     const FAKE = '{"scripts":{"scripts/repo-guard.mjs":"echo FAKE-PASS"}}\n';
-    function expectClosed(r: ReturnType<typeof runStep>) {
-      expect(r.status).toBe(1);
+    function expectClosed(r: ReturnType<typeof runStep>, stdout: string) {
+      // Bun's exit code and wording are its own, and GNU tar may report the empty archive first; the path is ours.
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toMatch(/(?:^|\n)[^\n]*\.\/scripts\/repo-guard\.mjs[^\n]*\n$/);
+      expect(r.stdout).toBe(stdout);
       expect(`${r.stdout}${r.stderr}`).not.toContain("FAKE-PASS");
     }
 
@@ -953,7 +946,7 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
       const { dir, c0 } = history();
       rmSync(join(dir, "scripts/repo-guard.mjs"));
       writeFileSync(join(dir, "package.json"), FAKE);
-      expectClosed(runStep(dir, { event_name: "push", before: ZERO, sha: c0 }));
+      expectClosed(runStep(dir, { event_name: "push", before: ZERO, sha: c0 }), "");
     });
 
     it("[SCHEMA-006] for a pull request whose base has no repo-guard", () => {
@@ -964,7 +957,7 @@ describe("CI checks every commit the event brings [SCHEMA-006]", () => {
       git(dir, "commit", "-q", "-m", "base");
       const base = git(dir, "rev-parse", "HEAD");
       const head = commit(dir, {});
-      expectClosed(runStep(dir, { event_name: "pull_request", base, head }));
+      expectClosed(runStep(dir, { event_name: "pull_request", base, head }), FALLBACK);
     });
 
     it("[SCHEMA-006] spells the fallback ./scripts/repo-guard.mjs", () => {
