@@ -29,7 +29,7 @@
     "breaking": "bun scripts/buf-breaking.mjs",
     "typecheck": "tsc --noEmit",
     "test": "bun --bun vitest run",
-    "spec:check": "bun scripts/spec-check.mjs",
+    "spec:check": "bun guard-git/spec-check.mjs --refs CLAUDE.md README.md docs/versioning.md docs/model.md docs/migration",
     "guard": "bun scripts/repo-guard.mjs",
     "release:check": "bun scripts/release.mjs check"
   },
