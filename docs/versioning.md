@@ -41,12 +41,14 @@ While the version is `0.x`, the model is still being designed (roadmap item S1) 
 
 From `v0.1.0`, the first tag, the CI breaking gate is on: `bun run breaking` runs `buf breaking` (FILE rules) against the highest `v*` tag, and a breaking change fails CI. Before the first tag there is nothing released to break, so the check skips.
 
-An intentional `0.x` break is done like this. Warning: step 1 can't pass CI as written. The override compares the PR with its own pre-break base, which still reports the intended break. The procedure needs fixing before the next intentional break.
+An intentional `0.x` break is done like this:
 
-1. In the PR that makes the break, and in that PR only, set `BUF_BREAKING_AGAINST` (in the CI workflow's breaking step) to the commit being replaced, that is, the PR's base commit on `main`. The gate then checks the PR against its own base instead of the last tag, so it still catches any break beyond the intended one. Keep the override until the new tag exists: the gate compares later PRs against the highest tag, which still has the pre-break schema.
-2. Call the break out in the PR description: what changed, and how data or code migrates.
-3. In the same PR, bump `version` to the next MINOR (`0.x+1.0`), with its `CHANGELOG.md` section and pins, so the merge releases it. Call the break out again in that changelog section, which starts the release notes.
-4. Only then, in a follow-up PR, remove the override. The gate now compares against the new tag, which has the post-break schema, so it stays green until the new tag exists and never needs the override again.
+1. The PR makes the break in its own commit first.
+2. In that PR only, it sets `BUF_BREAKING_AGAINST` in the CI workflow's breaking step (`env:`) to that break commit's SHA. The gate then compares the PR head with the post-break schema: it passes, and it still catches any further break made later in the PR. `scripts/buf-breaking.mjs` takes a SHA as a ref, and the check job's checkout (`fetch-depth: 0`) holds the full history, so the SHA is present. The break commit must be final before the override is set: a rewrite of it (rebase, amend or autosquash) changes its SHA, which CI then can't read, so reset the override to the new SHA after any rewrite.
+3. The PR is merged with a merge commit, never squashed or rebased, so the SHA stays reachable: a squash leaves the override naming a commit that is not in `main`, which fails CI on `main` until the follow-up PR removes the override.
+4. The PR description and the `CHANGELOG.md` section (which starts the release notes) each call the break out: what changed, and how data or code migrates.
+5. In the same PR, bump `version` to the next MINOR (`0.x+1.0`), with its changelog section and pins, so the merge releases it.
+6. After the new tag exists, a follow-up PR removes the override. Removing it earlier would make the gate compare against the highest tag, which still has the pre-break schema.
 
 ## Compatibility rules within `sf2e.v1`
 

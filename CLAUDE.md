@@ -26,7 +26,7 @@ bun run guard        # repo hygiene and legal notices
 bun run release:check  # package.json version vs. tags and CHANGELOG.md (CI runs it)
 ```
 
-Release scripts ([docs/specs/release.md](docs/specs/release.md)): `bun scripts/release.mjs plan ...` (versions), `bun scripts/delta.mjs plan ...` (when delta rebuilds), `bun scripts/build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>` (a channel's site), `bun scripts/pages.mjs --out <dir>` (assembles Pages from release assets; needs `GH_REPO` and `GH_TOKEN`). The site scripts need an absent or empty output directory.
+Release scripts ([docs/specs/release.md](docs/specs/release.md)): `bun scripts/release.mjs plan ...` (versions), `bun scripts/delta.mjs plan ...` (when delta rebuilds; `--event schedule` needs `GH_REPO` and `GH_TOKEN`), `bun scripts/build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>` (a channel's site), `bun scripts/pages.mjs --out <dir>` (assembles Pages from release assets; needs `GH_REPO` and `GH_TOKEN` too). The site scripts need an absent or empty output directory.
 
 `bun run generate` uses the remote Buf plugin `buf.build/bufbuild/protoschema-jsonschema` (needs network) and the local `protoc-gen-es` from `node_modules`; protoc-gen-es runs on Bun through `scripts/protoc-gen-es`.
 
