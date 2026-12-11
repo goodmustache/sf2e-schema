@@ -878,7 +878,7 @@ describe("file layout (MODEL-025)", () => {
 describe("versioning policy (MODEL-026)", () => {
   it("[MODEL-026] docs/versioning.md describes the breaking gate and the 0.x break procedure", () => {
     const doc = readDoc("versioning.md");
-    expectTokens(docSection(doc, "## The breaking gate"), ["v0.1.0", "BUF_BREAKING_AGAINST", "in that PR only", "MINOR", "CHANGELOG.md", "release notes"]);
+    expectTokens(docSection(doc, "## The breaking gate"), ["v0.1.0", "BUF_BREAKING_AGAINST", "In that PR only", "its own commit", "break commit's SHA", "merge commit", "fetch-depth: 0", "MINOR", "CHANGELOG.md", "release notes", "rewrite", "reset the override", "squash"]);
   });
 });
 
@@ -964,7 +964,7 @@ describe("review fixes: documented rules", () => {
   it("[MODEL-026] the 0.x break procedure keeps the override until the new tag exists", () => {
     const gate = docSection(readDoc("versioning.md"), "## The breaking gate");
     expectTokens(gate, ["BUF_BREAKING_AGAINST", "follow-up"]);
-    expectLine(gate, ["Keep the override until the new tag exists"]);
+    expectLine(gate, ["follow-up PR removes the override", "new tag exists"]);
     expect(gate.indexOf("BUF_BREAKING_AGAINST"), "override is set before it is removed").toBeLessThan(gate.indexOf("follow-up"));
   });
 });
