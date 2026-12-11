@@ -25,7 +25,7 @@ owner: <github handle or team>
 - **[EXAMPLE-002]** When two releases define the same entity id, the later release wins.
 ```
 
-- A **requirement ID** is `<AREA>-<NNN>`; the definition, citation and uniqueness rules are GUARD-011, and `spec-check`'s options, output and cross-repo references are GUARD-012 to GUARD-014 in `guard-git/docs/spec.md`. IDs are never reused or renumbered. A removed requirement keeps a strikethrough line with `(removed YYYY-MM-DD: reason)` and no bold-bracket ID markup.
+- A **requirement ID** is `<AREA>-<NNN>`; GUARD-011 (in `guard-git/docs/spec.md`) states its format and the definition, citation and uniqueness rules, and GUARD-012 states `spec-check`'s options and output, GUARD-013 its reference rules and GUARD-014 the requirement size budget. IDs are never reused or renumbered. A removed requirement keeps a strikethrough line with `(removed YYYY-MM-DD: reason)` and no bold-bracket ID markup.
 - `status: implemented` means every requirement in the file has at least one test. `guard-git/spec-check.mjs` enforces this in CI.
 - **Tests** cite requirements by putting the ID in brackets in the test name, e.g. `it("[EXAMPLE-002] later release wins", …)`.
 - Text another repo owns is referenced by its ID, not restated; cross-repo references are links. In "Per [T RELEASE-005](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md); here: …" the delta replaces T where they differ, and a bare ID inside this repo's files is this repo's.
