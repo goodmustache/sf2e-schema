@@ -39,6 +39,10 @@
     "ask": [
       "Bash(git push *)",
       "Edit(guard-git/**)",
+      "Edit(.claude/skills/spec-gap-audit/**)",
+      "Edit(.claude/agents/spec-auditor.md)",
+      "Edit(scripts/cli.mjs)",
+      "Edit(scripts/repo-guard.mjs)",
       "Edit(LEGAL.md)",
       "Edit(LICENSE)",
       "Edit(NOTICE)"

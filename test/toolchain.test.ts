@@ -1,6 +1,6 @@
 // Tests for docs/specs/release.md: Bun is the runtime and package manager (RELEASE-007, RELEASE-010).
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testEnv } from "./helpers/env.js";
@@ -80,7 +80,7 @@ const STOP =
   'f=$(mktemp) || exit 0; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/guard-git/stop-spec-check.mjs" --refs CLAUDE.md README.md docs/versioning.md docs/model.md docs/migration; s=$?; rm -f "$f"; exit $s';
 
 const settings = JSON.parse(read(".claude/settings.json")) as {
-  permissions: { allow: string[] };
+  permissions: { allow: string[]; ask: string[] };
   hooks: { PreToolUse: { hooks: { command: string }[] }[]; Stop: { hooks: { command: string }[] }[] };
 };
 
@@ -163,5 +163,52 @@ describe("hooks on Bun without tree config", () => {
       "Bash(bun scripts/repo-guard.mjs)",
     ]);
     for (const e of allow) expect(e).not.toMatch(/\b(pnpm|node|bunx)\b/);
+  });
+
+  it("[SCHEMA-007] the ask list covers guard-git, the linked skill and agent, the guarded scripts and the legal files", () => {
+    expect(settings.permissions.ask).toEqual([
+      "Bash(git push *)",
+      "Edit(guard-git/**)",
+      "Edit(.claude/skills/spec-gap-audit/**)",
+      "Edit(.claude/agents/spec-auditor.md)",
+      "Edit(scripts/cli.mjs)",
+      "Edit(scripts/repo-guard.mjs)",
+      "Edit(LEGAL.md)",
+      "Edit(LICENSE)",
+      "Edit(NOTICE)",
+    ]);
+  });
+});
+
+describe("Stop command end to end", () => {
+  // Built apart so that spec:check does not read it as a reference of this repo.
+  const ID = ["X", "001"].join("-");
+  /** A temp project with this repo's guard-git, one requirement and, when `cited`, a test that cites it. */
+  function project(cited: boolean): string {
+    const dir = tempDir("toolchain-stop-");
+    cpSync(join(root, "guard-git"), join(dir, "guard-git"), { recursive: true, filter: (src) => !src.split("/").includes("node_modules") });
+    mkdirSync(join(dir, "docs/specs"), { recursive: true });
+    mkdirSync(join(dir, "docs/migration"));
+    mkdirSync(join(dir, "test"));
+    for (const f of ["CLAUDE.md", "README.md", "docs/versioning.md", "docs/model.md"]) writeFileSync(join(dir, f), "");
+    writeFileSync(join(dir, "docs/specs/x.md"), `---\nstatus: implemented\nowner: o\n---\n# X\n\n## Requirements\n\n- **[${ID}]** Something holds.\n`);
+    writeFileSync(join(dir, "test/x.test.ts"), cited ? `it("[${ID}] holds", () => {});\n` : 'it("holds", () => {});\n');
+    return dir;
+  }
+  const runStop = (dir: string) =>
+    spawnSync("sh", ["-c", STOP], { cwd: dir, env: testEnv({ HOME: process.env["HOME"], CLAUDE_PROJECT_DIR: dir }), input: "{}", encoding: "utf8" });
+
+  it("[SCHEMA-007] a failing spec check prints one JSON object with a systemMessage and exits 0", () => {
+    const r = runStop(project(false));
+    expect(r.status, r.stderr).toBe(0);
+    const out = JSON.parse(r.stdout) as { systemMessage: unknown };
+    expect(Object.keys(out)).toEqual(["systemMessage"]);
+    expect(out.systemMessage).toEqual(expect.stringContaining(ID));
+  });
+
+  it("[SCHEMA-007] a passing spec check prints nothing and exits 0", () => {
+    const r = runStop(project(true));
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toBe("");
   });
 });
