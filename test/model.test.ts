@@ -635,6 +635,11 @@ describe("reference closure (MODEL-018)", () => {
           if (o.kind === "TERM_KIND_SELF_CONDITION") o.value = "condition.missing";
         });
       }],
+      ["spell.missing", (b) => {
+        walkObjects(b.entities, (o) => {
+          if (o.kind === "TERM_KIND_CHOICE_EQUALS") o.value = "spell.missing";
+        });
+      }],
       ["trait.missing", (b) => {
         feat(b).traits = [{ name: "missing" }];
       }],
