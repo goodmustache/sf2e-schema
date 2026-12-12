@@ -201,12 +201,27 @@ enum Recharge {
       ]
     }
   };
-  option (enum_annotations) = {modelling_choice: "this enum is a subset of the book's frequencies; the book also has per round, per minute, per hour and per session."};
+  option (enum_annotations) = {modelling_choice: "daily, ten minutes, hour, minute and round are periods abilities print in their Frequency entries; session is a pool granted at the start of each session, and never is a resource that does not recharge; per turn and compound or irregular frequencies (e.g. once per day per skill, three times per day, once per month) are not modelled."};
   RECHARGE_UNSPECIFIED = 0;
   RECHARGE_DAILY = 1;
   // Refocus restores 1 Focus Point; it is not a full reset.
   RECHARGE_TEN_MINUTES = 2;
   RECHARGE_NEVER = 3 [(enum_value_annotations) = {modelling_choice: "no book source."}];
+  RECHARGE_HOUR = 4;
+  RECHARGE_MINUTE = 5;
+  RECHARGE_ROUND = 6;
+  // A pool granted at the start of each game session.
+  RECHARGE_SESSION = 7 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder GM Core"
+      headings: [
+        "Running the Game",
+        "Special Considerations",
+        "Narrative Collaboration",
+        "Story Points"
+      ]
+    }
+  }];
 }
 
 // How a spellcasting entry prepares spells.

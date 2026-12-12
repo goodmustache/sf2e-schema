@@ -849,6 +849,28 @@ export enum Recharge {
    * @generated from enum value: RECHARGE_NEVER = 3;
    */
   NEVER = 3,
+
+  /**
+   * @generated from enum value: RECHARGE_HOUR = 4;
+   */
+  HOUR = 4,
+
+  /**
+   * @generated from enum value: RECHARGE_MINUTE = 5;
+   */
+  MINUTE = 5,
+
+  /**
+   * @generated from enum value: RECHARGE_ROUND = 6;
+   */
+  ROUND = 6,
+
+  /**
+   * A pool granted at the start of each game session.
+   *
+   * @generated from enum value: RECHARGE_SESSION = 7;
+   */
+  SESSION = 7,
 }
 
 /**

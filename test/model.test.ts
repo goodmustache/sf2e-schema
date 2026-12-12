@@ -1129,6 +1129,9 @@ const VALUE_ANNOTATIONS: Record<string, string[][]> = {
     ["Starfinder GM Core", "Building Games", "Variant Rules", "Free Archetype"],
     ["modellingChoice"],
   ],
+  "Recharge.RECHARGE_SESSION": [
+    ["Starfinder GM Core", "Running the Game", "Special Considerations", "Narrative Collaboration", "Story Points"],
+  ],
 };
 
 describe("rules citations (MODEL-033)", async () => {
