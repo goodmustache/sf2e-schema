@@ -296,6 +296,43 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
   allowLoreTopic: boolean;
 
   /**
+   * Bounds the picks by cost, for an option list. Set instead of `count`. The
+   * choice is complete when the picks' option costs (unset counts 1) sum to
+   * exactly the budget, or, when `optional`, to anything up to it; a sum over
+   * the budget is illegal.
+   *
+   * @generated from field: sf2e.v1.Expr budget = 5;
+   */
+  budget?: Expr | undefined;
+
+  /**
+   * The choice may be left short: a `budget` choice is then complete at any
+   * cost sum up to the budget, including no picks. Legal only with `budget`
+   * (choice_set.optional_needs_budget).
+   *
+   * @generated from field: bool optional = 6;
+   */
+  optional: boolean;
+
+  /**
+   * When the granting entity is granted more than once (a feat taken a second
+   * time), each instance's picks must differ from the other instances' picks.
+   *
+   * @generated from field: bool distinct_across_instances = 7;
+   */
+  distinctAcrossInstances: boolean;
+
+  /**
+   * The Lore topics a pick may name, each in the form of a `{lore}` pick (a bare
+   * topic such as "Spacefaring", no " Lore" suffix). A `{lore}` pick matches a
+   * topic when they compare equal the way [T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md) compares Lore topics (NFC,
+   * then lowercase). Needs `allow_lore_topic`. Empty means free text.
+   *
+   * @generated from field: repeated string lore_topics = 8;
+   */
+  loreTopics: string[];
+
+  /**
    * @generated from oneof sf2e.v1.ChoiceSet.options
    */
   options: {
@@ -310,6 +347,12 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
      */
     value: ChoiceFilter;
     case: "filter";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.OptionList option_list = 12;
+     */
+    value: OptionList;
+    case: "optionList";
   } | { case: undefined; value?: undefined };
 };
 
@@ -318,6 +361,67 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
  * Use `create(ChoiceSetSchema)` to create a new message.
  */
 export declare const ChoiceSetSchema: GenMessage<ChoiceSet>;
+
+/**
+ * Options that are not entities: a fixed list a choice picks from.
+ *
+ * @generated from message sf2e.v1.OptionList
+ */
+export declare type OptionList = Message<"sf2e.v1.OptionList"> & {
+  /**
+   * @generated from field: repeated sf2e.v1.ChoiceOption options = 1;
+   */
+  options: ChoiceOption[];
+};
+
+/**
+ * Describes the message sf2e.v1.OptionList.
+ * Use `create(OptionListSchema)` to create a new message.
+ */
+export declare const OptionListSchema: GenMessage<OptionList>;
+
+/**
+ * One option of an OptionList.
+ *
+ * @generated from message sf2e.v1.ChoiceOption
+ */
+export declare type ChoiceOption = Message<"sf2e.v1.ChoiceOption"> & {
+  /**
+   * A local slug, unique within its OptionList.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * What the option costs against the choice's `budget`; used only there. Unset
+   * means 1.
+   *
+   * @generated from field: int32 cost = 3;
+   */
+  cost: number;
+
+  /**
+   * The option is offered only while this holds. It is evaluated on the
+   * character's final level-1 state, inside the consumer's prerequisite fixed
+   * point, not on the state of the entity that grants the choice, so a feat
+   * (Twin Weapons) can gate options of a class feature's choice.
+   *
+   * @generated from field: sf2e.v1.Predicate when = 4;
+   */
+  when?: Predicate | undefined;
+};
+
+/**
+ * Describes the message sf2e.v1.ChoiceOption.
+ * Use `create(ChoiceOptionSchema)` to create a new message.
+ */
+export declare const ChoiceOptionSchema: GenMessage<ChoiceOption>;
 
 /**
  * Selects the entities a choice may pick from.

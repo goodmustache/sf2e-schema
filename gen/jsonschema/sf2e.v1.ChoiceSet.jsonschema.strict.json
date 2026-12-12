@@ -8,8 +8,16 @@
       "description": "Each Lore subcategory counts as its own skill.",
       "type": "boolean"
     },
+    "budget": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json",
+      "description": "Bounds the picks by cost, for an option list. Set instead of `count`. The\n choice is complete when the picks' option costs (unset counts 1) sum to\n exactly the budget, or, when `optional`, to anything up to it; a sum over\n the budget is illegal."
+    },
     "count": {
       "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    },
+    "distinctAcrossInstances": {
+      "description": "When the granting entity is granted more than once (a feat taken a second\n time), each instance's picks must differ from the other instances' picks.",
+      "type": "boolean"
     },
     "explicit": {
       "$ref": "sf2e.v1.EntityIdList.jsonschema.strict.json"
@@ -21,6 +29,21 @@
       "description": "A local slug.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
+    },
+    "loreTopics": {
+      "description": "The Lore topics a pick may name, each in the form of a `{lore}` pick (a bare\n topic such as \"Spacefaring\", no \" Lore\" suffix). A `{lore}` pick matches a\n topic when they compare equal the way [T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md) compares Lore topics (NFC,\n then lowercase). Needs `allow_lore_topic`. Empty means free text.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "optionList": {
+      "$ref": "sf2e.v1.OptionList.jsonschema.strict.json"
+    },
+    "optional": {
+      "description": "The choice may be left short: a `budget` choice is then complete at any\n cost sum up to the budget, including no picks. Legal only with `budget`\n (choice_set.optional_needs_budget).",
+      "type": "boolean"
     },
     "prompt": {
       "type": "string"

@@ -395,12 +395,181 @@ message ChoiceSet {
     }
   }];
 
+  // Bounds the picks by cost, for an option list. Set instead of `count`. The
+  // choice is complete when the picks' option costs (unset counts 1) sum to
+  // exactly the budget, or, when `optional`, to anything up to it; a sum over
+  // the budget is illegal.
+  Expr budget = 5 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  }];
+  // The choice may be left short: a `budget` choice is then complete at any
+  // cost sum up to the budget, including no picks. Legal only with `budget`
+  // (choice_set.optional_needs_budget).
+  bool optional = 6 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  }];
+  // When the granting entity is granted more than once (a feat taken a second
+  // time), each instance's picks must differ from the other instances' picks.
+  bool distinct_across_instances = 7 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Pahtra",
+        "Pahtra Ancestry Feats",
+        "1st Level",
+        "Predatory"
+      ]
+    }
+  }];
+  // The Lore topics a pick may name, each in the form of a `{lore}` pick (a bare
+  // topic such as "Spacefaring", no " Lore" suffix). A `{lore}` pick matches a
+  // topic when they compare equal the way [T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md) compares Lore topics (NFC,
+  // then lowercase). Needs `allow_lore_topic`. Empty means free text.
+  repeated string lore_topics = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Backgrounds",
+          "Gene Splicer"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Skills",
+          "Skills",
+          "Lore (Int)",
+          "Common Starfinder Lore Subcategories"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a curated topic list lets data restrict a Lore choice the GM would approve; a background can name a short list of Lore skills (Gene Splicer: Augmentation or Life Science), and the book prints a list of common Lore subcategories."},
+    (buf.validate.field).repeated.items.string.min_len = 1
+  ];
+
   oneof options {
     option (buf.validate.oneof).required = true;
 
     EntityIdList explicit = 10;
     ChoiceFilter filter = 11;
+    OptionList option_list = 12;
   }
+
+  option (buf.validate.message).cel = {
+    id: "choice_set.count_or_budget"
+    message: "set at most one of count and budget"
+    expression: "!(has(this.count) && has(this.budget))"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_set.budget_needs_option_list"
+    message: "budget needs an option_list, since only options have a cost"
+    expression: "!has(this.budget) || has(this.option_list)"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_set.optional_needs_budget"
+    message: "optional is legal only with a budget"
+    expression: "!this.optional || has(this.budget)"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_set.lore_topics_need_allow_lore_topic"
+    message: "lore_topics needs allow_lore_topic"
+    expression: "size(this.lore_topics) == 0 || this.allow_lore_topic"
+  };
+}
+
+// Options that are not entities: a fixed list a choice picks from.
+message OptionList {
+  option (message_annotations) = {modelling_choice: "some picks name no entity (a solar weapon's traits, a terrain); the list carries them as slugs scoped to the choice."};
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  };
+
+  repeated ChoiceOption options = 1 [(buf.validate.field).repeated.min_items = 1];
+
+  option (buf.validate.message).cel = {
+    id: "option_list.unique_ids"
+    message: "option ids must be unique"
+    expression: "this.options.map(o, o.id).unique()"
+  };
+}
+
+// One option of an OptionList.
+message ChoiceOption {
+  option (message_annotations) = {modelling_choice: "an option is a slug, a label and an optional cost; its effects are carried by predicates that test the pick (TERM_KIND_CHOICE_OPTION)."};
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Solarian Feats",
+        "1st Level",
+        "Twin Weapons"
+      ]
+    }
+  };
+
+  // A local slug, unique within its OptionList.
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  string label = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  // What the option costs against the choice's `budget`; used only there. Unset
+  // means 1.
+  int32 cost = 3 [(buf.validate.field).int32.gte = 1];
+  // The option is offered only while this holds. It is evaluated on the
+  // character's final level-1 state, inside the consumer's prerequisite fixed
+  // point, not on the state of the entity that grants the choice, so a feat
+  // (Twin Weapons) can gate options of a class feature's choice.
+  Predicate when = 4 [(field_annotations) = {modelling_choice: "an option's `when` is evaluated on the final level-1 state, as a feat's prerequisites are, because the feat that adds an option (Twin Weapons) applies after the class feature whose choice it extends (RULING-007)."}];
 }
 
 // Selects the entities a choice may pick from.

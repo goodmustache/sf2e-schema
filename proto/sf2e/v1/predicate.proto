@@ -4,6 +4,7 @@ edition = "2023";
 package sf2e.v1;
 
 import "buf/validate/validate.proto";
+import "sf2e/v1/annotation.proto";
 import "sf2e/v1/common.proto";
 import "sf2e/v1/expr.proto";
 import "sf2e/v1/selector.proto";
@@ -24,6 +25,7 @@ enum TermKind {
   TERM_KIND_TARGET_TRAIT = 11;
   TERM_KIND_CHOICE_EQUALS = 12;
   TERM_KIND_TOGGLE_ACTIVE = 13;
+  TERM_KIND_CHOICE_OPTION = 14 [(enum_value_annotations) = {modelling_choice: "tests a pick of an OptionList choice, whose options are slugs, not entities."}];
 }
 
 // A comparison operator.
@@ -66,7 +68,8 @@ message Term {
   ];
   // The tested value; its format depends on `kind` (see docs/model.md,
   // "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For
-  // TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).
+  // TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`); for
+  // TERM_KIND_CHOICE_OPTION it is the picked option's slug.
   string value = 2;
   // The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST.
   Selector selector = 3;
@@ -75,9 +78,9 @@ message Term {
     defined_only: true
     not_in: [0]
   }];
-  // The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local
-  // slug naming a ChoiceSet in the same entity; `value` is the entity id the
-  // pick must equal.
+  // The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS and
+  // TERM_KIND_CHOICE_OPTION. A local slug naming a ChoiceSet in the same
+  // entity; `value` is the entity id (or option slug) the pick must equal.
   string choice_id = 5 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
 }
 

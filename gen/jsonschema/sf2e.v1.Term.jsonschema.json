@@ -5,14 +5,14 @@
   "description": "A leaf test.",
   "patternProperties": {
     "^(choice_id)$": {
-      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local\n slug naming a ChoiceSet in the same entity; `value` is the entity id the\n pick must equal.",
+      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS and\n TERM_KIND_CHOICE_OPTION. A local slug naming a ChoiceSet in the same\n entity; `value` is the entity id (or option slug) the pick must equal.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     }
   },
   "properties": {
     "choiceId": {
-      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local\n slug naming a ChoiceSet in the same entity; `value` is the entity id the\n pick must equal.",
+      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS and\n TERM_KIND_CHOICE_OPTION. A local slug naming a ChoiceSet in the same\n entity; `value` is the entity id (or option slug) the pick must equal.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
@@ -32,12 +32,13 @@
             "TERM_KIND_ARMOR_CATEGORY",
             "TERM_KIND_TARGET_TRAIT",
             "TERM_KIND_CHOICE_EQUALS",
-            "TERM_KIND_TOGGLE_ACTIVE"
+            "TERM_KIND_TOGGLE_ACTIVE",
+            "TERM_KIND_CHOICE_OPTION"
           ],
           "type": "string"
         },
         {
-          "maximum": 13,
+          "maximum": 14,
           "minimum": 1,
           "type": "integer"
         }
@@ -70,7 +71,7 @@
       "description": "The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST."
     },
     "value": {
-      "description": "The tested value; its format depends on `kind` (see docs/model.md,\n \"Reference conventions\"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For\n TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).",
+      "description": "The tested value; its format depends on `kind` (see docs/model.md,\n \"Reference conventions\"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For\n TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`); for\n TERM_KIND_CHOICE_OPTION it is the picked option's slug.",
       "type": "string"
     }
   },
