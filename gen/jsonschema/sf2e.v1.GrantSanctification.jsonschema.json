@@ -1,0 +1,9 @@
+{
+  "$id": "sf2e.v1.GrantSanctification.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grants the character the holy or unholy trait (`trait.holy`, `trait.unholy`) when the player picks\n one the character's deity allows (DeityBody.sanctification); never both.",
+  "properties": {},
+  "title": "Grant Sanctification",
+  "type": "object"
+}

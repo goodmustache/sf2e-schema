@@ -1,0 +1,11 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  when:
+    term:
+      kind: TERM_KIND_HAS_KIND
+      entityKind: ENTITY_KIND_DEITY
+  note:
+    selector:
+      target: SELECTOR_TARGET_PERCEPTION
+    markdown: An example note that applies only to a character with a deity.

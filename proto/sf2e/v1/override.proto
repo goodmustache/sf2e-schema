@@ -23,7 +23,7 @@ message Override {
   option (buf.validate.message).cel = {
     id: "override.replace_entity_body"
     message: "a REPLACE override's entity must set a body"
-    expression: "this.op != 1 || (has(this.entity) && (has(this.entity.ancestry) || has(this.entity.heritage) || has(this.entity.background) || has(this.entity.class) || has(this.entity.subclass) || has(this.entity.class_feature) || has(this.entity.feat) || has(this.entity.skill) || has(this.entity.condition) || has(this.entity.trait) || has(this.entity.progression) || has(this.entity.variant) || has(this.entity.spell) || has(this.entity.language) || has(this.entity.sense) || has(this.entity.movement) || has(this.entity.damage_type) || has(this.entity.weapon_group) || has(this.entity.tradition) || has(this.entity.item)))"
+    expression: "this.op != 1 || (has(this.entity) && (has(this.entity.ancestry) || has(this.entity.heritage) || has(this.entity.background) || has(this.entity.class) || has(this.entity.subclass) || has(this.entity.class_feature) || has(this.entity.feat) || has(this.entity.skill) || has(this.entity.condition) || has(this.entity.trait) || has(this.entity.progression) || has(this.entity.variant) || has(this.entity.spell) || has(this.entity.language) || has(this.entity.sense) || has(this.entity.movement) || has(this.entity.damage_type) || has(this.entity.weapon_group) || has(this.entity.tradition) || has(this.entity.item) || has(this.entity.deity) || has(this.entity.philosophy)))"
   };
   option (buf.validate.message).cel = {
     id: "override.replace_entity_name"
@@ -79,6 +79,16 @@ message Override {
     id: "override.replace_entity_skill_attribute"
     message: "a REPLACE override's entity must set skill.attribute"
     expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.skill) || this.entity.skill.attribute != 0)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_deity_divine_attributes"
+    message: "a REPLACE override's entity must set deity.divineAttributes to two attributes"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.deity) || size(this.entity.deity.divine_attributes) >= 2)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_deity_divine_skill_ids"
+    message: "a REPLACE override's entity must set deity.divineSkillIds to at least one skill"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.deity) || size(this.entity.deity.divine_skill_ids) >= 1)"
   };
 
   // The `Entity.id` being changed.

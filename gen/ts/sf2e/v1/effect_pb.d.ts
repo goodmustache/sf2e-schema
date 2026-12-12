@@ -149,6 +149,12 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
      */
     value: GrantFeatSlot;
     case: "grantFeatSlot";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantSanctification grant_sanctification = 25;
+     */
+    value: GrantSanctification;
+    case: "grantSanctification";
   } | { case: undefined; value?: undefined };
 };
 
@@ -685,6 +691,14 @@ export declare type AttributeChoice = Message<"sf2e.v1.AttributeChoice"> & {
    * @generated from field: repeated sf2e.v1.Attribute attributes = 1;
    */
   attributes: Attribute[];
+
+  /**
+   * The choice is between the character's deity's divine attributes (DeityBody.divine_attributes);
+   * `attributes` is then empty.
+   *
+   * @generated from field: bool from_deity = 2;
+   */
+  fromDeity: boolean;
 };
 
 /**
@@ -995,6 +1009,21 @@ export declare type GrantFeatSlot = Message<"sf2e.v1.GrantFeatSlot"> & {
  * Use `create(GrantFeatSlotSchema)` to create a new message.
  */
 export declare const GrantFeatSlotSchema: GenMessage<GrantFeatSlot>;
+
+/**
+ * Grants the character the holy or unholy trait (`trait.holy`, `trait.unholy`) when the player picks
+ * one the character's deity allows (DeityBody.sanctification); never both.
+ *
+ * @generated from message sf2e.v1.GrantSanctification
+ */
+export declare type GrantSanctification = Message<"sf2e.v1.GrantSanctification"> & {
+};
+
+/**
+ * Describes the message sf2e.v1.GrantSanctification.
+ * Use `create(GrantSanctificationSchema)` to create a new message.
+ */
+export declare const GrantSanctificationSchema: GenMessage<GrantSanctification>;
 
 /**
  * When an effect is in force.

@@ -1,0 +1,63 @@
+{
+  "$id": "sf2e.v1.DeityBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A deity. Its title, description and Areas of Concern are lore and are not\n modelled. Devotee benefits are available only through a rule that grants\n one, so the body carries only what such rules read. Edict and anathema text\n is rules text; a proper noun inside it is flagged for human review.",
+  "properties": {
+    "anathema": {
+      "description": "Behaviors the faith discourages. Actions contrary to them are anathema.",
+      "items": {
+        "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "divineAttributes": {
+      "description": "Exactly two: every deity entry lists two. A rule that gives a boost from \"your deity's Divine\n Attribute entry\" reads these (AttributeChoice.from_deity). At least two is a container rule\n (release_bundle.entity_deity_divine_attributes, override.replace_entity_deity_divine_attributes),\n so a PATCH partial can change another field; at most two is a field rule.",
+      "items": {
+        "enum": [
+          "ATTRIBUTE_STRENGTH",
+          "ATTRIBUTE_DEXTERITY",
+          "ATTRIBUTE_CONSTITUTION",
+          "ATTRIBUTE_INTELLIGENCE",
+          "ATTRIBUTE_WISDOM",
+          "ATTRIBUTE_CHARISMA"
+        ],
+        "title": "Attribute",
+        "type": "string"
+      },
+      "maxItems": 2,
+      "type": "array"
+    },
+    "divineSkillIds": {
+      "description": "One or two skill entity ids. A deity that lists two leaves the choice to the character: a rule\n that reads \"the deity's divine skill\" (GrantProficiency.deity_divine_skill,\n ChoicePreset.deity_divine_skill) reads the one the character picks. At least one is a container\n rule (release_bundle.entity_deity_divine_skill_ids,\n override.replace_entity_deity_divine_skill_ids); at most two is a field rule.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "maxItems": 2,
+      "type": "array"
+    },
+    "edicts": {
+      "description": "Behaviors the faith encourages.",
+      "items": {
+        "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "sanctification": {
+      "description": "Unset means SANCTIFICATION_NONE.",
+      "enum": [
+        "SANCTIFICATION_NONE",
+        "SANCTIFICATION_CAN_HOLY",
+        "SANCTIFICATION_CAN_UNHOLY",
+        "SANCTIFICATION_CAN_EITHER",
+        "SANCTIFICATION_MUST_HOLY",
+        "SANCTIFICATION_MUST_UNHOLY"
+      ],
+      "title": "Sanctification",
+      "type": "string"
+    }
+  },
+  "title": "Deity Body",
+  "type": "object"
+}

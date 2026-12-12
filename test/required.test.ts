@@ -37,7 +37,7 @@ const TABLE = [
   "DamageAdjustment.damageTypeId", "DamageAdjustment.value", "Resource.max", "Resource.recharge",
   "GrantSpellcasting.kind", "GrantFeatSlot.category", "AncestryBody.size", "ClassBody.keyAttributes",
   "SubclassBody.classId", "SubclassBody.subclassKind", "SubclassSlot.subclassKind", "FeatBody.category",
-  "SkillBody.attribute", "FeatSlot.category", "MaxRankAtLevel.rank", "ActionCost.kind", "Bulk.kind",
+  "SkillBody.attribute", "DeityBody.divineAttributes", "DeityBody.divineSkillIds", "FeatSlot.category", "MaxRankAtLevel.rank", "ActionCost.kind", "Bulk.kind",
   "WeaponStats.category", "ArmorStats.category", "ItemVariant.grade", "Selector.target", "Term.kind",
   "Compare.lhs", "Compare.op", "Compare.rhs", "Ref.kind", "Op.operator", "LevelTableEntry.value",
   "ReleaseBundle.schemaVersion", "ReleaseBundle.source", "ReleaseBundle.release", "Manifest.schemaVersion",
@@ -62,6 +62,7 @@ const BODIES: Record<string, Obj> = {
   subclass: { classId: "class.example", subclassKind: "style" },
   feat: { category: "FEAT_CATEGORY_GENERAL" },
   skill: { attribute: "ATTRIBUTE_DEXTERITY" },
+  deity: { divineAttributes: ["ATTRIBUTE_CONSTITUTION", "ATTRIBUTE_CHARISMA"], divineSkillIds: ["skill.example"] },
 };
 const CONTAINER: Record<string, { rule: string; body: string; drop: (e: Obj) => Obj }> = {
   "Entity(whole).name": { rule: "name", body: "feat", drop: (e) => without(e, "name") },
@@ -76,7 +77,7 @@ const CONTAINER: Record<string, { rule: string; body: string; drop: (e: Obj) => 
   ...Object.fromEntries(
     Object.entries(BODIES).flatMap(([body, fields]) =>
       Object.keys(fields).map((k) => [
-        `${{ ancestry: "AncestryBody", class: "ClassBody", subclass: "SubclassBody", feat: "FeatBody", skill: "SkillBody" }[body]}.${k}`,
+        `${{ ancestry: "AncestryBody", class: "ClassBody", subclass: "SubclassBody", feat: "FeatBody", skill: "SkillBody", deity: "DeityBody" }[body]}.${k}`,
         {
           rule: `${body}_${k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
           body,
@@ -268,6 +269,7 @@ describe("whole entities in containers (MODEL-032)", () => {
   it.each([
     ["a feat field", { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "feat.level", entity: { id: "feat.example", feat: { level: 2 } } }],
     ["a provenance field", { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "provenance.page", entity: { id: "feat.example", provenance: { page: 3 } } }],
+    ["a deity field", { targetId: "deity.example", op: "OVERRIDE_OP_PATCH", fieldMask: "deity.sanctification", entity: { id: "deity.example", deity: { sanctification: "SANCTIFICATION_CAN_HOLY" } } }],
     ["a repeated field", { targetId: "feat.example", op: "OVERRIDE_OP_PATCH", fieldMask: "traits", entity: { id: "feat.example" } }],
     ["a REMOVE with no entity", { targetId: "feat.example", op: "OVERRIDE_OP_REMOVE" }],
   ])("[MODEL-032] a PATCH partial needs only id; REMOVE needs no entity (%s)", async (_what, c) => {

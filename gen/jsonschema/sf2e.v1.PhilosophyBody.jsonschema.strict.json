@@ -1,0 +1,24 @@
+{
+  "$id": "sf2e.v1.PhilosophyBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A philosophy: a non-deific faith with edicts and anathema and no external\n godhead that offers benefits to devotees. It is not a deity: a character may\n worship several deities and philosophies, and a rule that reads the\n character's deity never reads a philosophy. Its title, description and\n lore are not modelled. Edict and anathema text is rules text; a proper noun\n inside it is flagged for human review.",
+  "properties": {
+    "anathema": {
+      "description": "Actions the faith forbids.",
+      "items": {
+        "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "edicts": {
+      "description": "Behaviors the faith encourages.",
+      "items": {
+        "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Philosophy Body",
+  "type": "object"
+}

@@ -321,6 +321,7 @@ message Effect {
     Immunity immunity = 22;
     GrantSpellcasting grant_spellcasting = 23;
     GrantFeatSlot grant_feat_slot = 24;
+    GrantSanctification grant_sanctification = 25;
   }
 }
 
@@ -948,6 +949,27 @@ message AttributeChoice {
     defined_only: true
     not_in: [0]
   }];
+  // The choice is between the character's deity's divine attributes (DeityBody.divine_attributes);
+  // `attributes` is then empty.
+  bool from_deity = 2 [
+    (buf.validate.field).bool.const = true,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Backgrounds",
+          "Disciple"
+        ]
+      }
+    }
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "attribute_choice.from_deity_excludes_attributes"
+    message: "from_deity and attributes are exclusive"
+    expression: "!has(this.from_deity) || size(this.attributes) == 0"
+  };
 }
 
 // Attribute boosts and flaws.
@@ -1352,4 +1374,21 @@ message GrantFeatSlot {
       not_in: [0]
     }
   ];
+}
+
+// Grants the character the holy or unholy trait (`trait.holy`, `trait.unholy`) when the player picks
+// one the character's deity allows (DeityBody.sanctification); never both.
+message GrantSanctification {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Religion",
+        "Deities",
+        "Sanctification"
+      ]
+    }
+  };
+  // No fields: the pick is keyed by the enclosing `Effect.id`, like every other choice-making effect.
 }

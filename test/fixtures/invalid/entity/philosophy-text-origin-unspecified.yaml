@@ -1,0 +1,8 @@
+message: Entity
+fails: schema
+value:
+  id: philosophy.example
+  philosophy:
+    edicts:
+      - origin: TEXT_ORIGIN_UNSPECIFIED
+        markdown: Made-up edict, keep the lamps lit.

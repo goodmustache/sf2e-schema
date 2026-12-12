@@ -4,11 +4,12 @@
 // @generated from file sf2e/v1/bodies.proto (package sf2e.v1, edition 2023)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { ActionCost, Attribute, FeatCategory, Price, ProficiencyRank, Size } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
 import type { Predicate } from "./predicate_pb.js";
+import type { TextBlock } from "./text_pb.js";
 
 /**
  * Describes the file sf2e/v1/bodies.proto.
@@ -591,4 +592,153 @@ export declare type TraditionBody = Message<"sf2e.v1.TraditionBody"> & {
  * Use `create(TraditionBodySchema)` to create a new message.
  */
 export declare const TraditionBodySchema: GenMessage<TraditionBody>;
+
+/**
+ * A deity. Its title, description and Areas of Concern are lore and are not
+ * modelled. Devotee benefits are available only through a rule that grants
+ * one, so the body carries only what such rules read. Edict and anathema text
+ * is rules text; a proper noun inside it is flagged for human review.
+ *
+ * @generated from message sf2e.v1.DeityBody
+ */
+export declare type DeityBody = Message<"sf2e.v1.DeityBody"> & {
+  /**
+   * Exactly two: every deity entry lists two. A rule that gives a boost from "your deity's Divine
+   * Attribute entry" reads these (AttributeChoice.from_deity). At least two is a container rule
+   * (release_bundle.entity_deity_divine_attributes, override.replace_entity_deity_divine_attributes),
+   * so a PATCH partial can change another field; at most two is a field rule.
+   *
+   * @generated from field: repeated sf2e.v1.Attribute divine_attributes = 1;
+   */
+  divineAttributes: Attribute[];
+
+  /**
+   * One or two skill entity ids. A deity that lists two leaves the choice to the character: a rule
+   * that reads "the deity's divine skill" (GrantProficiency.deity_divine_skill,
+   * ChoicePreset.deity_divine_skill) reads the one the character picks. At least one is a container
+   * rule (release_bundle.entity_deity_divine_skill_ids,
+   * override.replace_entity_deity_divine_skill_ids); at most two is a field rule.
+   *
+   * @generated from field: repeated string divine_skill_ids = 2;
+   */
+  divineSkillIds: string[];
+
+  /**
+   * Unset means SANCTIFICATION_NONE.
+   *
+   * @generated from field: sf2e.v1.Sanctification sanctification = 3;
+   */
+  sanctification: Sanctification;
+
+  /**
+   * Behaviors the faith discourages. Actions contrary to them are anathema.
+   *
+   * @generated from field: repeated sf2e.v1.TextBlock anathema = 4;
+   */
+  anathema: TextBlock[];
+
+  /**
+   * Behaviors the faith encourages.
+   *
+   * @generated from field: repeated sf2e.v1.TextBlock edicts = 5;
+   */
+  edicts: TextBlock[];
+};
+
+/**
+ * Describes the message sf2e.v1.DeityBody.
+ * Use `create(DeityBodySchema)` to create a new message.
+ */
+export declare const DeityBodySchema: GenMessage<DeityBody>;
+
+/**
+ * A philosophy: a non-deific faith with edicts and anathema and no external
+ * godhead that offers benefits to devotees. It is not a deity: a character may
+ * worship several deities and philosophies, and a rule that reads the
+ * character's deity never reads a philosophy. Its title, description and
+ * lore are not modelled. Edict and anathema text is rules text; a proper noun
+ * inside it is flagged for human review.
+ *
+ * @generated from message sf2e.v1.PhilosophyBody
+ */
+export declare type PhilosophyBody = Message<"sf2e.v1.PhilosophyBody"> & {
+  /**
+   * Behaviors the faith encourages.
+   *
+   * @generated from field: repeated sf2e.v1.TextBlock edicts = 1;
+   */
+  edicts: TextBlock[];
+
+  /**
+   * Actions the faith forbids.
+   *
+   * @generated from field: repeated sf2e.v1.TextBlock anathema = 2;
+   */
+  anathema: TextBlock[];
+};
+
+/**
+ * Describes the message sf2e.v1.PhilosophyBody.
+ * Use `create(PhilosophyBodySchema)` to create a new message.
+ */
+export declare const PhilosophyBodySchema: GenMessage<PhilosophyBody>;
+
+/**
+ * How a deity sanctifies its devotees.
+ *
+ * @generated from enum sf2e.v1.Sanctification
+ */
+export enum Sanctification {
+  /**
+   * @generated from enum value: SANCTIFICATION_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The deity does not sanctify its devotees ("Divine Sanctification none").
+   *
+   * @generated from enum value: SANCTIFICATION_NONE = 1;
+   */
+  NONE = 1,
+
+  /**
+   * "can choose holy": the devotee may take the holy trait.
+   *
+   * @generated from enum value: SANCTIFICATION_CAN_HOLY = 2;
+   */
+  CAN_HOLY = 2,
+
+  /**
+   * "can choose unholy": the devotee may take the unholy trait.
+   *
+   * @generated from enum value: SANCTIFICATION_CAN_UNHOLY = 3;
+   */
+  CAN_UNHOLY = 3,
+
+  /**
+   * "can choose holy or unholy": the devotee may take either trait, not both.
+   *
+   * @generated from enum value: SANCTIFICATION_CAN_EITHER = 4;
+   */
+  CAN_EITHER = 4,
+
+  /**
+   * "must choose holy": the devotee gains the holy trait.
+   *
+   * @generated from enum value: SANCTIFICATION_MUST_HOLY = 5;
+   */
+  MUST_HOLY = 5,
+
+  /**
+   * "must choose unholy": the devotee gains the unholy trait.
+   *
+   * @generated from enum value: SANCTIFICATION_MUST_UNHOLY = 6;
+   */
+  MUST_UNHOLY = 6,
+}
+
+/**
+ * Describes the enum sf2e.v1.Sanctification.
+ */
+export declare const SanctificationSchema: GenEnum<Sanctification>;
 

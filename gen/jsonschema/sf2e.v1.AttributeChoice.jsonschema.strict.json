@@ -18,6 +18,13 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "fromDeity": {
+      "description": "The choice is between the character's deity's divine attributes (DeityBody.divine_attributes);\n `attributes` is then empty.",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
     }
   },
   "title": "Attribute Choice",

@@ -33,6 +33,9 @@
     "grantProficiency": {
       "$ref": "sf2e.v1.GrantProficiency.jsonschema.strict.json"
     },
+    "grantSanctification": {
+      "$ref": "sf2e.v1.GrantSanctification.jsonschema.strict.json"
+    },
     "grantSense": {
       "$ref": "sf2e.v1.GrantSense.jsonschema.strict.json"
     },

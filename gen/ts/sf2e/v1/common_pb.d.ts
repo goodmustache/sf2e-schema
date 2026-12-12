@@ -541,6 +541,16 @@ export enum EntityKind {
    * @generated from enum value: ENTITY_KIND_ITEM = 20;
    */
   ITEM = 20,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_DEITY = 21;
+   */
+  DEITY = 21,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_PHILOSOPHY = 22;
+   */
+  PHILOSOPHY = 22,
 }
 
 /**
