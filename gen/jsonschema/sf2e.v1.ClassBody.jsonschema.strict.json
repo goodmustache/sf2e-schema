@@ -2,11 +2,10 @@
   "$id": "sf2e.v1.ClassBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A class.\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Key Attribute\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Hit Points\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Advancement Table",
+  "description": "A class.",
   "properties": {
     "additionalSkills": {
-      "$ref": "sf2e.v1.Expr.jsonschema.strict.json",
-      "description": "Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies"
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
     },
     "advancement": {
       "items": {

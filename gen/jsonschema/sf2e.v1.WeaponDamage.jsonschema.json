@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.WeaponDamage.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A weapon's damage: `dice` dice of `die` sides.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Damage\n Rules: Starfinder Player Core › Equipment › Weapons › Damage Dice\n Rules: Starfinder Player Core › Playing the Game › Damage Types",
+  "description": "A weapon's damage: `dice` dice of `die` sides.",
   "patternProperties": {
     "^(damage_type_id)$": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",

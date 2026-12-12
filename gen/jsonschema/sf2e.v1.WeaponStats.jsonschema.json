@@ -2,10 +2,9 @@
   "$id": "sf2e.v1.WeaponStats.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Statistics of a weapon.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Reload\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Magazine\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Expend\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Upgrades\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Group",
+  "description": "Statistics of a weapon.",
   "patternProperties": {
     "^(group_id)$": {
-      "description": "Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Group\n Rules: Starfinder Player Core › Equipment › Weapons › Critical Specialization Effects",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
@@ -20,8 +19,7 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ],
-      "description": "Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Upgrades\n Rules: Starfinder Player Core › Equipment › Weapon Upgrades"
+      ]
     }
   },
   "properties": {
@@ -59,10 +57,9 @@
           "type": "string"
         }
       ],
-      "description": "Ammunition expended with each ranged Strike.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Expend"
+      "description": "Ammunition expended with each ranged Strike."
     },
     "groupId": {
-      "description": "Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Group\n Rules: Starfinder Player Core › Equipment › Weapons › Critical Specialization Effects",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
@@ -78,7 +75,7 @@
           "type": "string"
         }
       ],
-      "description": "Ammunition the magazine holds.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Magazine"
+      "description": "Ammunition the magazine holds."
     },
     "range": {
       "anyOf": [
@@ -92,7 +89,7 @@
           "type": "string"
         }
       ],
-      "description": "Range increment in feet; unset for melee weapons.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range"
+      "description": "Range increment in feet; unset for melee weapons."
     },
     "reload": {
       "anyOf": [
@@ -106,7 +103,7 @@
           "type": "string"
         }
       ],
-      "description": "Interact actions to reload.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Reload"
+      "description": "Interact actions to reload."
     },
     "upgradeSlots": {
       "anyOf": [
@@ -119,8 +116,7 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ],
-      "description": "Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Upgrades\n Rules: Starfinder Player Core › Equipment › Weapon Upgrades"
+      ]
     }
   },
   "required": [

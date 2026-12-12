@@ -2,16 +2,14 @@
   "$id": "sf2e.v1.ProgressionBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The character-advancement schedule.\n Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview\n Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts\n Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment\n Rules: Starfinder Player Core › Introduction › Leveling Up",
+  "description": "The character-advancement schedule.",
   "properties": {
     "alternateAncestryFreeBoosts": {
-      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "boostLevels": {
-      "description": "Rules: Starfinder Player Core › Introduction › Leveling Up",
       "items": {
         "maximum": 2147483647,
         "minimum": -2147483648,
@@ -20,7 +18,6 @@
       "type": "array"
     },
     "boostsPerLevel": {
-      "description": "Rules: Starfinder Player Core › Introduction › Leveling Up",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
@@ -32,7 +29,6 @@
       "type": "array"
     },
     "level1FreeBoosts": {
-      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
@@ -53,7 +49,7 @@
     },
     "startingWealth": {
       "$ref": "sf2e.v1.Price.jsonschema.strict.json",
-      "description": "What a new level-1 character starts with.\n Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment"
+      "description": "What a new level-1 character starts with."
     }
   },
   "title": "Progression Body",

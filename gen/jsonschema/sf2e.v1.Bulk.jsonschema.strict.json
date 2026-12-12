@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.Bulk.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The bulk of an item.\n Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk",
+  "description": "The bulk of an item.",
   "properties": {
     "kind": {
       "enum": [

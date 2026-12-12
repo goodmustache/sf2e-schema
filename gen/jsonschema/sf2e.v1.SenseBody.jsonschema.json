@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.SenseBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A sense.\n Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Senses\n Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses",
+  "description": "A sense.",
   "properties": {},
   "title": "Sense Body",
   "type": "object"

@@ -2,17 +2,15 @@
   "$id": "sf2e.v1.AttributeBoosts.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Attribute boosts and flaws.\n Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview\n Rules: Starfinder Player Core › Introduction › Character Creation › Step 6: Finish Attribute Modifiers",
+  "description": "Attribute boosts and flaws.",
   "properties": {
     "chooseOneOf": {
-      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts",
       "items": {
         "$ref": "sf2e.v1.AttributeChoice.jsonschema.strict.json"
       },
       "type": "array"
     },
     "fixed": {
-      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts",
       "items": {
         "enum": [
           "ATTRIBUTE_STRENGTH",
@@ -28,7 +26,6 @@
       "type": "array"
     },
     "flaws": {
-      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Flaws",
       "items": {
         "enum": [
           "ATTRIBUTE_STRENGTH",
@@ -44,7 +41,6 @@
       "type": "array"
     },
     "freeCount": {
-      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"

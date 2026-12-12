@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.AncestryBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "An ancestry. Speed, attribute boosts and flaws, and languages are effects\n on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Hit Points\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Size",
+  "description": "An ancestry. Speed, attribute boosts and flaws, and languages are effects\n on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).",
   "properties": {
     "hp": {
       "anyOf": [

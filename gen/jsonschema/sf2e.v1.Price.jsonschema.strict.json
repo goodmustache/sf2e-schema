@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.Price.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A price.\n Rules: Starfinder Player Core › Equipment › Price\n Rules: Starfinder Player Core › Equipment › Credits and Currency\n A price of \"-\" (cannot be purchased) and a price of 0 (free) are not modelled.",
+  "description": "A price.\n A price of \"-\" (cannot be purchased) and a price of 0 (free) are not modelled.",
   "properties": {
     "credits": {
       "description": "Price in credits.",
@@ -11,7 +11,7 @@
       "type": "integer"
     },
     "upb": {
-      "description": "Price in Universal Polymer Base.\n Rules: Starfinder Player Core › Equipment › Universal Polymer Base (UPB)\n Modelling choice: credits are the usual price; UPBs are a currency in many settlements and can replace credits when crafting.",
+      "description": "Price in Universal Polymer Base.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"

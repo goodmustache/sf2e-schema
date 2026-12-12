@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.VariantBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A rules variant. Its changes are the entity's effects.\n Rules: Starfinder GM Core › Building Games › Variant Rules\n Each variant entity cites its own entry.",
+  "description": "A rules variant. Its changes are the entity's effects.\n Each variant entity cites its own entry.",
   "properties": {},
   "title": "Variant Body",
   "type": "object"

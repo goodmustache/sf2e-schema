@@ -37,14 +37,6 @@ export declare const SelectorSchema: GenMessage<Selector>;
 
 /**
  * The kind of statistic selected.
- * Rules: Starfinder Player Core › Playing the Game › Checks › Defenses › Saving Throws
- * Rules: Starfinder Player Core › Playing the Game › Checks › Defenses › Armor Class
- * Rules: Starfinder Player Core › Playing the Game › Checks › Perception
- * Rules: Starfinder Player Core › Introduction › Character Creation › Step 9: Calculate Modifiers
- * Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
- * Rules: Starfinder Player Core › Equipment › Weapons › Unarmed Attacks
- * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Category
- * Rules: Starfinder Player Core › Conditions Appendix › Frightened
  *
  * @generated from enum sf2e.v1.SelectorTarget
  */
@@ -55,144 +47,101 @@ export enum SelectorTarget {
   UNSPECIFIED = 0,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Checks › Defenses › Saving Throws
-   *
    * @generated from enum value: SELECTOR_TARGET_SAVE = 1;
    */
   SAVE = 1,
 
   /**
-   * Rules: Starfinder Player Core › Skills › Key Attribute
-   * Rules: Starfinder Player Core › Introduction › Character Creation › Step 9: Calculate Modifiers
-   *
    * @generated from enum value: SELECTOR_TARGET_SKILL = 2;
    */
   SKILL = 2,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Checks › Perception
-   * Rules: Starfinder Player Core › Introduction › Character Creation › Step 9: Calculate Modifiers
-   *
    * @generated from enum value: SELECTOR_TARGET_PERCEPTION = 3;
    */
   PERCEPTION = 3,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Checks › Defenses › Armor Class
-   *
    * @generated from enum value: SELECTOR_TARGET_AC = 4;
    */
   AC = 4,
 
   /**
-   * Rules: Starfinder Player Core › Introduction › Character Creation › Step 10: Finishing Details › Class DC
-   *
    * @generated from enum value: SELECTOR_TARGET_CLASS_DC = 5;
    */
   CLASS_DC = 5,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Checks › Attack Rolls
-   *
    * @generated from enum value: SELECTOR_TARGET_STRIKE_ATTACK = 6;
    */
   STRIKE_ATTACK = 6,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Damage Rolls
-   *
    * @generated from enum value: SELECTOR_TARGET_STRIKE_DAMAGE = 7;
    */
   STRIKE_DAMAGE = 7,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Checks › Spell Attack Rolls
-   *
    * @generated from enum value: SELECTOR_TARGET_SPELL_ATTACK = 8;
    */
   SPELL_ATTACK = 8,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Checks › Spell DC
-   *
    * @generated from enum value: SELECTOR_TARGET_SPELL_DC = 9;
    */
   SPELL_DC = 9,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Movement › Movement Types
-   *
    * @generated from enum value: SELECTOR_TARGET_SPEED = 10;
    */
   SPEED = 10,
 
   /**
-   * Rules: Starfinder Player Core › Introduction › Character Creation › Step 7: Record Class Details
-   *
    * @generated from enum value: SELECTOR_TARGET_HP_MAX = 11;
    */
   HP_MAX = 11,
 
   /**
-   * Modelling choice: an aggregate target for effects such as a status bonus to all saves.
-   *
    * @generated from enum value: SELECTOR_TARGET_ALL_SAVES = 12;
    */
   ALL_SAVES = 12,
 
   /**
-   * Modelling choice: an aggregate target for effects such as a status bonus to all skill checks.
-   *
    * @generated from enum value: SELECTOR_TARGET_ALL_SKILLS = 13;
    */
   ALL_SKILLS = 13,
 
   /**
-   * Rules: Starfinder Player Core › Conditions Appendix › Frightened
-   *
    * @generated from enum value: SELECTOR_TARGET_ALL_CHECKS = 14;
    */
   ALL_CHECKS = 14,
 
   /**
-   * Modelling choice: the book has no named statistic for a raw attribute check.
-   *
    * @generated from enum value: SELECTOR_TARGET_ATTRIBUTE_CHECK = 15;
    */
   ATTRIBUTE_CHECK = 15,
 
   /**
-   * Rules: Starfinder Player Core › Playing the Game › Encounter Mode › Step 1: Roll Initiative
-   *
    * @generated from enum value: SELECTOR_TARGET_INITIATIVE = 16;
    */
   INITIATIVE = 16,
 
   /**
-   * Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
-   *
    * @generated from enum value: SELECTOR_TARGET_WEAPON_PROFICIENCY = 17;
    */
   WEAPON_PROFICIENCY = 17,
 
   /**
-   * Rules: Starfinder Player Core › Equipment › Weapons › Unarmed Attacks
-   *
    * @generated from enum value: SELECTOR_TARGET_UNARMED = 18;
    */
   UNARMED = 18,
 
   /**
-   * Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
-   * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Category
-   *
    * @generated from enum value: SELECTOR_TARGET_ARMOR_PROFICIENCY = 19;
    */
   ARMOR_PROFICIENCY = 19,
 
   /**
-   * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Category
-   *
    * @generated from enum value: SELECTOR_TARGET_UNARMORED = 20;
    */
   UNARMORED = 20,

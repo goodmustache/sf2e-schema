@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.Resource.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A tracked resource.\n Modelling choice: a generic tracked resource with a maximum and a recharge is this schema's abstraction; the book gives each frequency in the feat or feature that uses it (Reading Rules, Frequency).",
+  "description": "A tracked resource.",
   "properties": {
     "id": {
       "description": "A local slug.",

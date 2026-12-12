@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.BackgroundBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A background.\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Backgrounds",
+  "description": "A background.",
   "properties": {},
   "title": "Background Body",
   "type": "object"

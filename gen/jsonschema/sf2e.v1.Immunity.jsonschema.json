@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.Immunity.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "An immunity to a damage type, a condition, or effects with a trait.\n Rules: Starfinder Player Core › Playing the Game › Immunity, Weakness, and Resistance\n Immunity covers damage, conditions and effects with a trait.",
+  "description": "An immunity to a damage type, a condition, or effects with a trait.\n Immunity covers damage, conditions and effects with a trait.",
   "patternProperties": {
     "^(condition_id)$": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",

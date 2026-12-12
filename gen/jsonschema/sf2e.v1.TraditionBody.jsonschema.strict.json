@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.TraditionBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A magical tradition.\n Rules: Starfinder Player Core › Spells › Magical Traditions",
+  "description": "A magical tradition.",
   "properties": {},
   "title": "Tradition Body",
   "type": "object"

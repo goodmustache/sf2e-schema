@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.GrantProficiency.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Grants a proficiency rank in a statistic.\n Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses\n Rules: Starfinder Player Core › Introduction › Key Terms › Proficiency",
+  "description": "Grants a proficiency rank in a statistic.",
   "patternProperties": {
     "^(on_redundant)$": {
       "anyOf": [

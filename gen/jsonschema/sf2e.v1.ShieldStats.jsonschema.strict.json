@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ShieldStats.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Statistics of a shield.\n Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › AC Bonus\n Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › Hardness\n Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › HP (BT)\n Rules: Starfinder Player Core › Equipment › Item Damage",
+  "description": "Statistics of a shield.",
   "properties": {
     "acBonus": {
       "maximum": 2147483647,
@@ -10,7 +10,7 @@
       "type": "integer"
     },
     "brokenThreshold": {
-      "description": "Rules: Starfinder Player Core › Equipment › Item Damage\n The book lists it with Hit Points in the HP (BT) column.",
+      "description": "The book lists it with Hit Points in the HP (BT) column.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"

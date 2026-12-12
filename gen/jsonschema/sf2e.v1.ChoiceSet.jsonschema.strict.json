@@ -5,7 +5,7 @@
   "description": "A choice the player makes.",
   "properties": {
     "allowLoreTopic": {
-      "description": "Rules: Starfinder Player Core › Skills › Skills › Lore (Int)\n Each Lore subcategory counts as its own skill.",
+      "description": "Each Lore subcategory counts as its own skill.",
       "type": "boolean"
     },
     "count": {

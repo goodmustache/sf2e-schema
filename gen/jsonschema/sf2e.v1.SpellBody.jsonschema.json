@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.SpellBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A spell.\n Rules: Starfinder Player Core › Spells › Spell Slots\n Rules: Starfinder Player Core › Spells › Cantrips\n Rules: Starfinder Player Core › Spells › Magical Traditions",
+  "description": "A spell.",
   "properties": {
     "cantrip": {
       "type": "boolean"

@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ClassFeatureBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A class feature.\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features",
+  "description": "A class feature.",
   "properties": {
     "classId": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",

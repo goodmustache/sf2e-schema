@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.MovementBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A movement type.\n Rules: Starfinder Player Core › Playing the Game › Movement › Movement Types",
+  "description": "A movement type.",
   "properties": {},
   "title": "Movement Body",
   "type": "object"

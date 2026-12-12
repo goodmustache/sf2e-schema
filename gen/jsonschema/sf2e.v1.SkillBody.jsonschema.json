@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.SkillBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A skill.\n Rules: Starfinder Player Core › Skills › Key Attribute\n Rules: Starfinder Player Core › Skills › Skills › Lore (Int)",
+  "description": "A skill.",
   "patternProperties": {
     "^(is_lore_template)$": {
       "description": "True for the template a Lore skill is made from.",

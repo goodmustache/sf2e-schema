@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.MaxRankAtLevel.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The highest proficiency rank reachable at a level.\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Skill Increases",
+  "description": "The highest proficiency rank reachable at a level.",
   "properties": {
     "level": {
       "anyOf": [

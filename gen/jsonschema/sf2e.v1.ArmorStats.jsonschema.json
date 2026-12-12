@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ArmorStats.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Statistics of armor.\n Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › AC Bonus\n Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Dexterity Modifier Cap (Dex Cap)\n Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Check Penalty\n Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Speed Penalty\n Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Strength\n Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Upgrades",
+  "description": "Statistics of armor.",
   "patternProperties": {
     "^(ac_bonus)$": {
       "anyOf": [
@@ -81,8 +81,7 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ],
-      "description": "Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Upgrades\n Rules: Starfinder Player Core › Equipment › Armor Upgrades"
+      ]
     }
   },
   "properties": {
@@ -182,8 +181,7 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ],
-      "description": "Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Upgrades\n Rules: Starfinder Player Core › Equipment › Armor Upgrades"
+      ]
     }
   },
   "required": [
