@@ -30,9 +30,9 @@ A later entity with the same id replaces the earlier one.
 >
 > — *Starfinder Player Core*, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
 
-In the model, a `Modifier` has a `bonusType` (`BONUS_TYPE_CIRCUMSTANCE`, `BONUS_TYPE_ITEM`, `BONUS_TYPE_STATUS` or `BONUS_TYPE_UNTYPED`) and a signed `value`:
+In the model, a `Modifier` has a `bonusType` (`BONUS_TYPE_CIRCUMSTANCE`, `BONUS_TYPE_ITEM`, `BONUS_TYPE_STATUS`, `BONUS_TYPE_POTENCY` or `BONUS_TYPE_UNTYPED`) and a signed `value`:
 
-- Typed bonuses (circumstance, item, status): only the highest of each type counts.
+- Typed bonuses (circumstance, item, status, potency): only the highest of each type counts. Potency comes only from the Automatic Bonus Progression variant (*Starfinder GM Core*, p. 83), which replaces item bonuses to rolls and DCs (except armor's base item bonus to AC) with it. GM Core gives no stacking rule of its own, so it follows the general rule for typed bonuses: "If you have more than one bonus of the same type, you use only the highest bonus" (*Starfinder Player Core*, p. 10).
 - Typed penalties: only the worst of each type counts, and a bonus and a penalty of the same type both apply.
 - Untyped penalties all add. (The rules don't define untyped bonuses beyond the proficiency bonus, which the model computes from `ProficiencyRank`; an untyped bonus in data also adds.)
 

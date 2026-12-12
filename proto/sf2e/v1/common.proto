@@ -50,7 +50,7 @@ enum ProficiencyRank {
 }
 
 // The type of a bonus or penalty.
-// There is no proficiency value (see ProficiencyRank). GM Core's Automatic Bonus Progression variant adds a potency bonus type, which is not modelled.
+// There is no proficiency value (see ProficiencyRank).
 enum BonusType {
   option (enum_annotations) = {
     rules: {
@@ -79,6 +79,29 @@ enum BonusType {
   BONUS_TYPE_ITEM = 2;
   BONUS_TYPE_STATUS = 3;
   BONUS_TYPE_UNTYPED = 4 [(enum_value_annotations) = {modelling_choice: "the book has untyped penalties only, no untyped bonus; this value serves untyped penalties and flat adjustments."}];
+  // Used only by the Automatic Bonus Progression variant, and treated as a typed bonus.
+  BONUS_TYPE_POTENCY = 5 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder GM Core"
+        headings: [
+          "Building Games",
+          "Variant Rules",
+          "Automatic Bonus Progression"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Key Terms",
+          "Bonuses and Penalties"
+        ]
+      }
+    }
+  ];
 }
 
 // How common an entity is.

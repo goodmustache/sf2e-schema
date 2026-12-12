@@ -256,7 +256,7 @@ export declare const ProficiencyRankSchema: GenEnum<ProficiencyRank>;
 
 /**
  * The type of a bonus or penalty.
- * There is no proficiency value (see ProficiencyRank). GM Core's Automatic Bonus Progression variant adds a potency bonus type, which is not modelled.
+ * There is no proficiency value (see ProficiencyRank).
  *
  * @generated from enum sf2e.v1.BonusType
  */
@@ -285,6 +285,13 @@ export enum BonusType {
    * @generated from enum value: BONUS_TYPE_UNTYPED = 4;
    */
   UNTYPED = 4,
+
+  /**
+   * Used only by the Automatic Bonus Progression variant, and treated as a typed bonus.
+   *
+   * @generated from enum value: BONUS_TYPE_POTENCY = 5;
+   */
+  POTENCY = 5,
 }
 
 /**

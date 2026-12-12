@@ -11,12 +11,13 @@
             "BONUS_TYPE_CIRCUMSTANCE",
             "BONUS_TYPE_ITEM",
             "BONUS_TYPE_STATUS",
-            "BONUS_TYPE_UNTYPED"
+            "BONUS_TYPE_UNTYPED",
+            "BONUS_TYPE_POTENCY"
           ],
           "type": "string"
         },
         {
-          "maximum": 4,
+          "maximum": 5,
           "minimum": 1,
           "type": "integer"
         }
@@ -32,12 +33,13 @@
             "BONUS_TYPE_CIRCUMSTANCE",
             "BONUS_TYPE_ITEM",
             "BONUS_TYPE_STATUS",
-            "BONUS_TYPE_UNTYPED"
+            "BONUS_TYPE_UNTYPED",
+            "BONUS_TYPE_POTENCY"
           ],
           "type": "string"
         },
         {
-          "maximum": 4,
+          "maximum": 5,
           "minimum": 1,
           "type": "integer"
         }

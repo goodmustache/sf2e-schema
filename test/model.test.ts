@@ -538,6 +538,13 @@ describe("docs", () => {
     expect(at, "sections appear in this order").toEqual([...at].sort((a, b) => a - b));
     expectTokens(docSection(doc, "## Validation layers"), ["fromJson", "fieldMask", "minItems", "oneof"]);
   });
+
+  it("[MODEL-012] the Stacking section names every BonusType value", async () => {
+    const stacking = docSection(readDoc("model.md"), "## Stacking");
+    const values = (await enumSchema("BonusType")).values.filter((v) => v.number !== 0).map((v) => v.name);
+    expect(values).toContain("BONUS_TYPE_POTENCY");
+    expectTokens(stacking, values);
+  });
 });
 
 describe("generated TypeScript", () => {
@@ -1131,6 +1138,10 @@ const VALUE_ANNOTATIONS: Record<string, string[][]> = {
   ],
   "Recharge.RECHARGE_SESSION": [
     ["Starfinder GM Core", "Running the Game", "Special Considerations", "Narrative Collaboration", "Story Points"],
+  ],
+  "BonusType.BONUS_TYPE_POTENCY": [
+    ["Starfinder GM Core", "Building Games", "Variant Rules", "Automatic Bonus Progression"],
+    ["Starfinder Player Core", "Introduction", "Key Terms", "Bonuses and Penalties"],
   ],
 };
 

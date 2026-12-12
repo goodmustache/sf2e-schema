@@ -9,7 +9,8 @@
         "BONUS_TYPE_CIRCUMSTANCE",
         "BONUS_TYPE_ITEM",
         "BONUS_TYPE_STATUS",
-        "BONUS_TYPE_UNTYPED"
+        "BONUS_TYPE_UNTYPED",
+        "BONUS_TYPE_POTENCY"
       ],
       "title": "Bonus Type",
       "type": "string"
