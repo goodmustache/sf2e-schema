@@ -9,6 +9,16 @@ import {
 } from "./helpers/model.js";
 
 const fixturesRoot = join(import.meta.dirname, "fixtures");
+const repoRoot = join(import.meta.dirname, "..");
+
+/** The schema's proto files, sorted: `{ name: "common", path, text }`. */
+function protoFiles(): { name: string; path: string; text: string }[] {
+  const dir = join(repoRoot, "proto", "sf2e", "v1");
+  return readdirSync(dir)
+    .filter((n) => n.endsWith(".proto"))
+    .sort()
+    .map((n) => ({ name: n.slice(0, -6), path: join(dir, n), text: readFileSync(join(dir, n), "utf8") }));
+}
 
 function fixtureFiles(kind: "valid" | "invalid", area: string): string[] {
   return readdirSync(join(fixturesRoot, kind, area))
@@ -868,9 +878,8 @@ describe("file layout (MODEL-025)", () => {
     for (const e of ["FeatCategory", "EntityKind", "WeaponCategory", "ArmorCategory"]) {
       expect((await enumSchema(e)).file.name, e).toBe("sf2e/v1/common");
     }
-    const root = join(import.meta.dirname, "..");
-    const protos = readdirSync(join(root, "proto", "sf2e", "v1")).filter((n) => n.endsWith(".proto")).map((n) => n.slice(0, -6));
-    const gen = readdirSync(join(root, "gen", "ts", "sf2e", "v1")).filter((n) => n.endsWith("_pb.js")).map((n) => n.slice(0, -6));
+    const protos = protoFiles().map((f) => f.name);
+    const gen = readdirSync(join(repoRoot, "gen", "ts", "sf2e", "v1")).filter((n) => n.endsWith("_pb.js")).map((n) => n.slice(0, -6));
     expect(gen.sort()).toEqual(protos.sort());
   });
 });
@@ -1017,5 +1026,116 @@ describe("official rules text (MODEL-030)", () => {
     expect(levels("GENERAL")).toEqual(range(3, 4));
     expect(prog.skillIncreaseLevels).toEqual(range(3, 2));
     expect(prog.startingWealth.credits).toBe(150);
+  });
+});
+
+// Top-level declarations that encode no rule: data-model structure only (MODEL-033).
+const PLUMBING = [
+  "EntityKind", "Provenance",
+  "Effect", "Note", "GrantEntity", "EntityIdList", "ChoiceSet",
+  "RefKind", "Operator", "Expr", "Ref", "Op", "LevelTable", "LevelTableEntry",
+  "Selector",
+  "OverrideOp", "Override",
+  "TermKind", "CompareOp", "Predicate", "PredicateList", "Term", "Compare",
+  "Automation", "Entity",
+  "SourceKind", "License", "Source", "SourceRelease", "ReleaseRef",
+  "TextOrigin", "TextBlock",
+  "ReleaseBundle", "Manifest", "ManifestSource", "ManifestRelease",
+  "SubclassBody",
+];
+
+const RULES_LINE = /^Rules: Starfinder [^›]+( › [^›]+)+$/;
+const MODELLING_CHOICE = /^Modelling choice: \S/;
+const PAGE_REF = /\b(pp?\.?\s*\d|pg\.?\s*\d|pages?\s+\d|lines?\s+\d)/i;
+
+/** Every top-level enum and message with the text of its leading `//` comment, and every comment line in a file. */
+function protoComments(text: string): { decls: { name: string; leading: string[] }[]; comments: string[] } {
+  const lines = text.split("\n");
+  const decls: { name: string; leading: string[] }[] = [];
+  const comments: string[] = [];
+  lines.forEach((line, i) => {
+    const c = /^\s*\/\/ ?(.*)$/.exec(line);
+    if (c) comments.push(c[1].trim());
+    const d = /^(?:enum|message) (\w+) \{/.exec(line);
+    if (!d) return;
+    const leading: string[] = [];
+    for (let j = i - 1; j >= 0; j--) {
+      const m = /^\/\/ ?(.*)$/.exec(lines[j]);
+      if (!m) break;
+      leading.unshift(m[1].trim());
+    }
+    decls.push({ name: d[1], leading });
+  });
+  return { decls, comments };
+}
+
+describe("rules citations (MODEL-033)", () => {
+  const parsed = protoFiles().map((f) => ({ ...f, ...protoComments(f.text) }));
+  const decls = parsed.flatMap((f) => f.decls.map((d) => ({ ...d, file: f.name })));
+
+  it("[MODEL-033] every top-level declaration cites a rule, states a modelling choice, or is named plumbing", () => {
+    const allow = new Set(PLUMBING);
+    const unclassified = decls
+      .filter((d) => !allow.has(d.name))
+      .filter((d) => !d.leading.some((l) => l.startsWith("Rules:") || MODELLING_CHOICE.test(l)))
+      .map((d) => `${d.file}.proto ${d.name}`);
+    expect(unclassified, "add a `Rules:` or `Modelling choice:` line to the leading comment, or allowlist plumbing").toEqual([]);
+  });
+
+  it("[MODEL-033] every plumbing name exists", () => {
+    const names = new Set(decls.map((d) => d.name));
+    expect(PLUMBING.filter((n) => !names.has(n))).toEqual([]);
+    expect(new Set(PLUMBING).size, "no duplicate allowlist names").toBe(PLUMBING.length);
+  });
+
+  it("[MODEL-033] every Rules: line has the book title and printed headings, and no page or line", () => {
+    const bad: string[] = [];
+    for (const f of parsed) {
+      for (const c of f.comments) {
+        if (!c.includes("Rules:")) continue;
+        if (!c.startsWith("Rules:")) bad.push(`${f.name}.proto: "Rules:" not at the start of the line: ${c}`);
+        else if (!RULES_LINE.test(c)) bad.push(`${f.name}.proto: bad form: ${c}`);
+        else if (PAGE_REF.test(c)) bad.push(`${f.name}.proto: page or line reference: ${c}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("[MODEL-033] the line checks reject malformed citations", () => {
+    for (const c of ["Rules: Starfinder Player Core", "Rules: Player Core › Spells", "Rules: Starfinder Player Core › Spells (p. 295)"]) {
+      expect(RULES_LINE.test(c) && !PAGE_REF.test(c), c).toBe(false);
+    }
+    expect(RULES_LINE.test("Rules: Starfinder Player Core › Conditions Appendix › Off-Guard")).toBe(true);
+    for (const c of ["p. 12", "pp. 12-13", "p 12", "pg. 12", "pg 12", "page 7", "line 3"]) expect(PAGE_REF.test(c), c).toBe(true);
+    expect(PAGE_REF.test("Rules: Starfinder Player Core › Step 3 › Help"), "no false positive inside a word").toBe(false);
+    expect(MODELLING_CHOICE.test("Modelling choice: one list per kind")).toBe(true);
+    for (const c of ["Modelling choice:", "Modelling choice:   "]) expect(MODELLING_CHOICE.test(c.trim()), c).toBe(false);
+  });
+
+  it("[MODEL-033] the comment parser finds citations in declaration, field and enum-value comments", () => {
+    const fixture = [
+      "// Rules: Starfinder Player Core › Conditions Appendix › Off-Guard",
+      "message A {",
+      "  // Rules: Starfinder Player Core › Spells › Range",
+      "  int32 range = 1;",
+      "}",
+      "",
+      "// Modelling choice: kinds are listed once",
+      "enum B {",
+      "  B_UNSPECIFIED = 0;",
+      "  // Rules: Starfinder Player Core › Skills › Acrobatics",
+      "  B_ACROBATICS = 1;",
+      "}",
+    ].join("\n");
+    const { decls, comments } = protoComments(fixture);
+    expect(decls).toEqual([
+      { name: "A", leading: ["Rules: Starfinder Player Core › Conditions Appendix › Off-Guard"] },
+      { name: "B", leading: ["Modelling choice: kinds are listed once"] },
+    ]);
+    expect(comments.filter((c) => c.startsWith("Rules:"))).toEqual([
+      "Rules: Starfinder Player Core › Conditions Appendix › Off-Guard",
+      "Rules: Starfinder Player Core › Spells › Range",
+      "Rules: Starfinder Player Core › Skills › Acrobatics",
+    ]);
   });
 });
