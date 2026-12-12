@@ -218,6 +218,30 @@ describe("entity", () => {
     for (const id of ["feat", "Feat.a", "feat.", "feat..a", "1feat.a"]) expect(v({ id, feat: {} }), id).toBe(false);
   });
 
+  it("[MODEL-001] every field with a pattern rule rejects a malformed value in the strict schema", async () => {
+    const checked: string[] = [];
+    for (const file of await schemaFiles()) {
+      for (const m of file.messages) {
+        for (const f of m.fields) {
+          const rules = getOption(f, fieldRules);
+          const rule = rules.type.case === "string" ? rules.type.value.pattern : rules.type.case === "repeated"
+            && rules.type.value.items?.type.case === "string" ? rules.type.value.items.type.value.pattern : "";
+          if (!rule || rule.startsWith("^\\d")) continue;
+          const repeated = f.fieldKind === "list";
+          const json = { [f.jsonName]: repeated ? ["Bad.Id"] : "Bad.Id" };
+          const v = strictValidator(m.name);
+          expect(v(json), `${m.name}.${f.jsonName}`).toBe(false);
+          expect(v.errors?.some((e) => e.keyword === "pattern" && e.instancePath.startsWith(`/${f.jsonName}`)), `${m.name}.${f.jsonName}`).toBe(true);
+          checked.push(`${m.name}.${f.jsonName}`);
+        }
+      }
+    }
+    for (const want of [
+      "PresetPick.entityId", "PresetPick.option", "ChoicePreset.choiceId", "ChoicePreset.fromChoice", "GrantFeatPool.fromChoice",
+      "GrantProficiency.choiceId", "ChoiceOption.id", "ChoiceFilter.matchesChoice", "Term.choiceId", "AncestryBody.featTraits", "DeityBody.divineSkillIds",
+    ]) expect(checked, want).toContain(want);
+  });
+
   it("[MODEL-001] Ref.choice_id must be a local slug", () => {
     const v = strictValidator("Ref");
     expect(v({ kind: "REF_KIND_CHOICE", choiceId: "pick-one" })).toBe(true);
@@ -1641,6 +1665,7 @@ describe("review fixes: documented rules", () => {
     const duties = docSection(doc, name === "model.md" ? "## Validation layers" : "## S2 validator duties");
     expectLine(duties, ["fieldMask", "PATCH", "feat.level", "names the target's body member"]);
     expectLine(duties, ["`Effect.id`", "`ChoiceSet.id`", "unique within an entity"]);
+    expectLine(duties, ["`ChoicePreset.choiceId`", "`GrantFeatPool.fromChoice`", "`GrantProficiency.choiceId`", "`AttributeChoice.fromDeity`"]);
   });
 
   it("[MODEL-014] the package ships buf.yaml and buf.lock and documents the protovalidate dependency", () => {

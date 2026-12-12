@@ -12,6 +12,17 @@
     "entityId": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
+    },
+    "ignorePrerequisites": {
+      "description": "The granted entity is granted even when its prerequisites are not met.",
+      "type": "boolean"
+    },
+    "presets": {
+      "description": "Fills choices of the granted entity: each preset names a `ChoiceSet` of the\n granted entity and supplies its picks, so the player makes no pick for it.\n A choice filled by a preset is complete.",
+      "items": {
+        "$ref": "sf2e.v1.ChoicePreset.jsonschema.strict.json"
+      },
+      "type": "array"
     }
   },
   "title": "Grant Entity",

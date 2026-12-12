@@ -33,7 +33,7 @@ const TABLE = [
   "Entity(whole).name", "Entity(whole).text", "Entity(whole).provenance",
   "Provenance.sourceId", "Provenance.releaseDate", "TextBlock.origin", "TextBlock.markdown", "Trait.name",
   "Effect.activation", "Modifier.selector", "Modifier.bonusType", "Modifier.value", "Note.selector", "Note.markdown",
-  "GrantProficiency.selector", "GrantProficiency.rank", "EntityIdList.ids", "ChoiceOption.id", "ChoiceOption.label", "SetSpeed.value", "GrantSense.senseId",
+  "GrantProficiency.selector", "GrantProficiency.rank", "EntityIdList.ids", "ChoiceOption.id", "ChoiceOption.label", "ChoicePreset.choiceId", "SetSpeed.value", "GrantSense.senseId",
   "DamageAdjustment.damageTypeId", "DamageAdjustment.value", "Resource.max", "Resource.recharge",
   "GrantSpellcasting.kind", "GrantFeatSlot.category", "AncestryBody.size", "ClassBody.keyAttributes",
   "SubclassBody.classId", "SubclassBody.subclassKind", "SubclassSlot.subclassKind", "FeatBody.category",
@@ -118,6 +118,7 @@ const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
   GrantProficiency: { sample: { selector, rank: "PROFICIENCY_RANK_TRAINED" }, required: ["selector", "rank"] },
   EntityIdList: { sample: { ids: ["feat.example"] }, required: ["ids"] },
   ChoiceOption: { sample: { id: "example", label: "Example" }, required: ["id", "label"] },
+  ChoicePreset: { sample: { choiceId: "example-choice", fromChoice: "example-other" }, required: ["choiceId"] },
   SetSpeed: { sample: { value: { constant: 25 } }, required: ["value"] },
   GrantSense: { sample: { senseId: "sense.example" }, required: ["senseId"] },
   DamageAdjustment: {

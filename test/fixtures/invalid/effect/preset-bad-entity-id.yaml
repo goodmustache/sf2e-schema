@@ -1,0 +1,11 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: feat.example-assurance
+    presets:
+      - choiceId: assured-skill
+        picks:
+          picks:
+            - entityId: Skill.Bad

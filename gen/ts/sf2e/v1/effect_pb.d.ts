@@ -239,6 +239,22 @@ export declare type GrantEntity = Message<"sf2e.v1.GrantEntity"> & {
     value: string;
     case: "choiceId";
   } | { case: undefined; value?: undefined };
+
+  /**
+   * Fills choices of the granted entity: each preset names a `ChoiceSet` of the
+   * granted entity and supplies its picks, so the player makes no pick for it.
+   * A choice filled by a preset is complete.
+   *
+   * @generated from field: repeated sf2e.v1.ChoicePreset presets = 3;
+   */
+  presets: ChoicePreset[];
+
+  /**
+   * The granted entity is granted even when its prerequisites are not met.
+   *
+   * @generated from field: bool ignore_prerequisites = 4;
+   */
+  ignorePrerequisites: boolean;
 };
 
 /**
@@ -246,6 +262,123 @@ export declare type GrantEntity = Message<"sf2e.v1.GrantEntity"> & {
  * Use `create(GrantEntitySchema)` to create a new message.
  */
 export declare const GrantEntitySchema: GenMessage<GrantEntity>;
+
+/**
+ * A fixed pick for one choice of the entity a `GrantEntity` grants. Exactly one
+ * value source is set.
+ *
+ * @generated from message sf2e.v1.ChoicePreset
+ */
+export declare type ChoicePreset = Message<"sf2e.v1.ChoicePreset"> & {
+  /**
+   * A `ChoiceSet.id` of the granted entity. A local slug.
+   *
+   * @generated from field: string choice_id = 1;
+   */
+  choiceId: string;
+
+  /**
+   * @generated from oneof sf2e.v1.ChoicePreset.value
+   */
+  value: {
+    /**
+     * These picks fill the choice.
+     *
+     * @generated from field: sf2e.v1.PresetPicks picks = 2;
+     */
+    value: PresetPicks;
+    case: "picks";
+  } | {
+    /**
+     * The picks of the granting entity's `ChoiceSet` with this id (a local slug)
+     * fill the choice.
+     *
+     * @generated from field: string from_choice = 3;
+     */
+    value: string;
+    case: "fromChoice";
+  } | {
+    /**
+     * The character's deity's divine skill fills the choice (when the deity lists
+     * two, the one the character picks; see DeityBody.divine_skill_ids).
+     *
+     * @generated from field: bool deity_divine_skill = 4;
+     */
+    value: boolean;
+    case: "deityDivineSkill";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.ChoicePreset.
+ * Use `create(ChoicePresetSchema)` to create a new message.
+ */
+export declare const ChoicePresetSchema: GenMessage<ChoicePreset>;
+
+/**
+ * The picks of a preset, in the shapes of a character file's picks.
+ *
+ * @generated from message sf2e.v1.PresetPicks
+ */
+export declare type PresetPicks = Message<"sf2e.v1.PresetPicks"> & {
+  /**
+   * @generated from field: repeated sf2e.v1.PresetPick picks = 1;
+   */
+  picks: PresetPick[];
+};
+
+/**
+ * Describes the message sf2e.v1.PresetPicks.
+ * Use `create(PresetPicksSchema)` to create a new message.
+ */
+export declare const PresetPicksSchema: GenMessage<PresetPicks>;
+
+/**
+ * One preset pick. Exactly one kind is set.
+ *
+ * @generated from message sf2e.v1.PresetPick
+ */
+export declare type PresetPick = Message<"sf2e.v1.PresetPick"> & {
+  /**
+   * @generated from oneof sf2e.v1.PresetPick.kind
+   */
+  kind: {
+    /**
+     * @generated from field: string entity_id = 1;
+     */
+    value: string;
+    case: "entityId";
+  } | {
+    /**
+     * A bare Lore topic ("Spacefaring", no " Lore" suffix), compared like a
+     * `{lore}` pick (NFC, then lowercase).
+     *
+     * @generated from field: string lore = 2;
+     */
+    value: string;
+    case: "lore";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.Attribute attribute = 3;
+     */
+    value: Attribute;
+    case: "attribute";
+  } | {
+    /**
+     * An option slug of an `OptionList`.
+     *
+     * @generated from field: string option = 4;
+     */
+    value: string;
+    case: "option";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.PresetPick.
+ * Use `create(PresetPickSchema)` to create a new message.
+ */
+export declare const PresetPickSchema: GenMessage<PresetPick>;
 
 /**
  * A list of entity ids.
@@ -499,6 +632,40 @@ export declare type GrantProficiency = Message<"sf2e.v1.GrantProficiency"> & {
    * @generated from field: sf2e.v1.OnRedundant on_redundant = 3;
    */
   onRedundant: OnRedundant;
+
+  /**
+   * Which skill the grant trains, when `selector` does not name it. When set,
+   * `selector` is a `SELECTOR_TARGET_SKILL` with no key.
+   *
+   * @generated from oneof sf2e.v1.GrantProficiency.skill_source
+   */
+  skillSource: {
+    /**
+     * Every skill picked in the `ChoiceSet` of this id (a local slug in the same
+     * entity) is trained to `rank`.
+     *
+     * @generated from field: string choice_id = 4;
+     */
+    value: string;
+    case: "choiceId";
+  } | {
+    /**
+     * The skill is the character's deity's divine skill (when the deity lists two,
+     * the one the character picks; see DeityBody.divine_skill_ids).
+     *
+     * @generated from field: bool deity_divine_skill = 5;
+     */
+    value: boolean;
+    case: "deityDivineSkill";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the
+   * skill is already trained; set exactly when `on_redundant` is that value.
+   *
+   * @generated from field: sf2e.v1.GrantEntity redundant_grant = 6;
+   */
+  redundantGrant?: GrantEntity | undefined;
 };
 
 /**
@@ -919,6 +1086,13 @@ export enum OnRedundant {
    * @generated from enum value: ON_REDUNDANT_CHOOSE_SKILL = 2;
    */
   CHOOSE_SKILL = 2,
+
+  /**
+   * Grants `GrantProficiency.redundant_grant` instead.
+   *
+   * @generated from enum value: ON_REDUNDANT_GRANT_ENTITY = 3;
+   */
+  GRANT_ENTITY = 3,
 }
 
 /**

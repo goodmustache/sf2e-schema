@@ -1,0 +1,17 @@
+{
+  "$id": "sf2e.v1.PresetPicks.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The picks of a preset, in the shapes of a character file's picks.",
+  "properties": {
+    "picks": {
+      "items": {
+        "$ref": "sf2e.v1.PresetPick.jsonschema.json"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "title": "Preset Picks",
+  "type": "object"
+}

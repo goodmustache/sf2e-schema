@@ -1,0 +1,36 @@
+{
+  "$id": "sf2e.v1.PresetPick.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One preset pick. Exactly one kind is set.",
+  "properties": {
+    "attribute": {
+      "enum": [
+        "ATTRIBUTE_STRENGTH",
+        "ATTRIBUTE_DEXTERITY",
+        "ATTRIBUTE_CONSTITUTION",
+        "ATTRIBUTE_INTELLIGENCE",
+        "ATTRIBUTE_WISDOM",
+        "ATTRIBUTE_CHARISMA"
+      ],
+      "title": "Attribute",
+      "type": "string"
+    },
+    "entityId": {
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "lore": {
+      "description": "A bare Lore topic (\"Spacefaring\", no \" Lore\" suffix), compared like a\n `{lore}` pick (NFC, then lowercase).",
+      "minLength": 1,
+      "type": "string"
+    },
+    "option": {
+      "description": "An option slug of an `OptionList`.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "title": "Preset Pick",
+  "type": "object"
+}

@@ -4,11 +4,24 @@
   "additionalProperties": false,
   "description": "Grants a proficiency rank in a statistic.",
   "properties": {
+    "choiceId": {
+      "description": "Every skill picked in the `ChoiceSet` of this id (a local slug in the same\n entity) is trained to `rank`.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "deityDivineSkill": {
+      "description": "The skill is the character's deity's divine skill (when the deity lists two,\n the one the character picks; see DeityBody.divine_skill_ids).",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
     "onRedundant": {
       "description": "Optional. Unset means ON_REDUNDANT_NONE.",
       "enum": [
         "ON_REDUNDANT_NONE",
-        "ON_REDUNDANT_CHOOSE_SKILL"
+        "ON_REDUNDANT_CHOOSE_SKILL",
+        "ON_REDUNDANT_GRANT_ENTITY"
       ],
       "title": "On Redundant",
       "type": "string"
@@ -23,6 +36,10 @@
       ],
       "title": "Proficiency Rank",
       "type": "string"
+    },
+    "redundantGrant": {
+      "$ref": "sf2e.v1.GrantEntity.jsonschema.strict.json",
+      "description": "Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the\n skill is already trained; set exactly when `on_redundant` is that value."
     },
     "selector": {
       "$ref": "sf2e.v1.Selector.jsonschema.strict.json"

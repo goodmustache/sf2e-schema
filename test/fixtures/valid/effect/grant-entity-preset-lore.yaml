@@ -1,0 +1,10 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: feat.example-assurance
+    presets:
+      - choiceId: assured-skill
+        picks:
+          picks:
+            - lore: Spacefaring

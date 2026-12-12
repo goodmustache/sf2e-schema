@@ -158,6 +158,19 @@ enum OnRedundant {
   ON_REDUNDANT_UNSPECIFIED = 0;
   ON_REDUNDANT_NONE = 1 [(enum_value_annotations) = {modelling_choice: "the book has no rule for a redundant proficiency beyond the 1st-level skill case."}];
   ON_REDUNDANT_CHOOSE_SKILL = 2;
+  // Grants `GrantProficiency.redundant_grant` instead.
+  ON_REDUNDANT_GRANT_ENTITY = 3 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Pahtra",
+        "Pahtra Ancestry Feats",
+        "1st Level",
+        "Harmonic Sensitivity"
+      ]
+    }
+  }];
 }
 
 // How often a resource recharges.
@@ -365,6 +378,144 @@ message GrantEntity {
     string entity_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
     // The id of a ChoiceSet whose pick is granted. A local slug.
     string choice_id = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  }
+
+  // Fills choices of the granted entity: each preset names a `ChoiceSet` of the
+  // granted entity and supplies its picks, so the player makes no pick for it.
+  // A choice filled by a preset is complete.
+  repeated ChoicePreset presets = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Backgrounds",
+          "Scientist"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Backgrounds",
+          "Miner"
+        ]
+      }
+    }
+  ];
+  // The granted entity is granted even when its prerequisites are not met.
+  bool ignore_prerequisites = 4 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Backgrounds",
+        "Disciple"
+      ]
+    }
+  }];
+}
+
+// A fixed pick for one choice of the entity a `GrantEntity` grants. Exactly one
+// value source is set.
+message ChoicePreset {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Feats",
+        "Assurance"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Feats",
+        "Terrain Expertise"
+      ]
+    }
+  };
+
+  // A `ChoiceSet.id` of the granted entity. A local slug.
+  string choice_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+
+  oneof value {
+    option (buf.validate.oneof).required = true;
+
+    // These picks fill the choice.
+    PresetPicks picks = 2;
+    // The picks of the granting entity's `ChoiceSet` with this id (a local slug)
+    // fill the choice.
+    string from_choice = 3 [
+      (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$",
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Player Core"
+          headings: [
+            "Ancestries & Backgrounds",
+            "Backgrounds",
+            "Scientist"
+          ]
+        }
+      },
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Player Core"
+          headings: [
+            "Ancestries & Backgrounds",
+            "Skittermander",
+            "Skittermander Ancestry Feats",
+            "1st Level",
+            "Fixation"
+          ]
+        }
+      }
+    ];
+    // The character's deity's divine skill fills the choice (when the deity lists
+    // two, the one the character picks; see DeityBody.divine_skill_ids).
+    bool deity_divine_skill = 4 [
+      (buf.validate.field).bool.const = true,
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Player Core"
+          headings: [
+            "Ancestries & Backgrounds",
+            "Backgrounds",
+            "Raised by Belief"
+          ]
+        }
+      }
+    ];
+  }
+}
+
+// The picks of a preset, in the shapes of a character file's picks.
+message PresetPicks {
+  option (message_annotations) = {modelling_choice: "a preset's picks use the pick shapes of a character file's choice entries (entity id, Lore topic, option), so a preset pick and a player's pick compare the same way."};
+
+  repeated PresetPick picks = 1 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// One preset pick. Exactly one kind is set.
+message PresetPick {
+  option (message_annotations) = {modelling_choice: "mirrors the entity-id, Lore and option pick shapes of a character file."};
+
+  oneof kind {
+    option (buf.validate.oneof).required = true;
+
+    string entity_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+    // A bare Lore topic ("Spacefaring", no " Lore" suffix), compared like a
+    // `{lore}` pick (NFC, then lowercase).
+    string lore = 2 [(buf.validate.field).string.min_len = 1];
+    // An option slug of an `OptionList`.
+    string option = 4 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   }
 }
 
@@ -717,6 +868,67 @@ message GrantProficiency {
     defined_only: true
     not_in: [0]
   }];
+
+  // Which skill the grant trains, when `selector` does not name it. When set,
+  // `selector` is a `SELECTOR_TARGET_SKILL` with no key.
+  oneof skill_source {
+    // Every skill picked in the `ChoiceSet` of this id (a local slug in the same
+    // entity) is trained to `rank`.
+    string choice_id = 4 [
+      (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$",
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Player Core"
+          headings: [
+            "Classes",
+            "Envoy",
+            "Initial Proficiencies",
+            "Skills"
+          ]
+        }
+      }
+    ];
+    // The skill is the character's deity's divine skill (when the deity lists two,
+    // the one the character picks; see DeityBody.divine_skill_ids).
+    bool deity_divine_skill = 5 [
+      (buf.validate.field).bool.const = true,
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Player Core"
+          headings: [
+            "Ancestries & Backgrounds",
+            "Backgrounds",
+            "Disciple"
+          ]
+        }
+      },
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Player Core"
+          headings: [
+            "Ancestries & Backgrounds",
+            "Backgrounds",
+            "Raised by Belief"
+          ]
+        }
+      }
+    ];
+  }
+
+  // Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the
+  // skill is already trained; set exactly when `on_redundant` is that value.
+  GrantEntity redundant_grant = 6;
+
+  option (buf.validate.message).cel = {
+    id: "grant_proficiency.skill_source_selector"
+    message: "with choice_id or deity_divine_skill, selector must be SELECTOR_TARGET_SKILL with no key"
+    expression: "(!has(this.choice_id) && !has(this.deity_divine_skill)) || (this.selector.target == 2 && this.selector.key == '')"
+  };
+  option (buf.validate.message).cel = {
+    id: "grant_proficiency.redundant_grant_matches"
+    message: "redundant_grant is set exactly when on_redundant is ON_REDUNDANT_GRANT_ENTITY"
+    expression: "has(this.redundant_grant) == (has(this.on_redundant) && this.on_redundant == 3)"
+  };
 }
 
 // A choice among attributes.
