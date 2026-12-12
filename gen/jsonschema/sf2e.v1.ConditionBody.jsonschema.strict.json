@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ConditionBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A condition.",
+  "description": "A condition.\n Each condition entity cites its own entry.",
   "properties": {
     "hasValue": {
       "type": "boolean"

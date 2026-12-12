@@ -18,7 +18,7 @@
       "$ref": "sf2e.v1.WeaponDamage.jsonschema.strict.json"
     },
     "expend": {
-      "description": "Rounds expended per attack.",
+      "description": "Ammunition expended with each ranged Strike.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
@@ -28,7 +28,7 @@
       "type": "string"
     },
     "magazine": {
-      "description": "Rounds the magazine holds.",
+      "description": "Ammunition the magazine holds.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
@@ -40,7 +40,7 @@
       "type": "integer"
     },
     "reload": {
-      "description": "Actions to reload.",
+      "description": "Interact actions to reload.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"

@@ -141,6 +141,7 @@ export declare const SubclassSlotSchema: GenMessage<SubclassSlot>;
 export declare type ClassBody = Message<"sf2e.v1.ClassBody"> & {
   /**
    * Required on a whole entity (a container rule; see Entity.body).
+   * More than one when the class lets a player choose (the Witchwarper picks Intelligence or Charisma).
    *
    * @generated from field: repeated sf2e.v1.Attribute key_attributes = 1;
    */
@@ -315,6 +316,7 @@ export declare const SkillBodySchema: GenMessage<SkillBody>;
 
 /**
  * A condition.
+ * Each condition entity cites its own entry.
  *
  * @generated from message sf2e.v1.ConditionBody
  */
@@ -460,6 +462,7 @@ export declare const ProgressionBodySchema: GenMessage<ProgressionBody>;
 
 /**
  * A rules variant. Its changes are the entity's effects.
+ * Each variant entity cites its own entry.
  *
  * @generated from message sf2e.v1.VariantBody
  */

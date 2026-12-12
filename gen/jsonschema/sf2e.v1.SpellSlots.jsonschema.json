@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.SpellSlots.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Spell slots of one rank.",
+  "description": "Spell slots of one rank.\n Per-class counts come from each class's spellcasting advancement table.",
   "properties": {
     "count": {
       "$ref": "sf2e.v1.Expr.jsonschema.json"

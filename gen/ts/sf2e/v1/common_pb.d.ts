@@ -14,6 +14,7 @@ export declare const file_sf2e_v1_common: GenFile;
 
 /**
  * The cost, in actions, of using something.
+ * A character regains three actions and one reaction each turn.
  *
  * @generated from message sf2e.v1.ActionCost
  */
@@ -53,6 +54,7 @@ export declare const ActionCostSchema: GenMessage<ActionCost>;
 
 /**
  * A price.
+ * A price of "-" (cannot be purchased) and a price of 0 (free) are not modelled.
  *
  * @generated from message sf2e.v1.Price
  */
@@ -65,7 +67,7 @@ export declare type Price = Message<"sf2e.v1.Price"> & {
   credits: number;
 
   /**
-   * Price in Universal Polymer Bonds.
+   * Price in Universal Polymer Base.
    *
    * @generated from field: int32 upb = 2;
    */
@@ -104,7 +106,7 @@ export declare type Bulk = Message<"sf2e.v1.Bulk"> & {
 export declare const BulkSchema: GenMessage<Bulk>;
 
 /**
- * A trait tag, optionally with a value (e.g. "range" with "30 feet").
+ * A trait tag, optionally with a value (e.g. "thrown" with "10 ft.").
  *
  * @generated from message sf2e.v1.Trait
  */
@@ -163,7 +165,7 @@ export declare type Provenance = Message<"sf2e.v1.Provenance"> & {
 export declare const ProvenanceSchema: GenMessage<Provenance>;
 
 /**
- * One of the six ability scores.
+ * One of the six attributes (each has a modifier).
  *
  * @generated from enum sf2e.v1.Attribute
  */
@@ -211,6 +213,7 @@ export declare const AttributeSchema: GenEnum<Attribute>;
 
 /**
  * A proficiency rank.
+ * The bonus is the character's level plus 2, 4, 6 or 8 for trained, expert, master or legendary; untrained adds 0.
  *
  * @generated from enum sf2e.v1.ProficiencyRank
  */
@@ -253,6 +256,7 @@ export declare const ProficiencyRankSchema: GenEnum<ProficiencyRank>;
 
 /**
  * The type of a bonus or penalty.
+ * There is no proficiency value (see ProficiencyRank). GM Core's Automatic Bonus Progression variant adds a potency bonus type, which is not modelled.
  *
  * @generated from enum sf2e.v1.BonusType
  */
@@ -374,6 +378,7 @@ export declare const SizeSchema: GenEnum<Size>;
 
 /**
  * The category of a feat or feat slot.
+ * Skill feats are a subcategory of general feats in the book, kept separate here.
  *
  * @generated from enum sf2e.v1.FeatCategory
  */
@@ -609,6 +614,7 @@ export declare const ArmorCategorySchema: GenEnum<ArmorCategory>;
 
 /**
  * The quality grade of an item.
+ * Only armor, weapons, shields and items that list grades have them.
  *
  * @generated from enum sf2e.v1.ItemGrade
  */

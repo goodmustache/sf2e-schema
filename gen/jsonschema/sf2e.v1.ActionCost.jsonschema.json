@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ActionCost.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The cost, in actions, of using something.",
+  "description": "The cost, in actions, of using something.\n A character regains three actions and one reaction each turn.",
   "patternProperties": {
     "^(activity_text)$": {
       "description": "Free text for `ACTION_KIND_ACTIVITY`, e.g. \"1 minute\".",

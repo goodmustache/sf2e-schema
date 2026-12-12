@@ -59,9 +59,10 @@ export function checkBoth(
   return { schemaOk, schemaErrors, fromJsonOk, fromJsonError, roundTripOk };
 }
 
-let registry: Promise<ReturnType<typeof createRegistry>> | undefined;
-function getRegistry() {
-  registry ??= (async () => {
+let schemaFilesP: Promise<DescFile[]> | undefined;
+/** The file descriptors of every generated `sf2e/v1` file, sorted by name. */
+export function schemaFiles(): Promise<DescFile[]> {
+  schemaFilesP ??= (async () => {
     const files: DescFile[] = [];
     for (const name of readdirSync(tsDir).filter((n) => n.endsWith("_pb.js")).sort()) {
       const mod = (await import(join(tsDir, name))) as Record<string, unknown>;
@@ -69,8 +70,14 @@ function getRegistry() {
         if (typeof v === "object" && v !== null && (v as { kind?: string }).kind === "file") files.push(v as DescFile);
       }
     }
-    return createRegistry(...files);
+    return files;
   })();
+  return schemaFilesP;
+}
+
+let registry: Promise<ReturnType<typeof createRegistry>> | undefined;
+function getRegistry() {
+  registry ??= schemaFiles().then((files) => createRegistry(...files));
   return registry;
 }
 

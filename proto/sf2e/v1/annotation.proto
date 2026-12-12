@@ -1,0 +1,53 @@
+// Source notes on schema declarations: where a modelled rule comes from in the
+// books, or why the schema models it this way when no book says so. They are
+// custom options rather than comments, so they stay out of descriptions and
+// tools read them from the descriptors embedded in the generated code (in
+// TypeScript, `getOption(desc, field_annotations)` from @bufbuild/protobuf).
+// Each declaration takes one option per source, at the level it annotates.
+edition = "2023";
+
+package sf2e.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// One source note on a declaration, a field or an enum value.
+message Annotation {
+  oneof kind {
+    // Where the rule is printed.
+    RulesCitation rules = 1;
+    // Why the schema models it this way when no book says so. Non-empty.
+    string modelling_choice = 2;
+  }
+}
+
+// A book, or an errata or Society document, and the headings printed in its
+// body that lead to the rule: outermost first, as printed (boxed sidebars
+// count, parentheses included, chapter numbers dropped), never a page or line.
+message RulesCitation {
+  // The book title, e.g. "Starfinder Player Core".
+  string book = 1;
+  // The headings, e.g. ["Conditions Appendix", "Off-Guard"].
+  repeated string headings = 2;
+}
+
+// Extension numbers 50000-99999 are reserved for an organization's own use.
+
+extend google.protobuf.MessageOptions {
+  // Source notes on a message.
+  repeated Annotation message_annotations = 50000;
+}
+
+extend google.protobuf.EnumOptions {
+  // Source notes on an enum.
+  repeated Annotation enum_annotations = 50000;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // Source notes on an enum value.
+  repeated Annotation enum_value_annotations = 50000;
+}
+
+extend google.protobuf.FieldOptions {
+  // Source notes on a field.
+  repeated Annotation field_annotations = 50000;
+}

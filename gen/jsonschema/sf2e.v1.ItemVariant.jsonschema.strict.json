@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ItemVariant.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A grade variant of an item.",
+  "description": "A grade variant of an item.\n Each grade is an improved version with its own level and Price.",
   "properties": {
     "grade": {
       "enum": [

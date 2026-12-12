@@ -57,7 +57,7 @@
           "type": "string"
         }
       ],
-      "description": "Rounds expended per attack."
+      "description": "Ammunition expended with each ranged Strike."
     },
     "groupId": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
@@ -75,7 +75,7 @@
           "type": "string"
         }
       ],
-      "description": "Rounds the magazine holds."
+      "description": "Ammunition the magazine holds."
     },
     "range": {
       "anyOf": [
@@ -103,7 +103,7 @@
           "type": "string"
         }
       ],
-      "description": "Actions to reload."
+      "description": "Interact actions to reload."
     },
     "upgradeSlots": {
       "anyOf": [

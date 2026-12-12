@@ -21,7 +21,7 @@
       ]
     },
     "^(key_attributes)$": {
-      "description": "Required on a whole entity (a container rule; see Entity.body).",
+      "description": "Required on a whole entity (a container rule; see Entity.body).\n More than one when the class lets a player choose (the Witchwarper picks Intelligence or Charisma).",
       "items": {
         "anyOf": [
           {
@@ -76,7 +76,7 @@
       ]
     },
     "keyAttributes": {
-      "description": "Required on a whole entity (a container rule; see Entity.body).",
+      "description": "Required on a whole entity (a container rule; see Entity.body).\n More than one when the class lets a player choose (the Witchwarper picks Intelligence or Charisma).",
       "items": {
         "anyOf": [
           {

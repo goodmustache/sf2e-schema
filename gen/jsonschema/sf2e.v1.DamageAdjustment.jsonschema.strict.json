@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.DamageAdjustment.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A resistance or weakness to a damage type.",
+  "description": "A resistance or weakness to a damage type.\n The highest applicable resistance applies.",
   "properties": {
     "damageTypeId": {
       "minLength": 1,

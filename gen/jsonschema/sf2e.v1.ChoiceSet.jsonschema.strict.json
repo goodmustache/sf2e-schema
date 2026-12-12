@@ -5,6 +5,7 @@
   "description": "A choice the player makes.",
   "properties": {
     "allowLoreTopic": {
+      "description": "Each Lore subcategory counts as its own skill.",
       "type": "boolean"
     },
     "count": {

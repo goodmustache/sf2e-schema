@@ -1,0 +1,21 @@
+{
+  "$id": "sf2e.v1.RulesCitation.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A book, or an errata or Society document, and the headings printed in its\n body that lead to the rule: outermost first, as printed (boxed sidebars\n count, parentheses included, chapter numbers dropped), never a page or line.",
+  "properties": {
+    "book": {
+      "description": "The book title, e.g. \"Starfinder Player Core\".",
+      "type": "string"
+    },
+    "headings": {
+      "description": "The headings, e.g. [\"Conditions Appendix\", \"Off-Guard\"].",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Rules Citation",
+  "type": "object"
+}

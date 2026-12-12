@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+The schema cites the Starfinder rules it models. The wire and JSON formats are unchanged.
+
+- New `proto/sf2e/v1/annotation.proto`: `Annotation` (either `rules`, a `RulesCitation` of `book` and printed `headings`, or `modellingChoice`) and the repeated custom options `message_annotations`, `enum_annotations`, `enum_value_annotations` and `field_annotations` (MODEL-033).
+- Every declaration, field and enum value that encodes a rule carries these options: the book and headings that state it, or why the schema models it this way when no book does. The generated TypeScript embeds them: read them with `getOption(desc, message_annotations)` and the like from `@bufbuild/protobuf`.
+- New JSON Schemas for `sf2e.v1.Annotation` and `sf2e.v1.RulesCitation` (lenient and strict).
+
 ## 0.2.1
 
 Development moved from Node and pnpm to Bun. The published package is otherwise unchanged: `gen/`, `proto/`, `exports`, `files` and `dependencies` are the same as in 0.2.0, and the wire and JSON formats are unchanged.

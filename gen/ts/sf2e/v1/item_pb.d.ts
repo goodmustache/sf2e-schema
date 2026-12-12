@@ -65,21 +65,21 @@ export declare type WeaponStats = Message<"sf2e.v1.WeaponStats"> & {
   range: number;
 
   /**
-   * Actions to reload.
+   * Interact actions to reload.
    *
    * @generated from field: int32 reload = 4;
    */
   reload: number;
 
   /**
-   * Rounds the magazine holds.
+   * Ammunition the magazine holds.
    *
    * @generated from field: int32 magazine = 5;
    */
   magazine: number;
 
   /**
-   * Rounds expended per attack.
+   * Ammunition expended with each ranged Strike.
    *
    * @generated from field: int32 expend = 6;
    */
@@ -174,6 +174,8 @@ export declare type ShieldStats = Message<"sf2e.v1.ShieldStats"> & {
   hp: number;
 
   /**
+   * The book lists it with Hit Points in the HP (BT) column.
+   *
    * @generated from field: int32 broken_threshold = 4;
    */
   brokenThreshold: number;
@@ -187,6 +189,7 @@ export declare const ShieldStatsSchema: GenMessage<ShieldStats>;
 
 /**
  * A grade variant of an item.
+ * Each grade is an improved version with its own level and Price.
  *
  * @generated from message sf2e.v1.ItemVariant
  */

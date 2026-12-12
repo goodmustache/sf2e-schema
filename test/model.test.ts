@@ -1,14 +1,27 @@
 // Tests for docs/specs/data-model.md.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { getOption } from "@bufbuild/protobuf";
+import { create, getOption, type DescEnum, type DescFile, type DescMessage } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { field as fieldRules } from "../gen/ts/buf/validate/validate_pb.js";
 import {
-  checkBoth, enumSchema, loadYaml, messageSchema, protovalidateViolations, strictValidator,
+  AnnotationSchema, enum_annotations, enum_value_annotations, field_annotations, message_annotations, type Annotation,
+} from "../gen/ts/sf2e/v1/annotation_pb.js";
+import {
+  checkBoth, enumSchema, loadYaml, messageSchema, protovalidateViolations, schemaFiles, strictValidator,
 } from "./helpers/model.js";
 
 const fixturesRoot = join(import.meta.dirname, "fixtures");
+const repoRoot = join(import.meta.dirname, "..");
+
+/** The schema's proto files, sorted: `{ name: "common", path, text }`. */
+function protoFiles(): { name: string; path: string; text: string }[] {
+  const dir = join(repoRoot, "proto", "sf2e", "v1");
+  return readdirSync(dir)
+    .filter((n) => n.endsWith(".proto"))
+    .sort()
+    .map((n) => ({ name: n.slice(0, -6), path: join(dir, n), text: readFileSync(join(dir, n), "utf8") }));
+}
 
 function fixtureFiles(kind: "valid" | "invalid", area: string): string[] {
   return readdirSync(join(fixturesRoot, kind, area))
@@ -868,9 +881,8 @@ describe("file layout (MODEL-025)", () => {
     for (const e of ["FeatCategory", "EntityKind", "WeaponCategory", "ArmorCategory"]) {
       expect((await enumSchema(e)).file.name, e).toBe("sf2e/v1/common");
     }
-    const root = join(import.meta.dirname, "..");
-    const protos = readdirSync(join(root, "proto", "sf2e", "v1")).filter((n) => n.endsWith(".proto")).map((n) => n.slice(0, -6));
-    const gen = readdirSync(join(root, "gen", "ts", "sf2e", "v1")).filter((n) => n.endsWith("_pb.js")).map((n) => n.slice(0, -6));
+    const protos = protoFiles().map((f) => f.name);
+    const gen = readdirSync(join(repoRoot, "gen", "ts", "sf2e", "v1")).filter((n) => n.endsWith("_pb.js")).map((n) => n.slice(0, -6));
     expect(gen.sort()).toEqual(protos.sort());
   });
 });
@@ -1017,5 +1029,162 @@ describe("official rules text (MODEL-030)", () => {
     expect(levels("GENERAL")).toEqual(range(3, 4));
     expect(prog.skillIncreaseLevels).toEqual(range(3, 2));
     expect(prog.startingWealth.credits).toBe(150);
+  });
+});
+
+// Top-level declarations that encode no rule: data-model structure only (MODEL-033).
+const PLUMBING = [
+  "Annotation", "RulesCitation", // the annotation types themselves
+  "EntityKind", "Provenance",
+  "Effect", "Note", "GrantEntity", "EntityIdList", "ChoiceSet",
+  "RefKind", "Operator", "Expr", "Ref", "Op", "LevelTable", "LevelTableEntry",
+  "Selector",
+  "OverrideOp", "Override",
+  "TermKind", "CompareOp", "Predicate", "PredicateList", "Term", "Compare",
+  "Automation", "Entity",
+  "SourceKind", "License", "Source", "SourceRelease", "ReleaseRef",
+  "TextOrigin", "TextBlock",
+  "ReleaseBundle", "Manifest", "ManifestSource", "ManifestRelease",
+  "SubclassBody",
+];
+
+const PAGE_REF = /\b(pp?\.?\s*\d|pg\.?\s*\d|pages?\s+\d|lines?\s+\d)/i;
+const COMMENT = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+const CITATION = /Rules:|Modelling choice:/;
+
+type Annotated = { where: string; kind: "message" | "enum" | "field" | "enum value"; annotations: Annotation[] };
+
+/** Every annotation option in a file, by declaration, field and enum value; and its top-level declarations. */
+function fileAnnotations(file: DescFile): { top: Annotated[]; all: Annotated[] } {
+  const all: Annotated[] = [];
+  const top: Annotated[] = [];
+  const add = (where: string, kind: Annotated["kind"], annotations: Annotation[]) => {
+    const a = { where: `${file.name}.proto ${where}`, kind, annotations };
+    all.push(a);
+    return a;
+  };
+  const walkEnum = (e: DescEnum) => {
+    const a = add(e.typeName, "enum", getOption(e, enum_annotations));
+    for (const v of e.values) add(`${e.typeName}.${v.name}`, "enum value", getOption(v, enum_value_annotations));
+    return a;
+  };
+  const walkMessage = (m: DescMessage): Annotated => {
+    const a = add(m.typeName, "message", getOption(m, message_annotations));
+    for (const f of m.fields) add(`${m.typeName}.${f.name}`, "field", getOption(f, field_annotations));
+    m.nestedEnums.forEach(walkEnum);
+    m.nestedMessages.forEach(walkMessage);
+    return a;
+  };
+  for (const m of file.messages) top.push(walkMessage(m));
+  for (const e of file.enums) top.push(walkEnum(e));
+  return { top, all };
+}
+
+/** What is wrong with one annotation; empty when it is well-formed. */
+function annotationProblems(a: Annotation): string[] {
+  switch (a.kind.case) {
+    case "rules": {
+      const { book, headings } = a.kind.value;
+      const problems: string[] = [];
+      if (!book.startsWith("Starfinder ")) problems.push(`book does not start with "Starfinder ": ${JSON.stringify(book)}`);
+      if (headings.length === 0) problems.push("no headings");
+      for (const h of headings) {
+        if (h.trim() === "") problems.push("empty heading");
+        else if (h.includes("›")) problems.push(`heading contains ›: ${h}`);
+        else if (PAGE_REF.test(h)) problems.push(`page or line reference: ${h}`);
+      }
+      return problems;
+    }
+    case "modellingChoice":
+      return a.kind.value.trim() === "" ? ["empty modelling choice"] : [];
+    default:
+      return ["neither rules nor modelling_choice"];
+  }
+}
+
+/** The lines of a proto source that cite rules in a comment. */
+function citationComments(text: string): string[] {
+  return [...text.matchAll(COMMENT)].map((m) => m[0]).filter((c) => CITATION.test(c));
+}
+
+describe("rules citations (MODEL-033)", async () => {
+  const files = (await schemaFiles()).map((f) => fileAnnotations(f));
+  const top = files.flatMap((f) => f.top);
+  const all = files.flatMap((f) => f.all);
+
+  it("[MODEL-033] every top-level declaration carries an annotation or is named plumbing", () => {
+    const allow = new Set(PLUMBING);
+    const unclassified = top
+      .filter((d) => !allow.has(d.where.split(" ")[1].replace(/^sf2e\.v1\./, "")))
+      .filter((d) => d.annotations.length === 0)
+      .map((d) => d.where);
+    expect(unclassified, "add a (message_annotations) or (enum_annotations) option, or allowlist plumbing").toEqual([]);
+  });
+
+  it("[MODEL-033] every plumbing name exists", () => {
+    const names = new Set(top.map((d) => d.where.split(" ")[1].replace(/^sf2e\.v1\./, "")));
+    expect(PLUMBING.filter((n) => !names.has(n))).toEqual([]);
+    expect(new Set(PLUMBING).size, "no duplicate allowlist names").toBe(PLUMBING.length);
+  });
+
+  it("[MODEL-033] every annotation names a Starfinder book and printed headings without a page or line, or a non-empty modelling choice", () => {
+    const bad = all.flatMap((d) => d.annotations.flatMap((a) => annotationProblems(a).map((p) => `${d.where}: ${p}`)));
+    expect(bad).toEqual([]);
+  });
+
+  it("[MODEL-033] the walker reads annotations on messages, enums, fields and enum values", () => {
+    const kinds = new Set(all.filter((d) => d.annotations.length > 0).map((d) => d.kind));
+    expect([...kinds].sort()).toEqual(["enum", "enum value", "field", "message"]);
+    const price = top.find((d) => d.where === "sf2e/v1/common.proto sf2e.v1.Price");
+    expect(price?.annotations.map((a) => a.kind.case === "rules" ? [a.kind.value.book, ...a.kind.value.headings] : a.kind.value)).toEqual([
+      ["Starfinder Player Core", "Equipment", "Price"],
+      ["Starfinder Player Core", "Equipment", "Credits and Currency"],
+    ]);
+  });
+
+  it("[MODEL-033] the annotation check rejects malformed annotations", () => {
+    const rules = (book: string, headings: string[]) => create(AnnotationSchema, { kind: { case: "rules", value: { book, headings } } });
+    const choice = (value: string) => create(AnnotationSchema, { kind: { case: "modellingChoice", value } });
+    expect(annotationProblems(rules("Starfinder Player Core", ["Conditions Appendix", "Off-Guard"]))).toEqual([]);
+    expect(annotationProblems(rules("Starfinder Player Core", ["Skills", "Step 3", "Help"])), "no false positive inside a word").toEqual([]);
+    expect(annotationProblems(choice("one list per kind"))).toEqual([]);
+    const malformed: [string, Annotation][] = [
+      ["book without Starfinder", rules("Player Core", ["Spells"])],
+      ["no headings", rules("Starfinder Player Core", [])],
+      ["empty heading", rules("Starfinder Player Core", ["Spells", " "])],
+      ["joined headings", rules("Starfinder Player Core", ["Spells › Range"])],
+      ["empty modelling choice", choice("")],
+      ["blank modelling choice", choice("   ")],
+      ["unset kind", create(AnnotationSchema)],
+    ];
+    for (const page of ["p. 12", "pp. 12-13", "p 12", "pg. 12", "pg 12", "page 7", "line 3", "Spells (p. 295)"]) {
+      malformed.push([page, rules("Starfinder Player Core", ["Spells", page])]);
+    }
+    for (const [label, a] of malformed) expect(annotationProblems(a), label).not.toEqual([]);
+  });
+
+  it("[MODEL-033] no proto comment cites a rule", () => {
+    const bad = protoFiles().flatMap((f) => citationComments(f.text).map((l) => `${f.name}.proto: ${l.trim()}`));
+    expect(bad, "move the citation into an annotation option").toEqual([]);
+  });
+
+  it("[MODEL-033] the comment check finds citations in line, trailing and block comments", () => {
+    const fixture = [
+      "// Rules: Starfinder Player Core › Conditions Appendix › Off-Guard",
+      "message A {",
+      "  int32 range = 1; // Modelling choice: kinds are listed once",
+      "  /* Rules: Starfinder Player Core › Spells › Range */",
+      "  /* A block comment",
+      "     Rules: Starfinder Player Core › Spells › Area */",
+      "  int32 b = 2 [(field_annotations) = {modelling_choice: \"no book source\"}];",
+      "  // A prose comment.",
+      "}",
+    ].join("\n");
+    expect(citationComments(fixture)).toEqual([
+      "// Rules: Starfinder Player Core › Conditions Appendix › Off-Guard",
+      "// Modelling choice: kinds are listed once",
+      "/* Rules: Starfinder Player Core › Spells › Range */",
+      "/* A block comment\n     Rules: Starfinder Player Core › Spells › Area */",
+    ]);
   });
 });

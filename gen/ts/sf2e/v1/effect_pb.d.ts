@@ -160,6 +160,7 @@ export declare const EffectSchema: GenMessage<Effect>;
 
 /**
  * A typed bonus or penalty to a statistic.
+ * Bonuses of the same type do not stack: only the highest applies.
  *
  * @generated from message sf2e.v1.Modifier
  */
@@ -288,6 +289,8 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
   count?: Expr | undefined;
 
   /**
+   * Each Lore subcategory counts as its own skill.
+   *
    * @generated from field: bool allow_lore_topic = 4;
    */
   allowLoreTopic: boolean;
@@ -402,6 +405,7 @@ export declare const GrantProficiencySchema: GenMessage<GrantProficiency>;
 
 /**
  * A choice among attributes.
+ * A boost applies to a specific attribute modifier, to one in a limited list, or is a free boost.
  *
  * @generated from message sf2e.v1.AttributeChoice
  */
@@ -453,6 +457,7 @@ export declare const AttributeBoostsSchema: GenMessage<AttributeBoosts>;
 
 /**
  * Sets a movement speed.
+ * Penalties cannot reduce a Speed below 5 feet.
  *
  * @generated from message sf2e.v1.SetSpeed
  */
@@ -499,6 +504,7 @@ export declare const GrantSenseSchema: GenMessage<GrantSense>;
 
 /**
  * Grants languages.
+ * The number of additional languages can depend on the Intelligence modifier.
  *
  * @generated from message sf2e.v1.GrantLanguage
  */
@@ -552,6 +558,7 @@ export declare const ResourceSchema: GenMessage<Resource>;
 
 /**
  * A resistance or weakness to a damage type.
+ * The highest applicable resistance applies.
  *
  * @generated from message sf2e.v1.DamageAdjustment
  */
@@ -575,6 +582,7 @@ export declare const DamageAdjustmentSchema: GenMessage<DamageAdjustment>;
 
 /**
  * An immunity to a damage type, a condition, or effects with a trait.
+ * Immunity covers damage, conditions and effects with a trait.
  *
  * @generated from message sf2e.v1.Immunity
  */
@@ -613,6 +621,7 @@ export declare const ImmunitySchema: GenMessage<Immunity>;
 
 /**
  * Spell slots of one rank.
+ * Per-class counts come from each class's spellcasting advancement table.
  *
  * @generated from message sf2e.v1.SpellSlots
  */
@@ -787,6 +796,7 @@ export declare const TraitsMatchSchema: GenEnum<TraitsMatch>;
 
 /**
  * What happens when a granted proficiency is already held.
+ * Choosing a replacement skill applies to skills at 1st level only; the book has no general rule.
  *
  * @generated from enum sf2e.v1.OnRedundant
  */
@@ -829,6 +839,8 @@ export enum Recharge {
   DAILY = 1,
 
   /**
+   * Refocus restores 1 Focus Point; it is not a full reset.
+   *
    * @generated from enum value: RECHARGE_TEN_MINUTES = 2;
    */
   TEN_MINUTES = 2,

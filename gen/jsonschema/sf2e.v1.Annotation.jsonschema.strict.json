@@ -1,0 +1,18 @@
+{
+  "$id": "sf2e.v1.Annotation.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One source note on a declaration, a field or an enum value.",
+  "properties": {
+    "modellingChoice": {
+      "description": "Why the schema models it this way when no book says so. Non-empty.",
+      "type": "string"
+    },
+    "rules": {
+      "$ref": "sf2e.v1.RulesCitation.jsonschema.strict.json",
+      "description": "Where the rule is printed."
+    }
+  },
+  "title": "Annotation",
+  "type": "object"
+}

@@ -4,30 +4,304 @@ edition = "2023";
 package sf2e.v1;
 
 import "buf/validate/validate.proto";
+import "sf2e/v1/annotation.proto";
 
 // The kind of statistic selected.
 enum SelectorTarget {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Defenses",
+        "Saving Throws"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Defenses",
+        "Armor Class"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Perception"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Character Creation",
+        "Step 9: Calculate Modifiers"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Reading Class Entries",
+        "Initial Proficiencies"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Unarmed Attacks"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Armor",
+        "Armor Statistics",
+        "Category"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Conditions Appendix",
+        "Frightened"
+      ]
+    }
+  };
   SELECTOR_TARGET_UNSPECIFIED = 0;
-  SELECTOR_TARGET_SAVE = 1;
-  SELECTOR_TARGET_SKILL = 2;
-  SELECTOR_TARGET_PERCEPTION = 3;
-  SELECTOR_TARGET_AC = 4;
-  SELECTOR_TARGET_CLASS_DC = 5;
-  SELECTOR_TARGET_STRIKE_ATTACK = 6;
-  SELECTOR_TARGET_STRIKE_DAMAGE = 7;
-  SELECTOR_TARGET_SPELL_ATTACK = 8;
-  SELECTOR_TARGET_SPELL_DC = 9;
-  SELECTOR_TARGET_SPEED = 10;
-  SELECTOR_TARGET_HP_MAX = 11;
-  SELECTOR_TARGET_ALL_SAVES = 12;
-  SELECTOR_TARGET_ALL_SKILLS = 13;
-  SELECTOR_TARGET_ALL_CHECKS = 14;
-  SELECTOR_TARGET_ATTRIBUTE_CHECK = 15;
-  SELECTOR_TARGET_INITIATIVE = 16;
-  SELECTOR_TARGET_WEAPON_PROFICIENCY = 17;
-  SELECTOR_TARGET_UNARMED = 18;
-  SELECTOR_TARGET_ARMOR_PROFICIENCY = 19;
-  SELECTOR_TARGET_UNARMORED = 20;
+  SELECTOR_TARGET_SAVE = 1 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Defenses",
+        "Saving Throws"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_SKILL = 2 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Skills",
+          "Key Attribute"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Character Creation",
+          "Step 9: Calculate Modifiers"
+        ]
+      }
+    }
+  ];
+  SELECTOR_TARGET_PERCEPTION = 3 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Checks",
+          "Perception"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Character Creation",
+          "Step 9: Calculate Modifiers"
+        ]
+      }
+    }
+  ];
+  SELECTOR_TARGET_AC = 4 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Defenses",
+        "Armor Class"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_CLASS_DC = 5 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Character Creation",
+        "Step 10: Finishing Details",
+        "Class DC"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_STRIKE_ATTACK = 6 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Attack Rolls"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_STRIKE_DAMAGE = 7 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Damage Rolls"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_SPELL_ATTACK = 8 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Spell Attack Rolls"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_SPELL_DC = 9 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Checks",
+        "Spell DC"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_SPEED = 10 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Movement",
+        "Movement Types"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_HP_MAX = 11 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Character Creation",
+        "Step 7: Record Class Details"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_ALL_SAVES = 12 [(enum_value_annotations) = {modelling_choice: "an aggregate target for effects such as a status bonus to all saves."}];
+  SELECTOR_TARGET_ALL_SKILLS = 13 [(enum_value_annotations) = {modelling_choice: "an aggregate target for effects such as a status bonus to all skill checks."}];
+  SELECTOR_TARGET_ALL_CHECKS = 14 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Conditions Appendix",
+        "Frightened"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_ATTRIBUTE_CHECK = 15 [(enum_value_annotations) = {modelling_choice: "the book has no named statistic for a raw attribute check."}];
+  SELECTOR_TARGET_INITIATIVE = 16 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Encounter Mode",
+        "Step 1: Roll Initiative"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_WEAPON_PROFICIENCY = 17 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Reading Class Entries",
+        "Initial Proficiencies"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_UNARMED = 18 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Unarmed Attacks"
+      ]
+    }
+  }];
+  SELECTOR_TARGET_ARMOR_PROFICIENCY = 19 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Reading Class Entries",
+          "Initial Proficiencies"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Statistics",
+          "Category"
+        ]
+      }
+    }
+  ];
+  SELECTOR_TARGET_UNARMORED = 20 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Armor",
+        "Armor Statistics",
+        "Category"
+      ]
+    }
+  }];
 }
 
 // A statistic, optionally narrowed by key (for example a save or skill name).
