@@ -38,6 +38,14 @@ function docSection(doc: string, heading: string): string {
   return doc.slice(i, j === -1 ? undefined : j);
 }
 
+// Text between `### X` and the next `### ` or `## ` heading (heading line included).
+function docSubsection(doc: string, heading: string): string {
+  const i = doc.indexOf(`\n${heading}\n`);
+  expect(i, heading).toBeGreaterThan(-1);
+  const ends = ["\n### ", "\n## "].map((h) => doc.indexOf(h, i + heading.length + 1)).filter((j) => j !== -1);
+  return doc.slice(i, ends.length ? Math.min(...ends) : undefined);
+}
+
 function expectTokens(text: string, tokens: string[]): void {
   for (const t of tokens) expect(text, t).toContain(t);
 }
@@ -530,6 +538,13 @@ describe("docs", () => {
     expect(at, "sections appear in this order").toEqual([...at].sort((a, b) => a - b));
     expectTokens(docSection(doc, "## Validation layers"), ["fromJson", "fieldMask", "minItems", "oneof"]);
   });
+
+  it("[MODEL-012] the Stacking section names every BonusType value", async () => {
+    const stacking = docSection(readDoc("model.md"), "## Stacking");
+    const values = (await enumSchema("BonusType")).values.filter((v) => v.number !== 0).map((v) => v.name);
+    expect(values).toContain("BONUS_TYPE_POTENCY");
+    expectTokens(stacking, values);
+  });
 });
 
 describe("generated TypeScript", () => {
@@ -948,6 +963,12 @@ describe("dates (MODEL-029)", () => {
 });
 
 describe("review fixes: documented rules", () => {
+  it("[MODEL-024] the feat slots subsection says which feats each slot takes", () => {
+    const slots = docSubsection(readDoc("model.md"), "### Feat slots");
+    expectTokens(slots, ["class slot", "skill slot", "general slot", "ancestry slot", "archetype slot", "FEAT_CATEGORY_ARCHETYPE",
+      "skill trait", "dedication feat", "Free Archetype", "GrantFeatSlot"]);
+  });
+
   it("[MODEL-024] release order makes supersedes a hard constraint", () => {
     const doc = readDoc("model.md");
     expect(doc.indexOf("\n## Release order\n"), "Release order precedes Stacking").toBeLessThan(doc.indexOf("\n## Stacking\n"));
@@ -1107,6 +1128,23 @@ function citationComments(text: string): string[] {
   return [...text.matchAll(COMMENT)].map((m) => m[0]).filter((c) => CITATION.test(c));
 }
 
+/** Enum values whose exact annotations MODEL-033 names: each rules citation as book then headings, a modelling choice as its kind. */
+const VALUE_ANNOTATIONS: Record<string, string[][]> = {
+  "FeatCategory.FEAT_CATEGORY_ARCHETYPE": [
+    ["Starfinder Player Core", "Classes", "Archetypes"],
+    ["Starfinder Player Core", "Classes", "Archetypes", "Special Archetypes"],
+    ["Starfinder GM Core", "Building Games", "Variant Rules", "Free Archetype"],
+    ["modellingChoice"],
+  ],
+  "Recharge.RECHARGE_SESSION": [
+    ["Starfinder GM Core", "Running the Game", "Special Considerations", "Narrative Collaboration", "Story Points"],
+  ],
+  "BonusType.BONUS_TYPE_POTENCY": [
+    ["Starfinder GM Core", "Building Games", "Variant Rules", "Automatic Bonus Progression"],
+    ["Starfinder Player Core", "Introduction", "Key Terms", "Bonuses and Penalties"],
+  ],
+};
+
 describe("rules citations (MODEL-033)", async () => {
   const files = (await schemaFiles()).map((f) => fileAnnotations(f));
   const top = files.flatMap((f) => f.top);
@@ -1161,6 +1199,12 @@ describe("rules citations (MODEL-033)", async () => {
       malformed.push([page, rules("Starfinder Player Core", ["Spells", page])]);
     }
     for (const [label, a] of malformed) expect(annotationProblems(a), label).not.toEqual([]);
+  });
+
+  it("[MODEL-033] the named enum values carry exactly their annotations", () => {
+    const got = (name: string) => all.find((d) => d.where.endsWith(` sf2e.v1.${name}`))?.annotations
+      .map((a) => a.kind.case === "rules" ? [a.kind.value.book, ...a.kind.value.headings] : [a.kind.case]);
+    for (const [name, want] of Object.entries(VALUE_ANNOTATIONS)) expect(got(name), name).toEqual(want);
   });
 
   it("[MODEL-033] no proto comment cites a rule", () => {

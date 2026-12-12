@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+New enum values and documented feat slots. All changes are additive: existing data stays valid.
+
+- `Recharge` gains `RECHARGE_HOUR`, `RECHARGE_MINUTE`, `RECHARGE_ROUND` and `RECHARGE_SESSION` (a pool granted at the start of each session).
+- `BonusType` gains `BONUS_TYPE_POTENCY`, for the Automatic Bonus Progression variant. It is a typed bonus: only the highest applies.
+- `docs/model.md` has a new "Feat slots" section saying which feats each slot takes. `FEAT_CATEGORY_ARCHETYPE` stays: class slots accept archetype class feats, skill slots accept those with the skill trait (given the dedication), and Free Archetype slots take only archetype feats.
+- The package now includes `LEGAL.md` and `NOTICE`.
+
 ## 0.3.0
 
 The schema cites the Starfinder rules it models. The wire and JSON formats are unchanged.

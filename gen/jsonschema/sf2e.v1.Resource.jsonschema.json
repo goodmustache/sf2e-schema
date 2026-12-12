@@ -18,12 +18,16 @@
           "enum": [
             "RECHARGE_DAILY",
             "RECHARGE_TEN_MINUTES",
-            "RECHARGE_NEVER"
+            "RECHARGE_NEVER",
+            "RECHARGE_HOUR",
+            "RECHARGE_MINUTE",
+            "RECHARGE_ROUND",
+            "RECHARGE_SESSION"
           ],
           "type": "string"
         },
         {
-          "maximum": 3,
+          "maximum": 7,
           "minimum": 1,
           "type": "integer"
         }

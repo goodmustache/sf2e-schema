@@ -30,9 +30,9 @@ A later entity with the same id replaces the earlier one.
 >
 > — *Starfinder Player Core*, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
 
-In the model, a `Modifier` has a `bonusType` (`BONUS_TYPE_CIRCUMSTANCE`, `BONUS_TYPE_ITEM`, `BONUS_TYPE_STATUS` or `BONUS_TYPE_UNTYPED`) and a signed `value`:
+In the model, a `Modifier` has a `bonusType` (`BONUS_TYPE_CIRCUMSTANCE`, `BONUS_TYPE_ITEM`, `BONUS_TYPE_STATUS`, `BONUS_TYPE_POTENCY` or `BONUS_TYPE_UNTYPED`) and a signed `value`:
 
-- Typed bonuses (circumstance, item, status): only the highest of each type counts.
+- Typed bonuses (circumstance, item, status, potency): only the highest of each type counts. Potency comes only from the Automatic Bonus Progression variant (*Starfinder GM Core*, p. 83), which replaces item bonuses to rolls and DCs (except armor's base item bonus to AC) with it. GM Core gives no stacking rule of its own, so it follows the general rule for typed bonuses: "If you have more than one bonus of the same type, you use only the highest bonus" (*Starfinder Player Core*, p. 10).
 - Typed penalties: only the worst of each type counts, and a bonus and a penalty of the same type both apply.
 - Untyped penalties all add. (The rules don't define untyped bonuses beyond the proficiency bonus, which the model computes from `ProficiencyRank`; an untyped bonus in data also adds.)
 
@@ -115,6 +115,16 @@ Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.
 - `GrantSpellcasting.spellIds` are fixed spells the entry always grants. Repertoire and spellbook picks come from `ChoiceSet`s in the same entity, named by `GrantSpellcasting.choiceIds`.
 - A level-1 character starts with `ProgressionBody.startingWealth` (150 credits in the standard progression).
 - The standard progression's feat slots are the ones every class shares. Class feats start "at 1st or 2nd level, depending on the class" (*Starfinder Player Core*, p. 100), so the shared schedule has class feats from 2nd level, and a class that grants a 1st-level class feat carries its own `grantFeatSlot` effect (`level: 1`, `FEAT_CATEGORY_CLASS`).
+
+### Feat slots
+
+A feat slot's `FeatCategory` says which feats fill it (*Starfinder Player Core*, pp. 41, 100, 174, 211, 215, 453; *Starfinder GM Core*, p. 84):
+
+- A class slot takes a class feat, or an archetype class feat (`FEAT_CATEGORY_ARCHETYPE`), within the slot's level and trait limits: "an archetype feat is subject to any restrictions on the class feat it replaces".
+- A skill slot takes a skill feat, or an archetype feat with the skill trait if the character has that archetype's dedication feat.
+- A general slot takes a general feat or a skill feat.
+- An ancestry slot takes an ancestry feat the character can select: normally their own ancestry's, or another ancestry's through a feat such as Adopted Ancestry.
+- An archetype slot takes only an archetype feat. Only the Free Archetype variant grants these, through its `GrantFeatSlot` effects (`FEAT_CATEGORY_ARCHETYPE`), so archetype feats keep a category of their own.
 
 ## Core formulas
 

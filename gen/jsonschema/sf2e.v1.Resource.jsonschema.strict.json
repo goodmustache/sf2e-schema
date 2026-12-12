@@ -16,7 +16,11 @@
       "enum": [
         "RECHARGE_DAILY",
         "RECHARGE_TEN_MINUTES",
-        "RECHARGE_NEVER"
+        "RECHARGE_NEVER",
+        "RECHARGE_HOUR",
+        "RECHARGE_MINUTE",
+        "RECHARGE_ROUND",
+        "RECHARGE_SESSION"
       ],
       "title": "Recharge",
       "type": "string"

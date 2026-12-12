@@ -50,7 +50,7 @@ enum ProficiencyRank {
 }
 
 // The type of a bonus or penalty.
-// There is no proficiency value (see ProficiencyRank). GM Core's Automatic Bonus Progression variant adds a potency bonus type, which is not modelled.
+// There is no proficiency value (see ProficiencyRank).
 enum BonusType {
   option (enum_annotations) = {
     rules: {
@@ -79,6 +79,29 @@ enum BonusType {
   BONUS_TYPE_ITEM = 2;
   BONUS_TYPE_STATUS = 3;
   BONUS_TYPE_UNTYPED = 4 [(enum_value_annotations) = {modelling_choice: "the book has untyped penalties only, no untyped bonus; this value serves untyped penalties and flat adjustments."}];
+  // Used only by the Automatic Bonus Progression variant, and treated as a typed bonus.
+  BONUS_TYPE_POTENCY = 5 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder GM Core"
+        headings: [
+          "Building Games",
+          "Variant Rules",
+          "Automatic Bonus Progression"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Key Terms",
+          "Bonuses and Penalties"
+        ]
+      }
+    }
+  ];
 }
 
 // How common an entity is.
@@ -157,7 +180,40 @@ enum FeatCategory {
   FEAT_CATEGORY_CLASS = 2;
   FEAT_CATEGORY_SKILL = 3;
   FEAT_CATEGORY_GENERAL = 4;
-  FEAT_CATEGORY_ARCHETYPE = 5 [(enum_value_annotations) = {modelling_choice: "Player Core calls these archetype class feats, taken in place of class feats; a separate category exists only under the GM Core Free Archetype variant."}];
+  // Archetype feats fill class slots, skill slots (with the skill trait) and
+  // the Free Archetype variant's archetype slots; see docs/model.md, Feat slots.
+  FEAT_CATEGORY_ARCHETYPE = 5 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Archetypes"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Archetypes",
+          "Special Archetypes"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder GM Core"
+        headings: [
+          "Building Games",
+          "Variant Rules",
+          "Free Archetype"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "archetype feats keep a category of their own so Free Archetype slots can take them alone; class slots accept archetype class feats, and skill slots accept those with the skill trait."}
+  ];
 }
 
 // The kind of an entity: one value per `Entity.body` member, in the same
