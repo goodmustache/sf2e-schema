@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.0
+
+Choices, grants, deities, feat pools and rulings suffixes for level-1 character building. All changes are additive on the wire and in JSON: existing data stays valid.
+
+- `ChoiceSet.optionList` (`OptionList`, `ChoiceOption`) for picks that are not entities, and `TERM_KIND_CHOICE_OPTION` to test them (MODEL-034).
+- `ChoiceSet.budget`, `optional` and `distinctAcrossInstances` (MODEL-035).
+- `ChoiceSet.loreTopics` restricts Lore picks to a list (MODEL-036).
+- `GrantProficiency.skillSource` (`choiceId` or `deityDivineSkill`) names the skills a grant trains (MODEL-037).
+- `ON_REDUNDANT_GRANT_ENTITY` and `GrantProficiency.redundantGrant` grant an entity instead when a skill is already trained (MODEL-038).
+- `GrantEntity.presets` (`ChoicePreset`, `PresetPicks`, `PresetPick`) fill choices of the granted entity, and `GrantEntity.ignorePrerequisites` (MODEL-039).
+- `DeityBody` (`ENTITY_KIND_DEITY`) and `Sanctification` (MODEL-040).
+- `AttributeChoice.fromDeity` (MODEL-041).
+- `GrantSanctification` effect kind, which grants `trait.holy` or `trait.unholy` (MODEL-042).
+- `TERM_KIND_HAS_KIND` and `Term.entityKind` (MODEL-043).
+- `AncestryBody.featTraits` and `HeritageBody.featTraits` list the traits of the ancestry feats a character may pick (MODEL-044).
+- `GrantFeatPool` effect kind adds ancestry feat traits to the pool, by `traits` or from a picked ancestry (`fromChoice`) (MODEL-045).
+- `ProgressionBody.lineageTrait` marks the lineage feat limit (MODEL-046).
+- `SELECTOR_TARGET_ALL_CHECKS_AND_DCS` selects every check plus class DC, AC and spell DC (MODEL-047).
+- `ChoiceOption.when` is evaluated on the character's final level-1 state, so a feat can gate the options of a class feature's choice; `ChoiceSet.optional` needs `budget` (`choice_set.optional_needs_budget`) (MODEL-034, MODEL-035).
+- `DeityBody.divineAttributes` (exactly two) and `divineSkillIds` (at least one) are whole-entity container rules, so a `deity.sanctification` PATCH override validates; the item rules stay field rules (MODEL-032, MODEL-040).
+- `PhilosophyBody` (`ENTITY_KIND_PHILOSOPHY`, `Entity.philosophy`): a non-deific faith with edicts and anathema, which is not a deity (MODEL-048).
+- `modelling_choice` annotations with a rules effect end with `(RULING-NNN)`, the ID of an entry in [telescope's rulings log](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md) (MODEL-033).
+
 ## 0.4.0
 
 New enum values and documented feat slots. All changes are additive: existing data stays valid.
