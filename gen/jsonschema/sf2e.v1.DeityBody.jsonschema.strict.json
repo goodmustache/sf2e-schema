@@ -5,7 +5,7 @@
   "description": "A deity. Its title, description and Areas of Concern are lore and are not\n modelled. Devotee benefits are available only through a rule that grants\n one, so the body carries only what such rules read. Edict and anathema text\n is rules text; a proper noun inside it is flagged for human review.",
   "properties": {
     "anathema": {
-      "description": "Behaviors the faith discourages. Actions contrary to them are anathema.",
+      "description": "Actions the faith forbids.",
       "items": {
         "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
       },

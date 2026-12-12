@@ -4,6 +4,14 @@
   "additionalProperties": false,
   "description": "An ancestry. Speed, attribute boosts and flaws, and languages are effects\n on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).",
   "properties": {
+    "featTraits": {
+      "description": "The traits of the ancestry feats this ancestry offers (trait names, the\n convention of `ChoiceFilter.traits`); a character may pick an ancestry feat\n carrying any of them.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
     "hp": {
       "maximum": 2147483647,
       "minimum": -2147483648,

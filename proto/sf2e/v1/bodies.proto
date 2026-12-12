@@ -42,6 +42,22 @@ message AncestryBody {
     defined_only: true
     not_in: [0]
   }];
+  // The traits of the ancestry feats this ancestry offers (trait names, the
+  // convention of `ChoiceFilter.traits`); a character may pick an ancestry feat
+  // carrying any of them.
+  repeated string feat_traits = 6 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Ancestry Entries",
+          "Ancestry Feats"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
 }
 
 // A heritage. Without an ancestry it is a versatile heritage.
@@ -66,8 +82,24 @@ message HeritageBody {
       ]
     }
   };
-  option (message_annotations) = {modelling_choice: "an empty `ancestry_id` means a versatile heritage with no restriction; the book says versatile heritages are open to nearly any ancestry and may list restrictions."};
+  option (message_annotations) = {modelling_choice: "an empty `ancestry_id` means a versatile heritage, legal with any ancestry; the book says versatile heritages are open to nearly any ancestry and may list restrictions, and those restrictions, like the GM's, are not checked (RULING-020)."};
   string ancestry_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // The traits of the ancestry feats specific to this heritage (trait names, the
+  // convention of `ChoiceFilter.traits`); they add to the traits of the
+  // character's ancestry feat pool.
+  repeated string feat_traits = 2 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Versatile Heritages",
+          "Playing a Versatile Heritage"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
 }
 
 // A background.
@@ -245,7 +277,8 @@ message FeatBody {
   string frequency = 6;
   string trigger = 7;
   string requirements = 8;
-  bool repeatable = 9;
+  // True when the feat can be taken more than once.
+  bool repeatable = 9 [(field_annotations) = {modelling_choice: "a feat without `repeatable` is legal at most once per character; the books state no such rule and only imply it through the Special entry of feats that can be selected more than once (RULING-013)."}];
 }
 
 // A skill.
@@ -300,7 +333,7 @@ message ConditionBody {
     }
   };
   bool has_value = 1;
-  int32 max_value = 2 [(field_annotations) = {modelling_choice: "only Dying has a maximum in the book; the schema generalises it."}];
+  int32 max_value = 2 [(field_annotations) = {modelling_choice: "only Dying has a maximum in the book; the schema generalises it: any condition may carry a maximum, and what reaching it means stays in the condition's text (RULING-022)."}];
   // Ids of the conditions this one overrides.
   repeated string overrides = 3 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
@@ -491,6 +524,21 @@ message ProgressionBody {
       ]
     }
   }];
+  // The trait that marks a lineage feat (a trait name). A character has at most one
+  // feat with this trait, and takes it only at level 1.
+  string lineage_trait = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Versatile Heritages",
+          "Lineage Feats"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
 }
 
 // A rules variant. Its changes are the entity's effects.

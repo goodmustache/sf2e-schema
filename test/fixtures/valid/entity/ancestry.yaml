@@ -12,6 +12,8 @@ value:
   ancestry:
     hp: 8
     size: SIZE_MEDIUM
+    featTraits:
+      - example
   effects:
     - id: speed
       activation: ACTIVATION_PASSIVE

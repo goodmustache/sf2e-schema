@@ -65,6 +65,11 @@
         }
       ]
     },
+    "^(lineage_trait)$": {
+      "description": "The trait that marks a lineage feat (a trait name). A character has at most one\n feat with this trait, and takes it only at level 1.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
     "^(max_rank_by_level)$": {
       "items": {
         "$ref": "sf2e.v1.MaxRankAtLevel.jsonschema.json"
@@ -153,6 +158,11 @@
           "type": "string"
         }
       ]
+    },
+    "lineageTrait": {
+      "description": "The trait that marks a lineage feat (a trait name). A character has at most one\n feat with this trait, and takes it only at level 1.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
     },
     "maxRankByLevel": {
       "items": {

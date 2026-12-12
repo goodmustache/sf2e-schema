@@ -155,6 +155,12 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
      */
     value: GrantSanctification;
     case: "grantSanctification";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantFeatPool grant_feat_pool = 26;
+     */
+    value: GrantFeatPool;
+    case: "grantFeatPool";
   } | { case: undefined; value?: undefined };
 };
 
@@ -363,12 +369,6 @@ export declare type PresetPick = Message<"sf2e.v1.PresetPick"> & {
      */
     value: string;
     case: "lore";
-  } | {
-    /**
-     * @generated from field: sf2e.v1.Attribute attribute = 3;
-     */
-    value: Attribute;
-    case: "attribute";
   } | {
     /**
      * An option slug of an `OptionList`.
@@ -1024,6 +1024,36 @@ export declare type GrantSanctification = Message<"sf2e.v1.GrantSanctification">
  * Use `create(GrantSanctificationSchema)` to create a new message.
  */
 export declare const GrantSanctificationSchema: GenMessage<GrantSanctification>;
+
+/**
+ * Adds ancestry feat traits to the character's ancestry feat pool: the character may
+ * pick ancestry feats carrying any of them, in addition to the feats of their own
+ * ancestry. Exactly one of `traits` and `from_choice` is set.
+ *
+ * @generated from message sf2e.v1.GrantFeatPool
+ */
+export declare type GrantFeatPool = Message<"sf2e.v1.GrantFeatPool"> & {
+  /**
+   * Trait names.
+   *
+   * @generated from field: repeated string traits = 1;
+   */
+  traits: string[];
+
+  /**
+   * The `ChoiceSet` of the same entity (a local slug) that picks an ancestry: that
+   * ancestry's `AncestryBody.feat_traits` join the pool.
+   *
+   * @generated from field: string from_choice = 2;
+   */
+  fromChoice: string;
+};
+
+/**
+ * Describes the message sf2e.v1.GrantFeatPool.
+ * Use `create(GrantFeatPoolSchema)` to create a new message.
+ */
+export declare const GrantFeatPoolSchema: GenMessage<GrantFeatPool>;
 
 /**
  * When an effect is in force.

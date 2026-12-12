@@ -78,7 +78,7 @@ enum BonusType {
   BONUS_TYPE_CIRCUMSTANCE = 1;
   BONUS_TYPE_ITEM = 2;
   BONUS_TYPE_STATUS = 3;
-  BONUS_TYPE_UNTYPED = 4 [(enum_value_annotations) = {modelling_choice: "the book has untyped penalties only, no untyped bonus; this value serves untyped penalties and flat adjustments."}];
+  BONUS_TYPE_UNTYPED = 4 [(enum_value_annotations) = {modelling_choice: "the book has untyped penalties only, no untyped bonus; this value serves untyped penalties and flat adjustments. Untyped bonuses in data add together, like untyped penalties (RULING-004)."}];
   // Used only by the Automatic Bonus Progression variant, and treated as a typed bonus.
   BONUS_TYPE_POTENCY = 5 [
     (enum_value_annotations) = {

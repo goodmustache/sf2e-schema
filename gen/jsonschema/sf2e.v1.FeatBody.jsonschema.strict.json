@@ -35,6 +35,7 @@
       "type": "string"
     },
     "repeatable": {
+      "description": "True when the feat can be taken more than once.",
       "type": "boolean"
     },
     "requirements": {

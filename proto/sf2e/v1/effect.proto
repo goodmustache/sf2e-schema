@@ -90,7 +90,7 @@ enum Activation {
         ]
       }
     },
-    (enum_value_annotations) = {modelling_choice: "this value merges worn, held and carried, which the book distinguishes."}
+    (enum_value_annotations) = {modelling_choice: "this value merges the ways the book distinguishes carrying an item (held, worn and stowed), so the effect applies when the item is worn, held, carried, invested or wielded; an effect that needs a narrower state uses `ACTIVATION_WHILE_INVESTED` or `ACTIVATION_WHILE_WIELDED` (RULING-021)."}
   ];
   ACTIVATION_WHILE_INVESTED = 4 [(enum_value_annotations) = {
     rules: {
@@ -156,8 +156,8 @@ enum OnRedundant {
     }
   };
   ON_REDUNDANT_UNSPECIFIED = 0;
-  ON_REDUNDANT_NONE = 1 [(enum_value_annotations) = {modelling_choice: "the book has no rule for a redundant proficiency beyond the 1st-level skill case."}];
-  ON_REDUNDANT_CHOOSE_SKILL = 2;
+  ON_REDUNDANT_NONE = 1 [(enum_value_annotations) = {modelling_choice: "the book has no rule for a redundant proficiency beyond the 1st-level skill case, so an unmarked or `ON_REDUNDANT_NONE` redundant grant gives no substitute (RULING-019)."}];
+  ON_REDUNDANT_CHOOSE_SKILL = 2 [(enum_value_annotations) = {modelling_choice: "the redundant-training replacement is mandatory: the general rule on repeated training governs over the softer \"can select\" wording of the class and background entries, and the replacement is any skill the character is not trained in, a Lore when the redundant skill is a Lore (RULING-001)."}];
   // Grants `GrantProficiency.redundant_grant` instead.
   ON_REDUNDANT_GRANT_ENTITY = 3 [(enum_value_annotations) = {
     rules: {
@@ -322,6 +322,7 @@ message Effect {
     GrantSpellcasting grant_spellcasting = 23;
     GrantFeatSlot grant_feat_slot = 24;
     GrantSanctification grant_sanctification = 25;
+    GrantFeatPool grant_feat_pool = 26;
   }
 }
 
@@ -1391,4 +1392,30 @@ message GrantSanctification {
     }
   };
   // No fields: the pick is keyed by the enclosing `Effect.id`, like every other choice-making effect.
+}
+
+// Adds ancestry feat traits to the character's ancestry feat pool: the character may
+// pick ancestry feats carrying any of them, in addition to the feats of their own
+// ancestry. Exactly one of `traits` and `from_choice` is set.
+message GrantFeatPool {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Feats",
+        "Adopted Ancestry"
+      ]
+    }
+  };
+  // Trait names.
+  repeated string traits = 1 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"];
+  // The `ChoiceSet` of the same entity (a local slug) that picks an ancestry: that
+  // ancestry's `AncestryBody.feat_traits` join the pool.
+  string from_choice = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+
+  option (buf.validate.message).cel = {
+    id: "grant_feat_pool.exactly_one_source"
+    message: "exactly one of traits and from_choice is set"
+    expression: "(size(this.traits) > 0) != has(this.from_choice)"
+  };
 }

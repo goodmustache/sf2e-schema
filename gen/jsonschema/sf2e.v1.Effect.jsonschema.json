@@ -13,6 +13,9 @@
     "^(grant_entity)$": {
       "$ref": "sf2e.v1.GrantEntity.jsonschema.json"
     },
+    "^(grant_feat_pool)$": {
+      "$ref": "sf2e.v1.GrantFeatPool.jsonschema.json"
+    },
     "^(grant_feat_slot)$": {
       "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.json"
     },
@@ -69,6 +72,9 @@
     },
     "grantEntity": {
       "$ref": "sf2e.v1.GrantEntity.jsonschema.json"
+    },
+    "grantFeatPool": {
+      "$ref": "sf2e.v1.GrantFeatPool.jsonschema.json"
     },
     "grantFeatSlot": {
       "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.json"

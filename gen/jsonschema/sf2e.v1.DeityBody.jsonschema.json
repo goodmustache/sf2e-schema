@@ -42,7 +42,7 @@
   },
   "properties": {
     "anathema": {
-      "description": "Behaviors the faith discourages. Actions contrary to them are anathema.",
+      "description": "Actions the faith forbids.",
       "items": {
         "$ref": "sf2e.v1.TextBlock.jsonschema.json"
       },

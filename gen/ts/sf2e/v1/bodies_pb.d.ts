@@ -34,6 +34,15 @@ export declare type AncestryBody = Message<"sf2e.v1.AncestryBody"> & {
    * @generated from field: sf2e.v1.Size size = 2;
    */
   size: Size;
+
+  /**
+   * The traits of the ancestry feats this ancestry offers (trait names, the
+   * convention of `ChoiceFilter.traits`); a character may pick an ancestry feat
+   * carrying any of them.
+   *
+   * @generated from field: repeated string feat_traits = 6;
+   */
+  featTraits: string[];
 };
 
 /**
@@ -52,6 +61,15 @@ export declare type HeritageBody = Message<"sf2e.v1.HeritageBody"> & {
    * @generated from field: string ancestry_id = 1;
    */
   ancestryId: string;
+
+  /**
+   * The traits of the ancestry feats specific to this heritage (trait names, the
+   * convention of `ChoiceFilter.traits`); they add to the traits of the
+   * character's ancestry feat pool.
+   *
+   * @generated from field: repeated string feat_traits = 2;
+   */
+  featTraits: string[];
 };
 
 /**
@@ -277,6 +295,8 @@ export declare type FeatBody = Message<"sf2e.v1.FeatBody"> & {
   requirements: string;
 
   /**
+   * True when the feat can be taken more than once.
+   *
    * @generated from field: bool repeatable = 9;
    */
   repeatable: boolean;
@@ -453,6 +473,14 @@ export declare type ProgressionBody = Message<"sf2e.v1.ProgressionBody"> & {
    * @generated from field: sf2e.v1.Price starting_wealth = 8;
    */
   startingWealth?: Price | undefined;
+
+  /**
+   * The trait that marks a lineage feat (a trait name). A character has at most one
+   * feat with this trait, and takes it only at level 1.
+   *
+   * @generated from field: string lineage_trait = 9;
+   */
+  lineageTrait: string;
 };
 
 /**
@@ -631,7 +659,7 @@ export declare type DeityBody = Message<"sf2e.v1.DeityBody"> & {
   sanctification: Sanctification;
 
   /**
-   * Behaviors the faith discourages. Actions contrary to them are anathema.
+   * Actions the faith forbids.
    *
    * @generated from field: repeated sf2e.v1.TextBlock anathema = 4;
    */
