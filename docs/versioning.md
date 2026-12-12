@@ -78,7 +78,7 @@ Depend on an exact tag, never a branch:
 ```jsonc
 // package.json
 "dependencies": {
-  "@goodmustache/sf2e-schema": "github:goodmustache/sf2e-schema#v0.2.1"
+  "@goodmustache/sf2e-schema": "github:goodmustache/sf2e-schema#v0.3.0"
 }
 ```
 
