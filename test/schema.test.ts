@@ -153,6 +153,13 @@ describe("schema tooling", () => {
   });
 });
 
+describe("[SCHEMA-010] notices in the package", () => {
+  it("[SCHEMA-010] package.json files lists LEGAL.md and NOTICE", () => {
+    const files = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { files: string[] }).files;
+    expect(files).toEqual(expect.arrayContaining(["LEGAL.md", "NOTICE"]));
+  });
+});
+
 describe("[SCHEMA-005] ORC scope in LEGAL.md", () => {
   const statement = "Game mechanics in this repository, whether reproduced, paraphrased or summarized";
   const guard = join(root, "scripts", "repo-guard.mjs");
