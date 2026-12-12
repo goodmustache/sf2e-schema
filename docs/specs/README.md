@@ -45,4 +45,8 @@ Classify the bug before you fix it:
 
 In every case, add a regression test that cites the requirement ID.
 
+### Rulings
+
+[telescope's `docs/rulings.md`](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md) is the project's single record of rulings against the official rules. Where the books are silent, ambiguous or conflicting, or where we deviate on purpose, the ruling goes there. When this repo's work makes or depends on a ruling, add or update its entry there, in a telescope PR. A `modelling_choice` annotation with a rules effect ends with `(RULING-NNN)`. Specs and docs link the ruling's heading (`https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-nnn`), never the bare ID.
+
 `docs/superpowers/**` are dated cycle records, not current behavior; `docs/specs` wins on conflict.

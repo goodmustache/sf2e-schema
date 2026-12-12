@@ -55,6 +55,10 @@ There is one JSON Schema (draft 2020-12) per message. Each validates the proto3 
 
 The schemas are exported under `./jsonschema/*` and published to GitHub Pages, for example <https://goodmustache.github.io/sf2e-schema/v1/sf2e.v1.Source.jsonschema.strict.json>. `https://goodmustache.github.io/sf2e-schema/v1/…` is the latest semver release, and `https://goodmustache.github.io/sf2e-schema/delta/v1/…` is the latest `main`. The root serves delta until a semver release has a site. Schemas refer to each other with relative `$ref`s, so load the whole directory into your validator.
 
+## Rulings
+
+[telescope's `docs/rulings.md`](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md) is the project's single record of rulings against the official rules. Where the books are silent, ambiguous or conflicting, or where we deviate on purpose, the ruling goes there. When this repo's work makes or depends on a ruling, add or update its entry there, in a telescope PR. A `modelling_choice` annotation that implements a ruling ends with `(RULING-NNN)`.
+
 ## Development
 
 You need Bun 1.4.5+ and [buf](https://buf.build/docs/cli/installation/). Set `DO_NOT_TRACK=1` in your shell: it turns off Bun's crash reports, and the repository's guards, the Claude Code hooks and the language-server wrapper run Bun with an empty `--config`, which skips any setting in `bunfig.toml`.
