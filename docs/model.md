@@ -116,6 +116,16 @@ Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.
 - A level-1 character starts with `ProgressionBody.startingWealth` (150 credits in the standard progression).
 - The standard progression's feat slots are the ones every class shares. Class feats start "at 1st or 2nd level, depending on the class" (*Starfinder Player Core*, p. 100), so the shared schedule has class feats from 2nd level, and a class that grants a 1st-level class feat carries its own `grantFeatSlot` effect (`level: 1`, `FEAT_CATEGORY_CLASS`).
 
+### Feat slots
+
+A feat slot's `FeatCategory` says which feats fill it (*Starfinder Player Core*, pp. 41, 100, 174, 211, 215, 453; *Starfinder GM Core*, p. 84):
+
+- A class slot takes a class feat, or an archetype class feat (`FEAT_CATEGORY_ARCHETYPE`), within the slot's level and trait limits: "an archetype feat is subject to any restrictions on the class feat it replaces".
+- A skill slot takes a skill feat, or an archetype feat with the skill trait if the character has that archetype's dedication feat.
+- A general slot takes a general feat or a skill feat.
+- An ancestry slot takes an ancestry feat the character can select: normally their own ancestry's, or another ancestry's through a feat such as Adopted Ancestry.
+- An archetype slot takes only an archetype feat. Only the Free Archetype variant grants these, through its `GrantFeatSlot` effects (`FEAT_CATEGORY_ARCHETYPE`), so archetype feats keep a category of their own.
+
 ## Core formulas
 
 These are the rules a consumer uses to compute a character from the data. Each quote is followed by how it maps onto the model. Every sum of modifiers applies the Stacking rules above.

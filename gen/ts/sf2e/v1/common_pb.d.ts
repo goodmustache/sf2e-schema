@@ -409,6 +409,9 @@ export enum FeatCategory {
   GENERAL = 4,
 
   /**
+   * Archetype feats fill class slots, skill slots (with the skill trait) and
+   * the Free Archetype variant's archetype slots; see docs/model.md, Feat slots.
+   *
    * @generated from enum value: FEAT_CATEGORY_ARCHETYPE = 5;
    */
   ARCHETYPE = 5,
