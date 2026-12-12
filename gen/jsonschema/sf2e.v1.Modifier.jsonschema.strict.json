@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.Modifier.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A typed bonus or penalty to a statistic.",
+  "description": "A typed bonus or penalty to a statistic.\n Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses\n Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Penalties\n Bonuses of the same type do not stack: only the highest applies.",
   "properties": {
     "bonusType": {
       "enum": [

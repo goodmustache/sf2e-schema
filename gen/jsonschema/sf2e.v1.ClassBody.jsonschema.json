@@ -2,10 +2,11 @@
   "$id": "sf2e.v1.ClassBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A class.",
+  "description": "A class.\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Key Attribute\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Hit Points\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Advancement Table",
   "patternProperties": {
     "^(additional_skills)$": {
-      "$ref": "sf2e.v1.Expr.jsonschema.json"
+      "$ref": "sf2e.v1.Expr.jsonschema.json",
+      "description": "Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies"
     },
     "^(hp_per_level)$": {
       "anyOf": [
@@ -21,7 +22,7 @@
       ]
     },
     "^(key_attributes)$": {
-      "description": "Required on a whole entity (a container rule; see Entity.body).",
+      "description": "Required on a whole entity (a container rule; see Entity.body).\n More than one when the class lets a player choose (the Witchwarper picks Intelligence or Charisma).",
       "items": {
         "anyOf": [
           {
@@ -54,7 +55,8 @@
   },
   "properties": {
     "additionalSkills": {
-      "$ref": "sf2e.v1.Expr.jsonschema.json"
+      "$ref": "sf2e.v1.Expr.jsonschema.json",
+      "description": "Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies"
     },
     "advancement": {
       "items": {
@@ -76,7 +78,7 @@
       ]
     },
     "keyAttributes": {
-      "description": "Required on a whole entity (a container rule; see Entity.body).",
+      "description": "Required on a whole entity (a container rule; see Entity.body).\n More than one when the class lets a player choose (the Witchwarper picks Intelligence or Charisma).",
       "items": {
         "anyOf": [
           {

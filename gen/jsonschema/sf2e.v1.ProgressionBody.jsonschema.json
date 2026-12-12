@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ProgressionBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The character-advancement schedule.",
+  "description": "The character-advancement schedule.\n Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview\n Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts\n Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment\n Rules: Starfinder Player Core › Introduction › Leveling Up",
   "patternProperties": {
     "^(alternate_ancestry_free_boosts)$": {
       "anyOf": [
@@ -15,9 +15,11 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts"
     },
     "^(boost_levels)$": {
+      "description": "Rules: Starfinder Player Core › Introduction › Leveling Up",
       "items": {
         "anyOf": [
           {
@@ -44,7 +46,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Leveling Up"
     },
     "^(feat_slots)$": {
       "items": {
@@ -63,7 +66,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview"
     },
     "^(max_rank_by_level)$": {
       "items": {
@@ -89,7 +93,7 @@
     },
     "^(starting_wealth)$": {
       "$ref": "sf2e.v1.Price.jsonschema.json",
-      "description": "What a new level-1 character starts with."
+      "description": "What a new level-1 character starts with.\n Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment"
     }
   },
   "properties": {
@@ -104,9 +108,11 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts"
     },
     "boostLevels": {
+      "description": "Rules: Starfinder Player Core › Introduction › Leveling Up",
       "items": {
         "anyOf": [
           {
@@ -133,7 +139,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Leveling Up"
     },
     "featSlots": {
       "items": {
@@ -152,7 +159,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview"
     },
     "maxRankByLevel": {
       "items": {
@@ -178,7 +186,7 @@
     },
     "startingWealth": {
       "$ref": "sf2e.v1.Price.jsonschema.json",
-      "description": "What a new level-1 character starts with."
+      "description": "What a new level-1 character starts with.\n Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment"
     }
   },
   "title": "Progression Body",

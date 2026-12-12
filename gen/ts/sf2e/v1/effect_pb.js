@@ -158,6 +158,11 @@ export const ActivationSchema = /*@__PURE__*/
 
 /**
  * When an effect is in force.
+ * Rules: Starfinder Player Core › Equipment › Magic Items › Investing Magic Items
+ * Rules: Starfinder Player Core › Equipment › Magic Items
+ * Rules: Starfinder Player Core › Equipment › Weapon Upgrades
+ * Rules: Starfinder Player Core › Equipment › Armor Upgrades
+ * Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
  *
  * @generated from enum sf2e.v1.Activation
  */
@@ -172,6 +177,7 @@ export const TraitsMatchSchema = /*@__PURE__*/
 
 /**
  * How a ChoiceFilter combines its traits.
+ * Modelling choice: ANY and ALL are this schema's way to combine trait filters; the book has no such rule.
  *
  * @generated from enum sf2e.v1.TraitsMatch
  */
@@ -186,6 +192,9 @@ export const OnRedundantSchema = /*@__PURE__*/
 
 /**
  * What happens when a granted proficiency is already held.
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Step 7: Record Class Details
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Backgrounds
+ * Choosing a replacement skill applies to skills at 1st level only; the book has no general rule.
  *
  * @generated from enum sf2e.v1.OnRedundant
  */
@@ -200,6 +209,11 @@ export const RechargeSchema = /*@__PURE__*/
 
 /**
  * How often a resource recharges.
+ * Rules: Starfinder Player Core › Introduction › Format of Rules › Reading Rules
+ * Rules: Starfinder Player Core › Equipment › Magic Items › Activating Items › Limited Activations
+ * Rules: Starfinder Player Core › Spells › Focus Spells
+ * Rules: Starfinder Player Core › Spells › Innate Spells
+ * Modelling choice: this enum is a subset of the book's frequencies; the book also has per round, per minute, per hour and per session.
  *
  * @generated from enum sf2e.v1.Recharge
  */
@@ -214,6 +228,10 @@ export const SpellcastingKindSchema = /*@__PURE__*/
 
 /**
  * How a spellcasting entry prepares spells.
+ * Rules: Starfinder Player Core › Spells › Spell Slots › Prepared Spells
+ * Rules: Starfinder Player Core › Spells › Spell Slots › Spontaneous Spells
+ * Rules: Starfinder Player Core › Spells › Innate Spells
+ * Rules: Starfinder Player Core › Spells › Focus Spells
  *
  * @generated from enum sf2e.v1.SpellcastingKind
  */

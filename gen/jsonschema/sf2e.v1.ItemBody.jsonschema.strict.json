@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ItemBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "An item.",
+  "description": "An item.\n Rules: Starfinder Player Core › Equipment › Item Level\n Rules: Starfinder Player Core › Equipment › Price\n Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk\n Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Hands",
   "properties": {
     "armor": {
       "$ref": "sf2e.v1.ArmorStats.jsonschema.strict.json"
@@ -27,6 +27,7 @@
       "$ref": "sf2e.v1.ShieldStats.jsonschema.strict.json"
     },
     "usage": {
+      "description": "Modelling choice: a free string, a stat-line label such as \"worn\" or \"held in 1 hand\"; the book has no usage field.",
       "type": "string"
     },
     "variants": {

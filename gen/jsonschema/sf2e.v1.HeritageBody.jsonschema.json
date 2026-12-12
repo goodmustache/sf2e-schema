@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.HeritageBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A heritage. Without an ancestry it is a versatile heritage.",
+  "description": "A heritage. Without an ancestry it is a versatile heritage.\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Heritages\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Versatile Heritages › Playing a Versatile Heritage\n Modelling choice: an empty `ancestry_id` means a versatile heritage with no restriction; the book says versatile heritages are open to nearly any ancestry and may list restrictions.",
   "patternProperties": {
     "^(ancestry_id)$": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",

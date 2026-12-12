@@ -5,7 +5,8 @@ package sf2e.v1;
 
 import "buf/validate/validate.proto";
 
-// One of the six ability scores.
+// One of the six attributes (each has a modifier).
+// Rules: Starfinder Player Core › Introduction › Character Creation › The Six Attribute Modifiers
 enum Attribute {
   ATTRIBUTE_UNSPECIFIED = 0;
   ATTRIBUTE_STRENGTH = 1;
@@ -17,6 +18,8 @@ enum Attribute {
 }
 
 // A proficiency rank.
+// The bonus is the character's level plus 2, 4, 6 or 8 for trained, expert, master or legendary; untrained adds 0.
+// Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
 enum ProficiencyRank {
   PROFICIENCY_RANK_UNSPECIFIED = 0;
   PROFICIENCY_RANK_UNTRAINED = 1;
@@ -27,15 +30,20 @@ enum ProficiencyRank {
 }
 
 // The type of a bonus or penalty.
+// Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
+// Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Penalties
+// There is no proficiency value (see ProficiencyRank). GM Core's Automatic Bonus Progression variant adds a potency bonus type, which is not modelled.
 enum BonusType {
   BONUS_TYPE_UNSPECIFIED = 0;
   BONUS_TYPE_CIRCUMSTANCE = 1;
   BONUS_TYPE_ITEM = 2;
   BONUS_TYPE_STATUS = 3;
+  // Modelling choice: the book has untyped penalties only, no untyped bonus; this value serves untyped penalties and flat adjustments.
   BONUS_TYPE_UNTYPED = 4;
 }
 
 // How common an entity is.
+// Rules: Starfinder Player Core › Introduction › Key Terms › Rarity
 enum Rarity {
   RARITY_UNSPECIFIED = 0;
   RARITY_COMMON = 1;
@@ -45,6 +53,7 @@ enum Rarity {
 }
 
 // A creature or object size category.
+// Rules: Starfinder Player Core › Playing the Game › Movement › Size, Space, and Reach
 enum Size {
   SIZE_UNSPECIFIED = 0;
   SIZE_TINY = 1;
@@ -56,12 +65,17 @@ enum Size {
 }
 
 // The category of a feat or feat slot.
+// Rules: Starfinder Player Core › Introduction › Key Terms › Feat
+// Rules: Starfinder Player Core › Feats › General Feats
+// Rules: Starfinder Player Core › Classes › Archetypes
+// Skill feats are a subcategory of general feats in the book, kept separate here.
 enum FeatCategory {
   FEAT_CATEGORY_UNSPECIFIED = 0;
   FEAT_CATEGORY_ANCESTRY = 1;
   FEAT_CATEGORY_CLASS = 2;
   FEAT_CATEGORY_SKILL = 3;
   FEAT_CATEGORY_GENERAL = 4;
+  // Modelling choice: Player Core calls these archetype class feats, taken in place of class feats; a separate category exists only under the GM Core Free Archetype variant.
   FEAT_CATEGORY_ARCHETYPE = 5;
 }
 
@@ -93,8 +107,11 @@ enum EntityKind {
 }
 
 // The proficiency category of a weapon.
+// Rules: Starfinder Player Core › Equipment › Weapons › Weapon Categories
+// Rules: Starfinder Player Core › Equipment › Weapons › Unarmed Attacks
 enum WeaponCategory {
   WEAPON_CATEGORY_UNSPECIFIED = 0;
+  // Modelling choice: simple, martial and advanced are the book's weapon categories; unarmed attacks are a separate proficiency (the book says they aren't weapons).
   WEAPON_CATEGORY_UNARMED = 1;
   WEAPON_CATEGORY_SIMPLE = 2;
   WEAPON_CATEGORY_MARTIAL = 3;
@@ -102,6 +119,7 @@ enum WeaponCategory {
 }
 
 // The proficiency category of armor.
+// Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Category
 enum ArmorCategory {
   ARMOR_CATEGORY_UNSPECIFIED = 0;
   ARMOR_CATEGORY_UNARMORED = 1;
@@ -111,6 +129,8 @@ enum ArmorCategory {
 }
 
 // The quality grade of an item.
+// Rules: Starfinder Player Core › Equipment › Improving Equipment › Grades of Equipment
+// Only armor, weapons, shields and items that list grades have them.
 enum ItemGrade {
   ITEM_GRADE_UNSPECIFIED = 0;
   ITEM_GRADE_COMMERCIAL = 1;
@@ -123,6 +143,8 @@ enum ItemGrade {
 }
 
 // What an action costs to use.
+// Rules: Starfinder Player Core › Playing the Game › Actions
+// Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions
 enum ActionKind {
   ACTION_KIND_UNSPECIFIED = 0;
   // A number of actions (see `ActionCost.actions`).
@@ -130,12 +152,17 @@ enum ActionKind {
   ACTION_KIND_REACTION = 2;
   ACTION_KIND_FREE = 3;
   // A range of actions, `actions` to `max_actions`.
+  // Rules: Starfinder Player Core › Classes › Envoy › Class Features › Envoy Directives › Get ’Em!
   ACTION_KIND_RANGE = 4;
   // A longer activity described by `activity_text`.
+  // Rules: Starfinder Player Core › Playing the Game › Actions › Activities › Exploration and Downtime Activities
   ACTION_KIND_ACTIVITY = 5;
 }
 
 // The cost, in actions, of using something.
+// Rules: Starfinder Player Core › Playing the Game › Actions
+// Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions
+// A character regains three actions and one reaction each turn.
 message ActionCost {
   ActionKind kind = 1 [
     (buf.validate.field).required = true,
@@ -149,18 +176,25 @@ message ActionCost {
   // The maximum number of actions, for `ACTION_KIND_RANGE`.
   int32 max_actions = 3;
   // Free text for `ACTION_KIND_ACTIVITY`, e.g. "1 minute".
+  // Rules: Starfinder Player Core › Playing the Game › Actions › Activities › Exploration and Downtime Activities
   string activity_text = 4;
 }
 
 // A price.
+// Rules: Starfinder Player Core › Equipment › Price
+// Rules: Starfinder Player Core › Equipment › Credits and Currency
+// A price of "-" (cannot be purchased) and a price of 0 (free) are not modelled.
 message Price {
   // Price in credits.
   int32 credits = 1;
-  // Price in Universal Polymer Bonds.
+  // Price in Universal Polymer Base.
+  // Rules: Starfinder Player Core › Equipment › Universal Polymer Base (UPB)
+  // Modelling choice: credits are the usual price; UPBs are a currency in many settlements and can replace credits when crafting.
   int32 upb = 2;
 }
 
 // How an item's bulk is expressed.
+// Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk
 enum BulkKind {
   BULK_KIND_UNSPECIFIED = 0;
   // A whole number of bulk (see `Bulk.value`).
@@ -172,6 +206,7 @@ enum BulkKind {
 }
 
 // The bulk of an item.
+// Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk
 message Bulk {
   BulkKind kind = 1 [
     (buf.validate.field).required = true,
@@ -184,7 +219,9 @@ message Bulk {
   int32 value = 2;
 }
 
-// A trait tag, optionally with a value (e.g. "range" with "30 feet").
+// A trait tag, optionally with a value (e.g. "thrown" with "10 ft.").
+// Rules: Starfinder Player Core › Introduction › Key Terms › Trait
+// Rules: Starfinder Player Core › Equipment › Weapons › Weapon Traits
 message Trait {
   string name = 1 [
     (buf.validate.field).required = true,

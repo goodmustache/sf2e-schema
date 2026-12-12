@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.FeatSlot.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A feat slot gained at a level.",
+  "description": "A feat slot gained at a level.\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Class Feats\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Skill Feats\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › General Feats\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Ancestry Feats",
   "properties": {
     "category": {
       "anyOf": [

@@ -2,9 +2,10 @@
   "$id": "sf2e.v1.GrantFeatSlot.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Grants a feat slot.",
+  "description": "Grants a feat slot.\n Rules: Starfinder Player Core › Introduction › Leveling Up › Leveling-Up Checklist\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Class Feats",
   "properties": {
     "category": {
+      "description": "Rules: Starfinder GM Core › Building Games › Variant Rules › Free Archetype\n Rules: Starfinder Player Core › Classes › Archetypes",
       "enum": [
         "FEAT_CATEGORY_ANCESTRY",
         "FEAT_CATEGORY_CLASS",

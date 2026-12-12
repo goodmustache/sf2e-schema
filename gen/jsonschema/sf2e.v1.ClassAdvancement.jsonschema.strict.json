@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ClassAdvancement.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The features a class gains at one level.",
+  "description": "The features a class gains at one level.\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Advancement Table",
   "properties": {
     "featureIds": {
       "items": {

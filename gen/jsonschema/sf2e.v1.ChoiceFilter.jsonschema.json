@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ChoiceFilter.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Selects the entities a choice may pick from.",
+  "description": "Selects the entities a choice may pick from.\n Rules: Starfinder Player Core › Introduction › Key Terms › Rarity\n Rules: Starfinder Player Core › Introduction › Key Terms › Trait\n Rules: Starfinder Player Core › Spells › Magical Traditions\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Ancestry Feats",
   "patternProperties": {
     "^(matches_choice)$": {
       "description": "The id of an earlier ChoiceSet this filter matches against. A local slug.",
@@ -10,10 +10,11 @@
       "type": "string"
     },
     "^(max_level)$": {
-      "$ref": "sf2e.v1.Expr.jsonschema.json"
+      "$ref": "sf2e.v1.Expr.jsonschema.json",
+      "description": "Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Ancestry Feats"
     },
     "^(tradition_id)$": {
-      "description": "Matches spells whose `traditions` contain this tradition id.",
+      "description": "Matches spells whose `traditions` contain this tradition id.\n Rules: Starfinder Player Core › Spells › Magical Traditions",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
@@ -32,6 +33,7 @@
           "type": "integer"
         }
       ],
+      "description": "Modelling choice: no book source; see TraitsMatch.",
       "title": "Traits Match"
     }
   },
@@ -78,7 +80,8 @@
       "type": "string"
     },
     "maxLevel": {
-      "$ref": "sf2e.v1.Expr.jsonschema.json"
+      "$ref": "sf2e.v1.Expr.jsonschema.json",
+      "description": "Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Ancestry Feats"
     },
     "rarity": {
       "anyOf": [
@@ -97,14 +100,16 @@
           "type": "integer"
         }
       ],
+      "description": "Rules: Starfinder Player Core › Introduction › Key Terms › Rarity",
       "title": "Rarity"
     },
     "traditionId": {
-      "description": "Matches spells whose `traditions` contain this tradition id.",
+      "description": "Matches spells whose `traditions` contain this tradition id.\n Rules: Starfinder Player Core › Spells › Magical Traditions",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
     "traits": {
+      "description": "Rules: Starfinder Player Core › Introduction › Key Terms › Trait",
       "items": {
         "type": "string"
       },
@@ -125,6 +130,7 @@
           "type": "integer"
         }
       ],
+      "description": "Modelling choice: no book source; see TraitsMatch.",
       "title": "Traits Match"
     }
   },

@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ConditionBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A condition.",
+  "description": "A condition.\n Rules: Starfinder Player Core › Conditions Appendix › Condition Values\n Rules: Starfinder Player Core › Conditions Appendix › Overriding Conditions\n Each condition entity cites its own entry.",
   "patternProperties": {
     "^(has_value)$": {
       "type": "boolean"
@@ -18,7 +18,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Modelling choice: only Dying has a maximum in the book; the schema generalises it."
     }
   },
   "properties": {
@@ -36,7 +37,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Modelling choice: only Dying has a maximum in the book; the schema generalises it."
     },
     "overrides": {
       "description": "Ids of the conditions this one overrides.",

@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.GrantSpellcasting.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Grants a spellcasting entry.",
+  "description": "Grants a spellcasting entry.\n Rules: Starfinder Player Core › Spells › Spell Slots\n Rules: Starfinder Player Core › Spells › Magical Traditions\n Rules: Starfinder Player Core › Spells › Innate Spells\n Rules: Starfinder Player Core › Spells › Focus Spells",
   "patternProperties": {
     "^(choice_ids)$": {
       "description": "Ids of ChoiceSets in the same entity whose picks fill the entry (for\n example a repertoire or spellbook). Local slugs.",
@@ -21,6 +21,7 @@
       "type": "array"
     },
     "^(tradition_id)$": {
+      "description": "Rules: Starfinder Player Core › Spells › Magical Traditions",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
@@ -45,7 +46,7 @@
           "type": "integer"
         }
       ],
-      "description": "The spellcasting attribute. Unset means the class key attribute.",
+      "description": "The spellcasting attribute. Unset means the class key attribute.\n Rules: Starfinder Player Core › Classes › Reading Class Entries › Key Attribute\n Rules: Starfinder Player Core › Spells › Innate Spells",
       "title": "Attribute"
     },
     "choiceIds": {
@@ -78,6 +79,7 @@
           "type": "integer"
         }
       ],
+      "description": "Rules: Starfinder Player Core › Spells › Spell Slots",
       "title": "Spellcasting Kind"
     },
     "slots": {
@@ -95,6 +97,7 @@
       "type": "array"
     },
     "traditionId": {
+      "description": "Rules: Starfinder Player Core › Spells › Magical Traditions",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }

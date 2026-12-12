@@ -2,9 +2,10 @@
   "$id": "sf2e.v1.AttributeBoosts.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Attribute boosts and flaws.",
+  "description": "Attribute boosts and flaws.\n Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview\n Rules: Starfinder Player Core › Introduction › Character Creation › Step 6: Finish Attribute Modifiers",
   "patternProperties": {
     "^(choose_one_of)$": {
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts",
       "items": {
         "$ref": "sf2e.v1.AttributeChoice.jsonschema.json"
       },
@@ -21,17 +22,20 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts"
     }
   },
   "properties": {
     "chooseOneOf": {
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts",
       "items": {
         "$ref": "sf2e.v1.AttributeChoice.jsonschema.json"
       },
       "type": "array"
     },
     "fixed": {
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts",
       "items": {
         "anyOf": [
           {
@@ -56,6 +60,7 @@
       "type": "array"
     },
     "flaws": {
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Flaws",
       "items": {
         "anyOf": [
           {
@@ -90,7 +95,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts"
     }
   },
   "title": "Attribute Boosts",

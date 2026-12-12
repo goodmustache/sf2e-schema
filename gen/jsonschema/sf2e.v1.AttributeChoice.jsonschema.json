@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.AttributeChoice.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A choice among attributes.",
+  "description": "A choice among attributes.\n Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview\n A boost applies to a specific attribute modifier, to one in a limited list, or is a free boost.",
   "properties": {
     "attributes": {
       "items": {

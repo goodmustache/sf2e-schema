@@ -15,6 +15,9 @@ export declare const file_sf2e_v1_item: GenFile;
 
 /**
  * A weapon's damage: `dice` dice of `die` sides.
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Damage
+ * Rules: Starfinder Player Core › Equipment › Weapons › Damage Dice
+ * Rules: Starfinder Player Core › Playing the Game › Damage Types
  *
  * @generated from message sf2e.v1.WeaponDamage
  */
@@ -43,6 +46,12 @@ export declare const WeaponDamageSchema: GenMessage<WeaponDamage>;
 
 /**
  * Statistics of a weapon.
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Reload
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Magazine
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Expend
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Upgrades
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Group
  *
  * @generated from message sf2e.v1.WeaponStats
  */
@@ -53,39 +62,49 @@ export declare type WeaponStats = Message<"sf2e.v1.WeaponStats"> & {
   damage?: WeaponDamage | undefined;
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Group
+   * Rules: Starfinder Player Core › Equipment › Weapons › Critical Specialization Effects
+   *
    * @generated from field: string group_id = 2;
    */
   groupId: string;
 
   /**
    * Range increment in feet; unset for melee weapons.
+   * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range
    *
    * @generated from field: int32 range = 3;
    */
   range: number;
 
   /**
-   * Actions to reload.
+   * Interact actions to reload.
+   * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Reload
    *
    * @generated from field: int32 reload = 4;
    */
   reload: number;
 
   /**
-   * Rounds the magazine holds.
+   * Ammunition the magazine holds.
+   * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Magazine
    *
    * @generated from field: int32 magazine = 5;
    */
   magazine: number;
 
   /**
-   * Rounds expended per attack.
+   * Ammunition expended with each ranged Strike.
+   * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Expend
    *
    * @generated from field: int32 expend = 6;
    */
   expend: number;
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Upgrades
+   * Rules: Starfinder Player Core › Equipment › Weapon Upgrades
+   *
    * @generated from field: int32 upgrade_slots = 7;
    */
   upgradeSlots: number;
@@ -104,6 +123,12 @@ export declare const WeaponStatsSchema: GenMessage<WeaponStats>;
 
 /**
  * Statistics of armor.
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › AC Bonus
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Dexterity Modifier Cap (Dex Cap)
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Check Penalty
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Speed Penalty
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Strength
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Upgrades
  *
  * @generated from message sf2e.v1.ArmorStats
  */
@@ -129,6 +154,9 @@ export declare type ArmorStats = Message<"sf2e.v1.ArmorStats"> & {
   speedPenalty: number;
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Upgrades
+   * Rules: Starfinder Player Core › Equipment › Armor Upgrades
+   *
    * @generated from field: int32 upgrade_slots = 6;
    */
   upgradeSlots: number;
@@ -154,6 +182,10 @@ export declare const ArmorStatsSchema: GenMessage<ArmorStats>;
 
 /**
  * Statistics of a shield.
+ * Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › AC Bonus
+ * Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › Hardness
+ * Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › HP (BT)
+ * Rules: Starfinder Player Core › Equipment › Item Damage
  *
  * @generated from message sf2e.v1.ShieldStats
  */
@@ -174,6 +206,9 @@ export declare type ShieldStats = Message<"sf2e.v1.ShieldStats"> & {
   hp: number;
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Item Damage
+   * The book lists it with Hit Points in the HP (BT) column.
+   *
    * @generated from field: int32 broken_threshold = 4;
    */
   brokenThreshold: number;
@@ -187,6 +222,8 @@ export declare const ShieldStatsSchema: GenMessage<ShieldStats>;
 
 /**
  * A grade variant of an item.
+ * Rules: Starfinder Player Core › Equipment › Improving Equipment › Grades of Equipment
+ * Each grade is an improved version with its own level and Price.
  *
  * @generated from message sf2e.v1.ItemVariant
  */
@@ -215,6 +252,11 @@ export declare const ItemVariantSchema: GenMessage<ItemVariant>;
 
 /**
  * An item.
+ * Rules: Starfinder Player Core › Equipment › Item Level
+ * Rules: Starfinder Player Core › Equipment › Price
+ * Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk
+ * Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Hands
  *
  * @generated from message sf2e.v1.ItemBody
  */
@@ -240,6 +282,8 @@ export declare type ItemBody = Message<"sf2e.v1.ItemBody"> & {
   hands: number;
 
   /**
+   * Modelling choice: a free string, a stat-line label such as "worn" or "held in 1 hand"; the book has no usage field.
+   *
    * @generated from field: string usage = 5;
    */
   usage: string;

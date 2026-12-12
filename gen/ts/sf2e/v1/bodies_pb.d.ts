@@ -18,6 +18,8 @@ export declare const file_sf2e_v1_bodies: GenFile;
 /**
  * An ancestry. Speed, attribute boosts and flaws, and languages are effects
  * on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Hit Points
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Size
  *
  * @generated from message sf2e.v1.AncestryBody
  */
@@ -43,6 +45,9 @@ export declare const AncestryBodySchema: GenMessage<AncestryBody>;
 
 /**
  * A heritage. Without an ancestry it is a versatile heritage.
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Heritages
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Versatile Heritages › Playing a Versatile Heritage
+ * Modelling choice: an empty `ancestry_id` means a versatile heritage with no restriction; the book says versatile heritages are open to nearly any ancestry and may list restrictions.
  *
  * @generated from message sf2e.v1.HeritageBody
  */
@@ -61,6 +66,7 @@ export declare const HeritageBodySchema: GenMessage<HeritageBody>;
 
 /**
  * A background.
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Backgrounds
  *
  * @generated from message sf2e.v1.BackgroundBody
  */
@@ -75,6 +81,7 @@ export declare const BackgroundBodySchema: GenMessage<BackgroundBody>;
 
 /**
  * The features a class gains at one level.
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Advancement Table
  *
  * @generated from message sf2e.v1.ClassAdvancement
  */
@@ -98,6 +105,7 @@ export declare const ClassAdvancementSchema: GenMessage<ClassAdvancement>;
 
 /**
  * A place where a class picks a subclass.
+ * Modelling choice: the book has no "subclass" term; this generalises each class's pick (Envoy Leadership Style, Mystic Connection, Operative's Specialization, Soldier Fighting Style, Witchwarper Paradox). Solarian has no pick. Each class entity cites its own rule.
  *
  * @generated from message sf2e.v1.SubclassSlot
  */
@@ -135,12 +143,17 @@ export declare const SubclassSlotSchema: GenMessage<SubclassSlot>;
 
 /**
  * A class.
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Key Attribute
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Hit Points
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Advancement Table
  *
  * @generated from message sf2e.v1.ClassBody
  */
 export declare type ClassBody = Message<"sf2e.v1.ClassBody"> & {
   /**
    * Required on a whole entity (a container rule; see Entity.body).
+   * More than one when the class lets a player choose (the Witchwarper picks Intelligence or Charisma).
    *
    * @generated from field: repeated sf2e.v1.Attribute key_attributes = 1;
    */
@@ -152,6 +165,8 @@ export declare type ClassBody = Message<"sf2e.v1.ClassBody"> & {
   hpPerLevel: number;
 
   /**
+   * Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
+   *
    * @generated from field: sf2e.v1.Expr additional_skills = 3;
    */
   additionalSkills?: Expr | undefined;
@@ -203,6 +218,7 @@ export declare const SubclassBodySchema: GenMessage<SubclassBody>;
 
 /**
  * A class feature.
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features
  *
  * @generated from message sf2e.v1.ClassFeatureBody
  */
@@ -226,6 +242,9 @@ export declare const ClassFeatureBodySchema: GenMessage<ClassFeatureBody>;
 
 /**
  * A feat.
+ * Rules: Starfinder Player Core › Introduction › Format of Rules › Reading Rules
+ * Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions
+ * Rules: Starfinder Player Core › Playing the Game › Actions
  *
  * @generated from message sf2e.v1.FeatBody
  */
@@ -288,6 +307,8 @@ export declare const FeatBodySchema: GenMessage<FeatBody>;
 
 /**
  * A skill.
+ * Rules: Starfinder Player Core › Skills › Key Attribute
+ * Rules: Starfinder Player Core › Skills › Skills › Lore (Int)
  *
  * @generated from message sf2e.v1.SkillBody
  */
@@ -315,6 +336,9 @@ export declare const SkillBodySchema: GenMessage<SkillBody>;
 
 /**
  * A condition.
+ * Rules: Starfinder Player Core › Conditions Appendix › Condition Values
+ * Rules: Starfinder Player Core › Conditions Appendix › Overriding Conditions
+ * Each condition entity cites its own entry.
  *
  * @generated from message sf2e.v1.ConditionBody
  */
@@ -325,6 +349,8 @@ export declare type ConditionBody = Message<"sf2e.v1.ConditionBody"> & {
   hasValue: boolean;
 
   /**
+   * Modelling choice: only Dying has a maximum in the book; the schema generalises it.
+   *
    * @generated from field: int32 max_value = 2;
    */
   maxValue: number;
@@ -345,6 +371,7 @@ export declare const ConditionBodySchema: GenMessage<ConditionBody>;
 
 /**
  * A trait definition.
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Trait
  *
  * @generated from message sf2e.v1.TraitBody
  */
@@ -359,6 +386,10 @@ export declare const TraitBodySchema: GenMessage<TraitBody>;
 
 /**
  * A feat slot gained at a level.
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Class Feats
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Skill Feats
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › General Feats
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Ancestry Feats
  *
  * @generated from message sf2e.v1.FeatSlot
  */
@@ -382,6 +413,7 @@ export declare const FeatSlotSchema: GenMessage<FeatSlot>;
 
 /**
  * The highest proficiency rank reachable at a level.
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Skill Increases
  *
  * @generated from message sf2e.v1.MaxRankAtLevel
  */
@@ -405,26 +437,38 @@ export declare const MaxRankAtLevelSchema: GenMessage<MaxRankAtLevel>;
 
 /**
  * The character-advancement schedule.
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment
+ * Rules: Starfinder Player Core › Introduction › Leveling Up
  *
  * @generated from message sf2e.v1.ProgressionBody
  */
 export declare type ProgressionBody = Message<"sf2e.v1.ProgressionBody"> & {
   /**
+   * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
+   *
    * @generated from field: int32 level1_free_boosts = 1;
    */
   level1FreeBoosts: number;
 
   /**
+   * Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts
+   *
    * @generated from field: int32 alternate_ancestry_free_boosts = 2;
    */
   alternateAncestryFreeBoosts: number;
 
   /**
+   * Rules: Starfinder Player Core › Introduction › Leveling Up
+   *
    * @generated from field: repeated int32 boost_levels = 3;
    */
   boostLevels: number[];
 
   /**
+   * Rules: Starfinder Player Core › Introduction › Leveling Up
+   *
    * @generated from field: int32 boosts_per_level = 4;
    */
   boostsPerLevel: number;
@@ -446,6 +490,7 @@ export declare type ProgressionBody = Message<"sf2e.v1.ProgressionBody"> & {
 
   /**
    * What a new level-1 character starts with.
+   * Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment
    *
    * @generated from field: sf2e.v1.Price starting_wealth = 8;
    */
@@ -460,6 +505,8 @@ export declare const ProgressionBodySchema: GenMessage<ProgressionBody>;
 
 /**
  * A rules variant. Its changes are the entity's effects.
+ * Rules: Starfinder GM Core › Building Games › Variant Rules
+ * Each variant entity cites its own entry.
  *
  * @generated from message sf2e.v1.VariantBody
  */
@@ -474,6 +521,9 @@ export declare const VariantBodySchema: GenMessage<VariantBody>;
 
 /**
  * A spell.
+ * Rules: Starfinder Player Core › Spells › Spell Slots
+ * Rules: Starfinder Player Core › Spells › Cantrips
+ * Rules: Starfinder Player Core › Spells › Magical Traditions
  *
  * @generated from message sf2e.v1.SpellBody
  */
@@ -507,6 +557,7 @@ export declare const SpellBodySchema: GenMessage<SpellBody>;
 
 /**
  * A language.
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Languages
  *
  * @generated from message sf2e.v1.LanguageBody
  */
@@ -521,6 +572,8 @@ export declare const LanguageBodySchema: GenMessage<LanguageBody>;
 
 /**
  * A sense.
+ * Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Senses
+ * Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses
  *
  * @generated from message sf2e.v1.SenseBody
  */
@@ -535,6 +588,7 @@ export declare const SenseBodySchema: GenMessage<SenseBody>;
 
 /**
  * A movement type.
+ * Rules: Starfinder Player Core › Playing the Game › Movement › Movement Types
  *
  * @generated from message sf2e.v1.MovementBody
  */
@@ -549,6 +603,7 @@ export declare const MovementBodySchema: GenMessage<MovementBody>;
 
 /**
  * A damage type.
+ * Rules: Starfinder Player Core › Playing the Game › Damage Types
  *
  * @generated from message sf2e.v1.DamageTypeBody
  */
@@ -563,6 +618,7 @@ export declare const DamageTypeBodySchema: GenMessage<DamageTypeBody>;
 
 /**
  * A weapon group.
+ * Rules: Starfinder Player Core › Equipment › Weapons › Critical Specialization Effects
  *
  * @generated from message sf2e.v1.WeaponGroupBody
  */
@@ -577,6 +633,7 @@ export declare const WeaponGroupBodySchema: GenMessage<WeaponGroupBody>;
 
 /**
  * A magical tradition.
+ * Rules: Starfinder Player Core › Spells › Magical Traditions
  *
  * @generated from message sf2e.v1.TraditionBody
  */

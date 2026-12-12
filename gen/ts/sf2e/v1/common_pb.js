@@ -55,7 +55,8 @@ export const AttributeSchema = /*@__PURE__*/
   enumDesc(file_sf2e_v1_common, 0);
 
 /**
- * One of the six ability scores.
+ * One of the six attributes (each has a modifier).
+ * Rules: Starfinder Player Core › Introduction › Character Creation › The Six Attribute Modifiers
  *
  * @generated from enum sf2e.v1.Attribute
  */
@@ -70,6 +71,8 @@ export const ProficiencyRankSchema = /*@__PURE__*/
 
 /**
  * A proficiency rank.
+ * The bonus is the character's level plus 2, 4, 6 or 8 for trained, expert, master or legendary; untrained adds 0.
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
  *
  * @generated from enum sf2e.v1.ProficiencyRank
  */
@@ -84,6 +87,9 @@ export const BonusTypeSchema = /*@__PURE__*/
 
 /**
  * The type of a bonus or penalty.
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Penalties
+ * There is no proficiency value (see ProficiencyRank). GM Core's Automatic Bonus Progression variant adds a potency bonus type, which is not modelled.
  *
  * @generated from enum sf2e.v1.BonusType
  */
@@ -98,6 +104,7 @@ export const RaritySchema = /*@__PURE__*/
 
 /**
  * How common an entity is.
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Rarity
  *
  * @generated from enum sf2e.v1.Rarity
  */
@@ -112,6 +119,7 @@ export const SizeSchema = /*@__PURE__*/
 
 /**
  * A creature or object size category.
+ * Rules: Starfinder Player Core › Playing the Game › Movement › Size, Space, and Reach
  *
  * @generated from enum sf2e.v1.Size
  */
@@ -126,6 +134,10 @@ export const FeatCategorySchema = /*@__PURE__*/
 
 /**
  * The category of a feat or feat slot.
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Feat
+ * Rules: Starfinder Player Core › Feats › General Feats
+ * Rules: Starfinder Player Core › Classes › Archetypes
+ * Skill feats are a subcategory of general feats in the book, kept separate here.
  *
  * @generated from enum sf2e.v1.FeatCategory
  */
@@ -156,6 +168,8 @@ export const WeaponCategorySchema = /*@__PURE__*/
 
 /**
  * The proficiency category of a weapon.
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Categories
+ * Rules: Starfinder Player Core › Equipment › Weapons › Unarmed Attacks
  *
  * @generated from enum sf2e.v1.WeaponCategory
  */
@@ -170,6 +184,7 @@ export const ArmorCategorySchema = /*@__PURE__*/
 
 /**
  * The proficiency category of armor.
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Category
  *
  * @generated from enum sf2e.v1.ArmorCategory
  */
@@ -184,6 +199,8 @@ export const ItemGradeSchema = /*@__PURE__*/
 
 /**
  * The quality grade of an item.
+ * Rules: Starfinder Player Core › Equipment › Improving Equipment › Grades of Equipment
+ * Only armor, weapons, shields and items that list grades have them.
  *
  * @generated from enum sf2e.v1.ItemGrade
  */
@@ -198,6 +215,8 @@ export const ActionKindSchema = /*@__PURE__*/
 
 /**
  * What an action costs to use.
+ * Rules: Starfinder Player Core › Playing the Game › Actions
+ * Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions
  *
  * @generated from enum sf2e.v1.ActionKind
  */
@@ -212,6 +231,7 @@ export const BulkKindSchema = /*@__PURE__*/
 
 /**
  * How an item's bulk is expressed.
+ * Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk
  *
  * @generated from enum sf2e.v1.BulkKind
  */

@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.SkillBody.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A skill.",
+  "description": "A skill.\n Rules: Starfinder Player Core › Skills › Key Attribute\n Rules: Starfinder Player Core › Skills › Skills › Lore (Int)",
   "properties": {
     "attribute": {
       "description": "Required on a whole entity (a container rule; see Entity.body).",

@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.DamageAdjustment.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A resistance or weakness to a damage type.",
+  "description": "A resistance or weakness to a damage type.\n Rules: Starfinder Player Core › Playing the Game › Immunity, Weakness, and Resistance\n The highest applicable resistance applies.",
   "patternProperties": {
     "^(damage_type_id)$": {
       "minLength": 1,

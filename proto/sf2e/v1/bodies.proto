@@ -10,6 +10,8 @@ import "sf2e/v1/predicate.proto";
 
 // An ancestry. Speed, attribute boosts and flaws, and languages are effects
 // on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Hit Points
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Size
 message AncestryBody {
   reserved 3, 4, 5;
   reserved speed, boosts, languages;
@@ -23,20 +25,26 @@ message AncestryBody {
 }
 
 // A heritage. Without an ancestry it is a versatile heritage.
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Heritages
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Versatile Heritages › Playing a Versatile Heritage
+// Modelling choice: an empty `ancestry_id` means a versatile heritage with no restriction; the book says versatile heritages are open to nearly any ancestry and may list restrictions.
 message HeritageBody {
   string ancestry_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
 
 // A background.
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Backgrounds
 message BackgroundBody {}
 
 // The features a class gains at one level.
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Advancement Table
 message ClassAdvancement {
   int32 level = 1;
   repeated string feature_ids = 2 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
 
 // A place where a class picks a subclass.
+// Modelling choice: the book has no "subclass" term; this generalises each class's pick (Envoy Leadership Style, Mystic Connection, Operative's Specialization, Soldier Fighting Style, Witchwarper Paradox). Solarian has no pick. Each class entity cites its own rule.
 message SubclassSlot {
   // A local slug.
   string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
@@ -50,13 +58,19 @@ message SubclassSlot {
 }
 
 // A class.
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Key Attribute
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Hit Points
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Advancement Table
 message ClassBody {
   // Required on a whole entity (a container rule; see Entity.body).
+  // More than one when the class lets a player choose (the Witchwarper picks Intelligence or Charisma).
   repeated Attribute key_attributes = 1 [(buf.validate.field).repeated.items.enum = {
     defined_only: true
     not_in: [0]
   }];
   int32 hp_per_level = 2;
+  // Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
   Expr additional_skills = 3;
   repeated ClassAdvancement advancement = 4;
   repeated SubclassSlot subclass_slots = 5;
@@ -72,12 +86,16 @@ message SubclassBody {
 }
 
 // A class feature.
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features
 message ClassFeatureBody {
   string class_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   int32 level = 2;
 }
 
 // A feat.
+// Rules: Starfinder Player Core › Introduction › Format of Rules › Reading Rules
+// Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions
+// Rules: Starfinder Player Core › Playing the Game › Actions
 message FeatBody {
   int32 level = 1;
   // Required on a whole entity (a container rule; see Entity.body).
@@ -96,6 +114,8 @@ message FeatBody {
 }
 
 // A skill.
+// Rules: Starfinder Player Core › Skills › Key Attribute
+// Rules: Starfinder Player Core › Skills › Skills › Lore (Int)
 message SkillBody {
   // Required on a whole entity (a container rule; see Entity.body).
   Attribute attribute = 1 [(buf.validate.field).enum = {
@@ -107,17 +127,26 @@ message SkillBody {
 }
 
 // A condition.
+// Rules: Starfinder Player Core › Conditions Appendix › Condition Values
+// Rules: Starfinder Player Core › Conditions Appendix › Overriding Conditions
+// Each condition entity cites its own entry.
 message ConditionBody {
   bool has_value = 1;
+  // Modelling choice: only Dying has a maximum in the book; the schema generalises it.
   int32 max_value = 2;
   // Ids of the conditions this one overrides.
   repeated string overrides = 3 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
 
 // A trait definition.
+// Rules: Starfinder Player Core › Introduction › Key Terms › Trait
 message TraitBody {}
 
 // A feat slot gained at a level.
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Class Feats
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Skill Feats
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › General Feats
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Ancestry Feats
 message FeatSlot {
   int32 level = 1;
   FeatCategory category = 2 [
@@ -130,6 +159,7 @@ message FeatSlot {
 }
 
 // The highest proficiency rank reachable at a level.
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Skill Increases
 message MaxRankAtLevel {
   int32 level = 1;
   ProficiencyRank rank = 2 [
@@ -142,22 +172,36 @@ message MaxRankAtLevel {
 }
 
 // The character-advancement schedule.
+// Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
+// Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts
+// Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment
+// Rules: Starfinder Player Core › Introduction › Leveling Up
 message ProgressionBody {
+  // Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
   int32 level1_free_boosts = 1;
+  // Rules: Starfinder Player Core › Introduction › Character Creation › Alternate Ancestry Boosts
   int32 alternate_ancestry_free_boosts = 2;
+  // Rules: Starfinder Player Core › Introduction › Leveling Up
   repeated int32 boost_levels = 3;
+  // Rules: Starfinder Player Core › Introduction › Leveling Up
   int32 boosts_per_level = 4;
   repeated FeatSlot feat_slots = 5;
   repeated int32 skill_increase_levels = 6;
   repeated MaxRankAtLevel max_rank_by_level = 7;
   // What a new level-1 character starts with.
+  // Rules: Starfinder Player Core › Introduction › Character Creation › Step 8: Buy Equipment
   Price starting_wealth = 8;
 }
 
 // A rules variant. Its changes are the entity's effects.
+// Rules: Starfinder GM Core › Building Games › Variant Rules
+// Each variant entity cites its own entry.
 message VariantBody {}
 
 // A spell.
+// Rules: Starfinder Player Core › Spells › Spell Slots
+// Rules: Starfinder Player Core › Spells › Cantrips
+// Rules: Starfinder Player Core › Spells › Magical Traditions
 message SpellBody {
   int32 rank = 1;
   repeated string traditions = 2 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
@@ -166,19 +210,26 @@ message SpellBody {
 }
 
 // A language.
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Languages
 message LanguageBody {}
 
 // A sense.
+// Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Senses
+// Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses
 message SenseBody {}
 
 // A movement type.
+// Rules: Starfinder Player Core › Playing the Game › Movement › Movement Types
 message MovementBody {}
 
 // A damage type.
+// Rules: Starfinder Player Core › Playing the Game › Damage Types
 message DamageTypeBody {}
 
 // A weapon group.
+// Rules: Starfinder Player Core › Equipment › Weapons › Critical Specialization Effects
 message WeaponGroupBody {}
 
 // A magical tradition.
+// Rules: Starfinder Player Core › Spells › Magical Traditions
 message TraditionBody {}

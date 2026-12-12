@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.GrantSense.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Grants a sense.",
+  "description": "Grants a sense.\n Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Senses\n Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses",
   "patternProperties": {
     "^(sense_id)$": {
       "minLength": 1,
@@ -22,7 +22,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses › Scent\n Modelling choice: the book gives no range for darkvision or low-light vision; the range serves ranged senses such as scent or limited telepathy."
     },
     "senseId": {
       "minLength": 1,

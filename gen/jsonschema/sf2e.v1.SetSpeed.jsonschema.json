@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.SetSpeed.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Sets a movement speed.",
+  "description": "Sets a movement speed.\n Rules: Starfinder Player Core › Playing the Game › Movement › Movement Types › Speed\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Speed\n Penalties cannot reduce a Speed below 5 feet.",
   "patternProperties": {
     "^(movement_id)$": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",

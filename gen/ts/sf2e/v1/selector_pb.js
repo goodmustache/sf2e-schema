@@ -28,6 +28,14 @@ export const SelectorTargetSchema = /*@__PURE__*/
 
 /**
  * The kind of statistic selected.
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Defenses › Saving Throws
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Defenses › Armor Class
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Perception
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Step 9: Calculate Modifiers
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Initial Proficiencies
+ * Rules: Starfinder Player Core › Equipment › Weapons › Unarmed Attacks
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Category
+ * Rules: Starfinder Player Core › Conditions Appendix › Frightened
  *
  * @generated from enum sf2e.v1.SelectorTarget
  */

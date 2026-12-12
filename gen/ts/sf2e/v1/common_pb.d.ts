@@ -14,6 +14,9 @@ export declare const file_sf2e_v1_common: GenFile;
 
 /**
  * The cost, in actions, of using something.
+ * Rules: Starfinder Player Core › Playing the Game › Actions
+ * Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions
+ * A character regains three actions and one reaction each turn.
  *
  * @generated from message sf2e.v1.ActionCost
  */
@@ -39,6 +42,7 @@ export declare type ActionCost = Message<"sf2e.v1.ActionCost"> & {
 
   /**
    * Free text for `ACTION_KIND_ACTIVITY`, e.g. "1 minute".
+   * Rules: Starfinder Player Core › Playing the Game › Actions › Activities › Exploration and Downtime Activities
    *
    * @generated from field: string activity_text = 4;
    */
@@ -53,6 +57,9 @@ export declare const ActionCostSchema: GenMessage<ActionCost>;
 
 /**
  * A price.
+ * Rules: Starfinder Player Core › Equipment › Price
+ * Rules: Starfinder Player Core › Equipment › Credits and Currency
+ * A price of "-" (cannot be purchased) and a price of 0 (free) are not modelled.
  *
  * @generated from message sf2e.v1.Price
  */
@@ -65,7 +72,9 @@ export declare type Price = Message<"sf2e.v1.Price"> & {
   credits: number;
 
   /**
-   * Price in Universal Polymer Bonds.
+   * Price in Universal Polymer Base.
+   * Rules: Starfinder Player Core › Equipment › Universal Polymer Base (UPB)
+   * Modelling choice: credits are the usual price; UPBs are a currency in many settlements and can replace credits when crafting.
    *
    * @generated from field: int32 upb = 2;
    */
@@ -80,6 +89,7 @@ export declare const PriceSchema: GenMessage<Price>;
 
 /**
  * The bulk of an item.
+ * Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk
  *
  * @generated from message sf2e.v1.Bulk
  */
@@ -104,7 +114,9 @@ export declare type Bulk = Message<"sf2e.v1.Bulk"> & {
 export declare const BulkSchema: GenMessage<Bulk>;
 
 /**
- * A trait tag, optionally with a value (e.g. "range" with "30 feet").
+ * A trait tag, optionally with a value (e.g. "thrown" with "10 ft.").
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Trait
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Traits
  *
  * @generated from message sf2e.v1.Trait
  */
@@ -163,7 +175,8 @@ export declare type Provenance = Message<"sf2e.v1.Provenance"> & {
 export declare const ProvenanceSchema: GenMessage<Provenance>;
 
 /**
- * One of the six ability scores.
+ * One of the six attributes (each has a modifier).
+ * Rules: Starfinder Player Core › Introduction › Character Creation › The Six Attribute Modifiers
  *
  * @generated from enum sf2e.v1.Attribute
  */
@@ -211,6 +224,8 @@ export declare const AttributeSchema: GenEnum<Attribute>;
 
 /**
  * A proficiency rank.
+ * The bonus is the character's level plus 2, 4, 6 or 8 for trained, expert, master or legendary; untrained adds 0.
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
  *
  * @generated from enum sf2e.v1.ProficiencyRank
  */
@@ -253,6 +268,9 @@ export declare const ProficiencyRankSchema: GenEnum<ProficiencyRank>;
 
 /**
  * The type of a bonus or penalty.
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Penalties
+ * There is no proficiency value (see ProficiencyRank). GM Core's Automatic Bonus Progression variant adds a potency bonus type, which is not modelled.
  *
  * @generated from enum sf2e.v1.BonusType
  */
@@ -278,6 +296,8 @@ export enum BonusType {
   STATUS = 3,
 
   /**
+   * Modelling choice: the book has untyped penalties only, no untyped bonus; this value serves untyped penalties and flat adjustments.
+   *
    * @generated from enum value: BONUS_TYPE_UNTYPED = 4;
    */
   UNTYPED = 4,
@@ -290,6 +310,7 @@ export declare const BonusTypeSchema: GenEnum<BonusType>;
 
 /**
  * How common an entity is.
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Rarity
  *
  * @generated from enum sf2e.v1.Rarity
  */
@@ -327,6 +348,7 @@ export declare const RaritySchema: GenEnum<Rarity>;
 
 /**
  * A creature or object size category.
+ * Rules: Starfinder Player Core › Playing the Game › Movement › Size, Space, and Reach
  *
  * @generated from enum sf2e.v1.Size
  */
@@ -374,6 +396,10 @@ export declare const SizeSchema: GenEnum<Size>;
 
 /**
  * The category of a feat or feat slot.
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Feat
+ * Rules: Starfinder Player Core › Feats › General Feats
+ * Rules: Starfinder Player Core › Classes › Archetypes
+ * Skill feats are a subcategory of general feats in the book, kept separate here.
  *
  * @generated from enum sf2e.v1.FeatCategory
  */
@@ -404,6 +430,8 @@ export enum FeatCategory {
   GENERAL = 4,
 
   /**
+   * Modelling choice: Player Core calls these archetype class feats, taken in place of class feats; a separate category exists only under the GM Core Free Archetype variant.
+   *
    * @generated from enum value: FEAT_CATEGORY_ARCHETYPE = 5;
    */
   ARCHETYPE = 5,
@@ -535,6 +563,8 @@ export declare const EntityKindSchema: GenEnum<EntityKind>;
 
 /**
  * The proficiency category of a weapon.
+ * Rules: Starfinder Player Core › Equipment › Weapons › Weapon Categories
+ * Rules: Starfinder Player Core › Equipment › Weapons › Unarmed Attacks
  *
  * @generated from enum sf2e.v1.WeaponCategory
  */
@@ -545,6 +575,8 @@ export enum WeaponCategory {
   UNSPECIFIED = 0,
 
   /**
+   * Modelling choice: simple, martial and advanced are the book's weapon categories; unarmed attacks are a separate proficiency (the book says they aren't weapons).
+   *
    * @generated from enum value: WEAPON_CATEGORY_UNARMED = 1;
    */
   UNARMED = 1,
@@ -572,6 +604,7 @@ export declare const WeaponCategorySchema: GenEnum<WeaponCategory>;
 
 /**
  * The proficiency category of armor.
+ * Rules: Starfinder Player Core › Equipment › Armor › Armor Statistics › Category
  *
  * @generated from enum sf2e.v1.ArmorCategory
  */
@@ -609,6 +642,8 @@ export declare const ArmorCategorySchema: GenEnum<ArmorCategory>;
 
 /**
  * The quality grade of an item.
+ * Rules: Starfinder Player Core › Equipment › Improving Equipment › Grades of Equipment
+ * Only armor, weapons, shields and items that list grades have them.
  *
  * @generated from enum sf2e.v1.ItemGrade
  */
@@ -661,6 +696,8 @@ export declare const ItemGradeSchema: GenEnum<ItemGrade>;
 
 /**
  * What an action costs to use.
+ * Rules: Starfinder Player Core › Playing the Game › Actions
+ * Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions
  *
  * @generated from enum sf2e.v1.ActionKind
  */
@@ -689,6 +726,7 @@ export enum ActionKind {
 
   /**
    * A range of actions, `actions` to `max_actions`.
+   * Rules: Starfinder Player Core › Classes › Envoy › Class Features › Envoy Directives › Get ’Em!
    *
    * @generated from enum value: ACTION_KIND_RANGE = 4;
    */
@@ -696,6 +734,7 @@ export enum ActionKind {
 
   /**
    * A longer activity described by `activity_text`.
+   * Rules: Starfinder Player Core › Playing the Game › Actions › Activities › Exploration and Downtime Activities
    *
    * @generated from enum value: ACTION_KIND_ACTIVITY = 5;
    */
@@ -709,6 +748,7 @@ export declare const ActionKindSchema: GenEnum<ActionKind>;
 
 /**
  * How an item's bulk is expressed.
+ * Rules: Starfinder Player Core › Equipment › Carrying and Using Items › Bulk
  *
  * @generated from enum sf2e.v1.BulkKind
  */

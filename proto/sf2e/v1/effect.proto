@@ -10,16 +10,30 @@ import "sf2e/v1/predicate.proto";
 import "sf2e/v1/selector.proto";
 
 // When an effect is in force.
+// Rules: Starfinder Player Core › Equipment › Magic Items › Investing Magic Items
+// Rules: Starfinder Player Core › Equipment › Magic Items
+// Rules: Starfinder Player Core › Equipment › Weapon Upgrades
+// Rules: Starfinder Player Core › Equipment › Armor Upgrades
+// Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
 enum Activation {
   ACTIVATION_UNSPECIFIED = 0;
+  // Rules: Starfinder Player Core › Equipment › Magic Items
   ACTIVATION_PASSIVE = 1;
+  // Modelling choice: the core books have no stance or toggle rule.
   ACTIVATION_TOGGLED = 2;
+  // Rules: Starfinder Player Core › Equipment › Armor Upgrades
+  // Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
+  // Modelling choice: this value merges worn, held and carried, which the book distinguishes.
   ACTIVATION_WHILE_EQUIPPED = 3;
+  // Rules: Starfinder Player Core › Equipment › Magic Items › Investing Magic Items
   ACTIVATION_WHILE_INVESTED = 4;
+  // Rules: Starfinder Player Core › Equipment › Weapon Upgrades
+  // Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
   ACTIVATION_WHILE_WIELDED = 5;
 }
 
 // How a ChoiceFilter combines its traits.
+// Modelling choice: ANY and ALL are this schema's way to combine trait filters; the book has no such rule.
 enum TraitsMatch {
   TRAITS_MATCH_UNSPECIFIED = 0;
   TRAITS_MATCH_ANY = 1;
@@ -27,26 +41,42 @@ enum TraitsMatch {
 }
 
 // What happens when a granted proficiency is already held.
+// Rules: Starfinder Player Core › Introduction › Character Creation › Step 7: Record Class Details
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Backgrounds
+// Choosing a replacement skill applies to skills at 1st level only; the book has no general rule.
 enum OnRedundant {
   ON_REDUNDANT_UNSPECIFIED = 0;
+  // Modelling choice: the book has no rule for a redundant proficiency beyond the 1st-level skill case.
   ON_REDUNDANT_NONE = 1;
   ON_REDUNDANT_CHOOSE_SKILL = 2;
 }
 
 // How often a resource recharges.
+// Rules: Starfinder Player Core › Introduction › Format of Rules › Reading Rules
+// Rules: Starfinder Player Core › Equipment › Magic Items › Activating Items › Limited Activations
+// Rules: Starfinder Player Core › Spells › Focus Spells
+// Rules: Starfinder Player Core › Spells › Innate Spells
+// Modelling choice: this enum is a subset of the book's frequencies; the book also has per round, per minute, per hour and per session.
 enum Recharge {
   RECHARGE_UNSPECIFIED = 0;
   RECHARGE_DAILY = 1;
+  // Refocus restores 1 Focus Point; it is not a full reset.
   RECHARGE_TEN_MINUTES = 2;
+  // Modelling choice: no book source.
   RECHARGE_NEVER = 3;
 }
 
 // How a spellcasting entry prepares spells.
+// Rules: Starfinder Player Core › Spells › Spell Slots › Prepared Spells
+// Rules: Starfinder Player Core › Spells › Spell Slots › Spontaneous Spells
+// Rules: Starfinder Player Core › Spells › Innate Spells
+// Rules: Starfinder Player Core › Spells › Focus Spells
 enum SpellcastingKind {
   SPELLCASTING_KIND_UNSPECIFIED = 0;
   SPELLCASTING_KIND_PREPARED = 1;
   SPELLCASTING_KIND_SPONTANEOUS = 2;
   SPELLCASTING_KIND_INNATE = 3;
+  // Modelling choice: a focus pool is a source of points, not a preparation method; it is kept here for convenience.
   SPELLCASTING_KIND_FOCUS = 4;
 }
 
@@ -91,6 +121,9 @@ message Effect {
 }
 
 // A typed bonus or penalty to a statistic.
+// Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
+// Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Penalties
+// Bonuses of the same type do not stack: only the highest applies.
 message Modifier {
   Selector selector = 1 [(buf.validate.field).required = true];
   BonusType bonus_type = 2 [
@@ -139,6 +172,8 @@ message ChoiceSet {
   string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   string prompt = 2;
   Expr count = 3;
+  // Rules: Starfinder Player Core › Skills › Skills › Lore (Int)
+  // Each Lore subcategory counts as its own skill.
   bool allow_lore_topic = 4;
 
   oneof options {
@@ -150,16 +185,24 @@ message ChoiceSet {
 }
 
 // Selects the entities a choice may pick from.
+// Rules: Starfinder Player Core › Introduction › Key Terms › Rarity
+// Rules: Starfinder Player Core › Introduction › Key Terms › Trait
+// Rules: Starfinder Player Core › Spells › Magical Traditions
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Ancestry Feats
 message ChoiceFilter {
   reserved 1;
   reserved body_kind;
 
+  // Rules: Starfinder Player Core › Introduction › Key Terms › Trait
   repeated string traits = 2;
+  // Modelling choice: no book source; see TraitsMatch.
   TraitsMatch traits_match = 3 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
   }];
+  // Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Ancestry Feats
   Expr max_level = 4;
+  // Rules: Starfinder Player Core › Introduction › Key Terms › Rarity
   Rarity rarity = 5 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -172,10 +215,13 @@ message ChoiceFilter {
     not_in: [0]
   }];
   // Matches spells whose `traditions` contain this tradition id.
+  // Rules: Starfinder Player Core › Spells › Magical Traditions
   string tradition_id = 8 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
 
 // Grants a proficiency rank in a statistic.
+// Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
+// Rules: Starfinder Player Core › Introduction › Key Terms › Proficiency
 message GrantProficiency {
   Selector selector = 1 [(buf.validate.field).required = true];
   ProficiencyRank rank = 2 [
@@ -193,6 +239,8 @@ message GrantProficiency {
 }
 
 // A choice among attributes.
+// Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
+// A boost applies to a specific attribute modifier, to one in a limited list, or is a free boost.
 message AttributeChoice {
   repeated Attribute attributes = 1 [(buf.validate.field).repeated.items.enum = {
     defined_only: true
@@ -201,13 +249,19 @@ message AttributeChoice {
 }
 
 // Attribute boosts and flaws.
+// Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
+// Rules: Starfinder Player Core › Introduction › Character Creation › Step 6: Finish Attribute Modifiers
 message AttributeBoosts {
+  // Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts
   repeated Attribute fixed = 1 [(buf.validate.field).repeated.items.enum = {
     defined_only: true
     not_in: [0]
   }];
+  // Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts
   int32 free_count = 2;
+  // Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts
   repeated AttributeChoice choose_one_of = 3;
+  // Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Flaws
   repeated Attribute flaws = 4 [(buf.validate.field).repeated.items.enum = {
     defined_only: true
     not_in: [0]
@@ -215,27 +269,38 @@ message AttributeBoosts {
 }
 
 // Sets a movement speed.
+// Rules: Starfinder Player Core › Playing the Game › Movement › Movement Types › Speed
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Speed
+// Penalties cannot reduce a Speed below 5 feet.
 message SetSpeed {
   string movement_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   Expr value = 2 [(buf.validate.field).required = true];
 }
 
 // Grants a sense.
+// Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Senses
+// Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses
 message GrantSense {
   string sense_id = 1 [
     (buf.validate.field).required = true,
     (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
   ];
+  // Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses › Scent
+  // Modelling choice: the book gives no range for darkvision or low-light vision; the range serves ranged senses such as scent or limited telepathy.
   int32 range = 2;
 }
 
 // Grants languages.
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Languages
+// Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Languages
+// The number of additional languages can depend on the Intelligence modifier.
 message GrantLanguage {
   repeated string fixed = 1 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   Expr choice_count = 2;
 }
 
 // A tracked resource.
+// Modelling choice: a generic tracked resource with a maximum and a recharge is this schema's abstraction; the book gives each frequency in the feat or feature that uses it (Reading Rules, Frequency).
 message Resource {
   // A local slug.
   string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
@@ -250,6 +315,8 @@ message Resource {
 }
 
 // A resistance or weakness to a damage type.
+// Rules: Starfinder Player Core › Playing the Game › Immunity, Weakness, and Resistance
+// The highest applicable resistance applies.
 message DamageAdjustment {
   string damage_type_id = 1 [
     (buf.validate.field).required = true,
@@ -259,6 +326,8 @@ message DamageAdjustment {
 }
 
 // An immunity to a damage type, a condition, or effects with a trait.
+// Rules: Starfinder Player Core › Playing the Game › Immunity, Weakness, and Resistance
+// Immunity covers damage, conditions and effects with a trait.
 message Immunity {
   oneof target {
     option (buf.validate.oneof).required = true;
@@ -271,18 +340,26 @@ message Immunity {
 }
 
 // Spell slots of one rank.
+// Rules: Starfinder Player Core › Spells › Spell Slots
+// Per-class counts come from each class's spellcasting advancement table.
 message SpellSlots {
   int32 rank = 1;
   Expr count = 2;
 }
 
 // Grants a spellcasting entry.
+// Rules: Starfinder Player Core › Spells › Spell Slots
+// Rules: Starfinder Player Core › Spells › Magical Traditions
+// Rules: Starfinder Player Core › Spells › Innate Spells
+// Rules: Starfinder Player Core › Spells › Focus Spells
 message GrantSpellcasting {
   // A slug naming this entry, unique across the character's spellcasting
   // entries (not just this entity). SPELL_ATTACK and SPELL_DC selectors in any
   // of the character's entities use it as their key.
   string id = 6 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // Rules: Starfinder Player Core › Spells › Magical Traditions
   string tradition_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // Rules: Starfinder Player Core › Spells › Spell Slots
   SpellcastingKind kind = 2 [
     (buf.validate.field).required = true,
     (buf.validate.field).enum = {
@@ -291,6 +368,8 @@ message GrantSpellcasting {
     }
   ];
   // The spellcasting attribute. Unset means the class key attribute.
+  // Rules: Starfinder Player Core › Classes › Reading Class Entries › Key Attribute
+  // Rules: Starfinder Player Core › Spells › Innate Spells
   Attribute attribute = 3 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -304,8 +383,12 @@ message GrantSpellcasting {
 }
 
 // Grants a feat slot.
+// Rules: Starfinder Player Core › Introduction › Leveling Up › Leveling-Up Checklist
+// Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Class Feats
 message GrantFeatSlot {
   int32 level = 1;
+  // Rules: Starfinder GM Core › Building Games › Variant Rules › Free Archetype
+  // Rules: Starfinder Player Core › Classes › Archetypes
   FeatCategory category = 2 [
     (buf.validate.field).required = true,
     (buf.validate.field).enum = {

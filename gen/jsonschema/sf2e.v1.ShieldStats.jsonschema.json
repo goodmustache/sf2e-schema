@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ShieldStats.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Statistics of a shield.",
+  "description": "Statistics of a shield.\n Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › AC Bonus\n Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › Hardness\n Rules: Starfinder Player Core › Equipment › Shields › Shield Statistics › HP (BT)\n Rules: Starfinder Player Core › Equipment › Item Damage",
   "patternProperties": {
     "^(ac_bonus)$": {
       "anyOf": [
@@ -28,7 +28,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Equipment › Item Damage\n The book lists it with Hit Points in the HP (BT) column."
     }
   },
   "properties": {
@@ -56,7 +57,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Rules: Starfinder Player Core › Equipment › Item Damage\n The book lists it with Hit Points in the HP (BT) column."
     },
     "hardness": {
       "anyOf": [

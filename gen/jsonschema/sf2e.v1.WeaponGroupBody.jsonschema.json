@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.WeaponGroupBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A weapon group.",
+  "description": "A weapon group.\n Rules: Starfinder Player Core › Equipment › Weapons › Critical Specialization Effects",
   "properties": {},
   "title": "Weapon Group Body",
   "type": "object"

@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.WeaponStats.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Statistics of a weapon.",
+  "description": "Statistics of a weapon.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Reload\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Magazine\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Expend\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Upgrades\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Group",
   "properties": {
     "category": {
       "enum": [
@@ -18,34 +18,36 @@
       "$ref": "sf2e.v1.WeaponDamage.jsonschema.strict.json"
     },
     "expend": {
-      "description": "Rounds expended per attack.",
+      "description": "Ammunition expended with each ranged Strike.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Expend",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "groupId": {
+      "description": "Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Group\n Rules: Starfinder Player Core › Equipment › Weapons › Critical Specialization Effects",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
     "magazine": {
-      "description": "Rounds the magazine holds.",
+      "description": "Ammunition the magazine holds.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Magazine",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "range": {
-      "description": "Range increment in feet; unset for melee weapons.",
+      "description": "Range increment in feet; unset for melee weapons.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "reload": {
-      "description": "Actions to reload.",
+      "description": "Interact actions to reload.\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Reload",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "upgradeSlots": {
+      "description": "Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Upgrades\n Rules: Starfinder Player Core › Equipment › Weapon Upgrades",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"

@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.FeatBody.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A feat.",
+  "description": "A feat.\n Rules: Starfinder Player Core › Introduction › Format of Rules › Reading Rules\n Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions\n Rules: Starfinder Player Core › Playing the Game › Actions",
   "patternProperties": {
     "^(action_cost)$": {
       "$ref": "sf2e.v1.ActionCost.jsonschema.json"

@@ -160,6 +160,9 @@ export declare const EffectSchema: GenMessage<Effect>;
 
 /**
  * A typed bonus or penalty to a statistic.
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Penalties
+ * Bonuses of the same type do not stack: only the highest applies.
  *
  * @generated from message sf2e.v1.Modifier
  */
@@ -288,6 +291,9 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
   count?: Expr | undefined;
 
   /**
+   * Rules: Starfinder Player Core › Skills › Skills › Lore (Int)
+   * Each Lore subcategory counts as its own skill.
+   *
    * @generated from field: bool allow_lore_topic = 4;
    */
   allowLoreTopic: boolean;
@@ -318,26 +324,38 @@ export declare const ChoiceSetSchema: GenMessage<ChoiceSet>;
 
 /**
  * Selects the entities a choice may pick from.
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Rarity
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Trait
+ * Rules: Starfinder Player Core › Spells › Magical Traditions
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Ancestry Feats
  *
  * @generated from message sf2e.v1.ChoiceFilter
  */
 export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
   /**
+   * Rules: Starfinder Player Core › Introduction › Key Terms › Trait
+   *
    * @generated from field: repeated string traits = 2;
    */
   traits: string[];
 
   /**
+   * Modelling choice: no book source; see TraitsMatch.
+   *
    * @generated from field: sf2e.v1.TraitsMatch traits_match = 3;
    */
   traitsMatch: TraitsMatch;
 
   /**
+   * Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Ancestry Feats
+   *
    * @generated from field: sf2e.v1.Expr max_level = 4;
    */
   maxLevel?: Expr | undefined;
 
   /**
+   * Rules: Starfinder Player Core › Introduction › Key Terms › Rarity
+   *
    * @generated from field: sf2e.v1.Rarity rarity = 5;
    */
   rarity: Rarity;
@@ -358,6 +376,7 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
 
   /**
    * Matches spells whose `traditions` contain this tradition id.
+   * Rules: Starfinder Player Core › Spells › Magical Traditions
    *
    * @generated from field: string tradition_id = 8;
    */
@@ -372,6 +391,8 @@ export declare const ChoiceFilterSchema: GenMessage<ChoiceFilter>;
 
 /**
  * Grants a proficiency rank in a statistic.
+ * Rules: Starfinder Player Core › Playing the Game › Checks › Step 1: Roll d20 › Bonuses
+ * Rules: Starfinder Player Core › Introduction › Key Terms › Proficiency
  *
  * @generated from message sf2e.v1.GrantProficiency
  */
@@ -402,6 +423,8 @@ export declare const GrantProficiencySchema: GenMessage<GrantProficiency>;
 
 /**
  * A choice among attributes.
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
+ * A boost applies to a specific attribute modifier, to one in a limited list, or is a free boost.
  *
  * @generated from message sf2e.v1.AttributeChoice
  */
@@ -420,26 +443,36 @@ export declare const AttributeChoiceSchema: GenMessage<AttributeChoice>;
 
 /**
  * Attribute boosts and flaws.
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Step 6: Finish Attribute Modifiers
  *
  * @generated from message sf2e.v1.AttributeBoosts
  */
 export declare type AttributeBoosts = Message<"sf2e.v1.AttributeBoosts"> & {
   /**
+   * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts
+   *
    * @generated from field: repeated sf2e.v1.Attribute fixed = 1;
    */
   fixed: Attribute[];
 
   /**
+   * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts
+   *
    * @generated from field: int32 free_count = 2;
    */
   freeCount: number;
 
   /**
+   * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Boosts
+   *
    * @generated from field: repeated sf2e.v1.AttributeChoice choose_one_of = 3;
    */
   chooseOneOf: AttributeChoice[];
 
   /**
+   * Rules: Starfinder Player Core › Introduction › Character Creation › Attribute Modifier Overview › Attribute Flaws
+   *
    * @generated from field: repeated sf2e.v1.Attribute flaws = 4;
    */
   flaws: Attribute[];
@@ -453,6 +486,9 @@ export declare const AttributeBoostsSchema: GenMessage<AttributeBoosts>;
 
 /**
  * Sets a movement speed.
+ * Rules: Starfinder Player Core › Playing the Game › Movement › Movement Types › Speed
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Speed
+ * Penalties cannot reduce a Speed below 5 feet.
  *
  * @generated from message sf2e.v1.SetSpeed
  */
@@ -476,6 +512,8 @@ export declare const SetSpeedSchema: GenMessage<SetSpeed>;
 
 /**
  * Grants a sense.
+ * Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Senses
+ * Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses
  *
  * @generated from message sf2e.v1.GrantSense
  */
@@ -486,6 +524,9 @@ export declare type GrantSense = Message<"sf2e.v1.GrantSense"> & {
   senseId: string;
 
   /**
+   * Rules: Starfinder Player Core › Playing the Game › Perception and Detection › Special Senses › Scent
+   * Modelling choice: the book gives no range for darkvision or low-light vision; the range serves ranged senses such as scent or limited telepathy.
+   *
    * @generated from field: int32 range = 2;
    */
   range: number;
@@ -499,6 +540,9 @@ export declare const GrantSenseSchema: GenMessage<GrantSense>;
 
 /**
  * Grants languages.
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Languages
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Ancestry Entries › Languages
+ * The number of additional languages can depend on the Intelligence modifier.
  *
  * @generated from message sf2e.v1.GrantLanguage
  */
@@ -522,6 +566,7 @@ export declare const GrantLanguageSchema: GenMessage<GrantLanguage>;
 
 /**
  * A tracked resource.
+ * Modelling choice: a generic tracked resource with a maximum and a recharge is this schema's abstraction; the book gives each frequency in the feat or feature that uses it (Reading Rules, Frequency).
  *
  * @generated from message sf2e.v1.Resource
  */
@@ -552,6 +597,8 @@ export declare const ResourceSchema: GenMessage<Resource>;
 
 /**
  * A resistance or weakness to a damage type.
+ * Rules: Starfinder Player Core › Playing the Game › Immunity, Weakness, and Resistance
+ * The highest applicable resistance applies.
  *
  * @generated from message sf2e.v1.DamageAdjustment
  */
@@ -575,6 +622,8 @@ export declare const DamageAdjustmentSchema: GenMessage<DamageAdjustment>;
 
 /**
  * An immunity to a damage type, a condition, or effects with a trait.
+ * Rules: Starfinder Player Core › Playing the Game › Immunity, Weakness, and Resistance
+ * Immunity covers damage, conditions and effects with a trait.
  *
  * @generated from message sf2e.v1.Immunity
  */
@@ -613,6 +662,8 @@ export declare const ImmunitySchema: GenMessage<Immunity>;
 
 /**
  * Spell slots of one rank.
+ * Rules: Starfinder Player Core › Spells › Spell Slots
+ * Per-class counts come from each class's spellcasting advancement table.
  *
  * @generated from message sf2e.v1.SpellSlots
  */
@@ -636,6 +687,10 @@ export declare const SpellSlotsSchema: GenMessage<SpellSlots>;
 
 /**
  * Grants a spellcasting entry.
+ * Rules: Starfinder Player Core › Spells › Spell Slots
+ * Rules: Starfinder Player Core › Spells › Magical Traditions
+ * Rules: Starfinder Player Core › Spells › Innate Spells
+ * Rules: Starfinder Player Core › Spells › Focus Spells
  *
  * @generated from message sf2e.v1.GrantSpellcasting
  */
@@ -650,17 +705,23 @@ export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
   id: string;
 
   /**
+   * Rules: Starfinder Player Core › Spells › Magical Traditions
+   *
    * @generated from field: string tradition_id = 1;
    */
   traditionId: string;
 
   /**
+   * Rules: Starfinder Player Core › Spells › Spell Slots
+   *
    * @generated from field: sf2e.v1.SpellcastingKind kind = 2;
    */
   kind: SpellcastingKind;
 
   /**
    * The spellcasting attribute. Unset means the class key attribute.
+   * Rules: Starfinder Player Core › Classes › Reading Class Entries › Key Attribute
+   * Rules: Starfinder Player Core › Spells › Innate Spells
    *
    * @generated from field: sf2e.v1.Attribute attribute = 3;
    */
@@ -695,6 +756,8 @@ export declare const GrantSpellcastingSchema: GenMessage<GrantSpellcasting>;
 
 /**
  * Grants a feat slot.
+ * Rules: Starfinder Player Core › Introduction › Leveling Up › Leveling-Up Checklist
+ * Rules: Starfinder Player Core › Classes › Reading Class Entries › Class Features › Class Feats
  *
  * @generated from message sf2e.v1.GrantFeatSlot
  */
@@ -705,6 +768,9 @@ export declare type GrantFeatSlot = Message<"sf2e.v1.GrantFeatSlot"> & {
   level: number;
 
   /**
+   * Rules: Starfinder GM Core › Building Games › Variant Rules › Free Archetype
+   * Rules: Starfinder Player Core › Classes › Archetypes
+   *
    * @generated from field: sf2e.v1.FeatCategory category = 2;
    */
   category: FeatCategory;
@@ -718,6 +784,11 @@ export declare const GrantFeatSlotSchema: GenMessage<GrantFeatSlot>;
 
 /**
  * When an effect is in force.
+ * Rules: Starfinder Player Core › Equipment › Magic Items › Investing Magic Items
+ * Rules: Starfinder Player Core › Equipment › Magic Items
+ * Rules: Starfinder Player Core › Equipment › Weapon Upgrades
+ * Rules: Starfinder Player Core › Equipment › Armor Upgrades
+ * Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
  *
  * @generated from enum sf2e.v1.Activation
  */
@@ -728,26 +799,39 @@ export enum Activation {
   UNSPECIFIED = 0,
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Magic Items
+   *
    * @generated from enum value: ACTIVATION_PASSIVE = 1;
    */
   PASSIVE = 1,
 
   /**
+   * Modelling choice: the core books have no stance or toggle rule.
+   *
    * @generated from enum value: ACTIVATION_TOGGLED = 2;
    */
   TOGGLED = 2,
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Armor Upgrades
+   * Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
+   * Modelling choice: this value merges worn, held and carried, which the book distinguishes.
+   *
    * @generated from enum value: ACTIVATION_WHILE_EQUIPPED = 3;
    */
   WHILE_EQUIPPED = 3,
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Magic Items › Investing Magic Items
+   *
    * @generated from enum value: ACTIVATION_WHILE_INVESTED = 4;
    */
   WHILE_INVESTED = 4,
 
   /**
+   * Rules: Starfinder Player Core › Equipment › Weapon Upgrades
+   * Rules: Starfinder Player Core › Equipment › Items and Sizes › Wielding Items
+   *
    * @generated from enum value: ACTIVATION_WHILE_WIELDED = 5;
    */
   WHILE_WIELDED = 5,
@@ -760,6 +844,7 @@ export declare const ActivationSchema: GenEnum<Activation>;
 
 /**
  * How a ChoiceFilter combines its traits.
+ * Modelling choice: ANY and ALL are this schema's way to combine trait filters; the book has no such rule.
  *
  * @generated from enum sf2e.v1.TraitsMatch
  */
@@ -787,6 +872,9 @@ export declare const TraitsMatchSchema: GenEnum<TraitsMatch>;
 
 /**
  * What happens when a granted proficiency is already held.
+ * Rules: Starfinder Player Core › Introduction › Character Creation › Step 7: Record Class Details
+ * Rules: Starfinder Player Core › Ancestries & Backgrounds › Backgrounds
+ * Choosing a replacement skill applies to skills at 1st level only; the book has no general rule.
  *
  * @generated from enum sf2e.v1.OnRedundant
  */
@@ -797,6 +885,8 @@ export enum OnRedundant {
   UNSPECIFIED = 0,
 
   /**
+   * Modelling choice: the book has no rule for a redundant proficiency beyond the 1st-level skill case.
+   *
    * @generated from enum value: ON_REDUNDANT_NONE = 1;
    */
   NONE = 1,
@@ -814,6 +904,11 @@ export declare const OnRedundantSchema: GenEnum<OnRedundant>;
 
 /**
  * How often a resource recharges.
+ * Rules: Starfinder Player Core › Introduction › Format of Rules › Reading Rules
+ * Rules: Starfinder Player Core › Equipment › Magic Items › Activating Items › Limited Activations
+ * Rules: Starfinder Player Core › Spells › Focus Spells
+ * Rules: Starfinder Player Core › Spells › Innate Spells
+ * Modelling choice: this enum is a subset of the book's frequencies; the book also has per round, per minute, per hour and per session.
  *
  * @generated from enum sf2e.v1.Recharge
  */
@@ -829,11 +924,15 @@ export enum Recharge {
   DAILY = 1,
 
   /**
+   * Refocus restores 1 Focus Point; it is not a full reset.
+   *
    * @generated from enum value: RECHARGE_TEN_MINUTES = 2;
    */
   TEN_MINUTES = 2,
 
   /**
+   * Modelling choice: no book source.
+   *
    * @generated from enum value: RECHARGE_NEVER = 3;
    */
   NEVER = 3,
@@ -846,6 +945,10 @@ export declare const RechargeSchema: GenEnum<Recharge>;
 
 /**
  * How a spellcasting entry prepares spells.
+ * Rules: Starfinder Player Core › Spells › Spell Slots › Prepared Spells
+ * Rules: Starfinder Player Core › Spells › Spell Slots › Spontaneous Spells
+ * Rules: Starfinder Player Core › Spells › Innate Spells
+ * Rules: Starfinder Player Core › Spells › Focus Spells
  *
  * @generated from enum sf2e.v1.SpellcastingKind
  */
@@ -871,6 +974,8 @@ export enum SpellcastingKind {
   INNATE = 3,
 
   /**
+   * Modelling choice: a focus pool is a source of points, not a preparation method; it is kept here for convenience.
+   *
    * @generated from enum value: SPELLCASTING_KIND_FOCUS = 4;
    */
   FOCUS = 4,

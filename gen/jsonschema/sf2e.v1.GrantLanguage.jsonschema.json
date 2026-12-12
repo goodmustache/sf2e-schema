@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.GrantLanguage.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Grants languages.",
+  "description": "Grants languages.\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Languages\n Rules: Starfinder Player Core › Ancestries \u0026 Backgrounds › Ancestry Entries › Languages\n The number of additional languages can depend on the Intelligence modifier.",
   "patternProperties": {
     "^(choice_count)$": {
       "$ref": "sf2e.v1.Expr.jsonschema.json"

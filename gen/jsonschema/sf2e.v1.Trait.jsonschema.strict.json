@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.Trait.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A trait tag, optionally with a value (e.g. \"range\" with \"30 feet\").",
+  "description": "A trait tag, optionally with a value (e.g. \"thrown\" with \"10 ft.\").\n Rules: Starfinder Player Core › Introduction › Key Terms › Trait\n Rules: Starfinder Player Core › Equipment › Weapons › Weapon Traits",
   "properties": {
     "name": {
       "minLength": 1,

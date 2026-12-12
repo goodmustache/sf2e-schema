@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.SubclassSlot.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A place where a class picks a subclass.",
+  "description": "A place where a class picks a subclass.\n Modelling choice: the book has no \"subclass\" term; this generalises each class's pick (Envoy Leadership Style, Mystic Connection, Operative's Specialization, Soldier Fighting Style, Witchwarper Paradox). Solarian has no pick. Each class entity cites its own rule.",
   "properties": {
     "id": {
       "description": "A local slug.",

@@ -2,10 +2,10 @@
   "$id": "sf2e.v1.ActionCost.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The cost, in actions, of using something.",
+  "description": "The cost, in actions, of using something.\n Rules: Starfinder Player Core › Playing the Game › Actions\n Rules: Starfinder Player Core › Introduction › Format of Rules › Understanding Actions\n A character regains three actions and one reaction each turn.",
   "patternProperties": {
     "^(activity_text)$": {
-      "description": "Free text for `ACTION_KIND_ACTIVITY`, e.g. \"1 minute\".",
+      "description": "Free text for `ACTION_KIND_ACTIVITY`, e.g. \"1 minute\".\n Rules: Starfinder Player Core › Playing the Game › Actions › Activities › Exploration and Downtime Activities",
       "type": "string"
     },
     "^(max_actions)$": {
@@ -39,7 +39,7 @@
       "description": "Number of actions (or the minimum, for `ACTION_KIND_RANGE`)."
     },
     "activityText": {
-      "description": "Free text for `ACTION_KIND_ACTIVITY`, e.g. \"1 minute\".",
+      "description": "Free text for `ACTION_KIND_ACTIVITY`, e.g. \"1 minute\".\n Rules: Starfinder Player Core › Playing the Game › Actions › Activities › Exploration and Downtime Activities",
       "type": "string"
     },
     "kind": {
