@@ -190,7 +190,8 @@ export declare type ClassBody = Message<"sf2e.v1.ClassBody"> & {
    * The trait of this class's class feats (a trait name, as in `ChoiceFilter.traits`).
    * A class slot takes a class feat only when the feat carries it; an archetype
    * feat taken in a class slot does not have it. Required on a whole entity (a
-   * container rule; see Entity.body).
+   * container rule; see Entity.body). `trait.<class_trait>` must be a trait
+   * entity (reference closure).
    *
    * @generated from field: string class_trait = 6;
    */

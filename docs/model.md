@@ -135,7 +135,7 @@ An ancestry feat is a feat entity carrying a trait, and the character may pick a
 
 `ProgressionBody.lineageTrait` names the trait that marks a lineage feat: a character has at most one feat with it, and takes it only at level 1.
 
-Trait names in these fields are slugs, and each of `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits` and `ProgressionBody.lineageTrait` must resolve to `trait.<name>`.
+Trait names in these fields are slugs, and each of `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait` and `ClassBody.classTrait` must resolve to `trait.<name>`.
 
 ## Reference conventions
 
@@ -175,7 +175,7 @@ Some references travel in general-purpose string fields that the schema does not
 | `TERM_KIND_TOGGLE_ACTIVE` | A `toggleId` (local slug) in the same entity. |
 | `TERM_KIND_PROFICIENCY_AT_LEAST` | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`. |
 
-Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`) follow the same rule: `trait.<name>` must be a trait entity.
+Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`) follow the same rule: `trait.<name>` must be a trait entity.
 
 ### `Ref`
 
@@ -336,7 +336,7 @@ Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, 
 - `Selector.key` when `target` is `SELECTOR_TARGET_SKILL`, `SELECTOR_TARGET_SPEED`, `SELECTOR_TARGET_STRIKE_ATTACK` or `SELECTOR_TARGET_STRIKE_DAMAGE`;
 - `Term.value` when `kind` is `TERM_KIND_SELF_CONDITION`, `TERM_KIND_HAS_ENTITY`, `TERM_KIND_WEAPON_GROUP` or `TERM_KIND_CHOICE_EQUALS`;
 - the `entityId` of a `PresetPick` and of a `GrantProficiency.redundantGrant` (a `GrantEntity`, so its `entityId` is already a key above);
-- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait` and `Term.value` for the `*_TRAIT` kinds;
+- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait` and `Term.value` for the `*_TRAIT` kinds;
 - `trait.holy` and `trait.unholy` whenever a `GrantSanctification` effect is present (convention ids, no field names them).
 
 `choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool`) and `toggleId` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.

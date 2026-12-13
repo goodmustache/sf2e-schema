@@ -411,7 +411,7 @@ function collectRefs(node: unknown, parent: string, out: Set<string>, stray: str
   for (const [k, v] of Object.entries(obj)) {
     if (CLOSURE_KEY_SET.has(k) || CLOSURE_KEY_SET.has(`${parent}.${k}`)) add(v);
     else if ((k === "traits" || k === "featTraits") && Array.isArray(v)) v.forEach(addTrait);
-    else if ((k === "trait" || k === "lineageTrait") && typeof v === "string") addTrait(v);
+    else if ((k === "trait" || k === "lineageTrait" || k === "classTrait") && typeof v === "string") addTrait(v);
     else if (/Ids?$/.test(k) && !LOCAL_ID_KEYS.has(k)) stray.push(k);
     collectRefs(v, k, out, stray);
   }
@@ -743,6 +743,9 @@ describe("reference closure (MODEL-018)", () => {
       ["trait.missing-lineage", (b) => {
         (entity(b, "progression.standard").progression as Obj).lineageTrait = "missing-lineage";
       }],
+      ["trait.missing-class", (b) => {
+        (entity(b, "class.example-caster").class as Obj).classTrait = "missing-class";
+      }],
       ["skill.missing-divine", (b) => {
         b.entities.push({ id: "deity.example", deity: { divineSkillIds: ["skill.missing-divine"] } });
       }],
@@ -764,6 +767,18 @@ describe("reference closure (MODEL-018)", () => {
       mutate(b);
       expect(closureReport(b).unresolved, ref).toEqual([ref]);
     }
+  });
+});
+
+describe("class trait in the closure (MODEL-018)", () => {
+  it("[MODEL-018] ClassBody.classTrait resolves when its trait entity exists and is reported when it does not", () => {
+    const b = structuredClone(l1());
+    const cls = b.entities.find((e) => e.id === "class.example-caster")! as unknown as { class: { classTrait: string } };
+    expect(cls.class.classTrait).toBe("example-caster");
+    expect(closureReport(b).refs.has("trait.example-caster")).toBe(true);
+    expect(closureReport(b).unresolved).toEqual([]);
+    b.entities = b.entities.filter((e) => e.id !== "trait.example-caster");
+    expect(closureReport(b).unresolved).toEqual(["trait.example-caster"]);
   });
 });
 
@@ -1431,11 +1446,11 @@ describe("feat pools, lineage trait and the checks-and-DCs selector (MODEL-044, 
   it("[MODEL-018] [MODEL-044] [MODEL-045] feat traits join the reference closure as trait.<name>", () => {
     const refs = new Set<string>();
     const stray: string[] = [];
-    collectRefs([{ ancestry: { featTraits: ["example"] } }, { heritage: { featTraits: ["example-versatile"] } }, { grantFeatPool: { traits: ["other"] } }, { progression: { lineageTrait: "example-lineage" } }], "", refs, stray);
-    expect([...refs].sort()).toEqual(["trait.example", "trait.example-lineage", "trait.example-versatile", "trait.other"]);
+    collectRefs([{ ancestry: { featTraits: ["example"] } }, { heritage: { featTraits: ["example-versatile"] } }, { grantFeatPool: { traits: ["other"] } }, { progression: { lineageTrait: "example-lineage" } }, { class: { classTrait: "example-class" } }], "", refs, stray);
+    expect([...refs].sort()).toEqual(["trait.example", "trait.example-class", "trait.example-lineage", "trait.example-versatile", "trait.other"]);
     expect(stray).toEqual([]);
-    expectLine(docSection(readDoc("model.md"), "### Reference closure"), ["`AncestryBody.featTraits`", "`HeritageBody.featTraits`", "`GrantFeatPool.traits`", "`ProgressionBody.lineageTrait`"]);
-    expectLine(readDoc("specs", "data-model.md"), ["MODEL-018", "`AncestryBody.featTraits`", "`GrantFeatPool.traits`", "`ProgressionBody.lineageTrait`"]);
+    expectLine(docSection(readDoc("model.md"), "### Reference closure"), ["`AncestryBody.featTraits`", "`HeritageBody.featTraits`", "`GrantFeatPool.traits`", "`ProgressionBody.lineageTrait`", "`ClassBody.classTrait`"]);
+    expectLine(readDoc("specs", "data-model.md"), ["MODEL-018", "`AncestryBody.featTraits`", "`GrantFeatPool.traits`", "`ProgressionBody.lineageTrait`", "`ClassBody.classTrait`"]);
   });
 
   it("[MODEL-045] GrantFeatPool is an Effect.kind member; the fixtures set traits or fromChoice", async () => {

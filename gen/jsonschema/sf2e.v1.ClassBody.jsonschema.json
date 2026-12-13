@@ -8,7 +8,7 @@
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     },
     "^(class_trait)$": {
-      "description": "The trait of this class's class feats (a trait name, as in `ChoiceFilter.traits`).\n A class slot takes a class feat only when the feat carries it; an archetype\n feat taken in a class slot does not have it. Required on a whole entity (a\n container rule; see Entity.body).",
+      "description": "The trait of this class's class feats (a trait name, as in `ChoiceFilter.traits`).\n A class slot takes a class feat only when the feat carries it; an archetype\n feat taken in a class slot does not have it. Required on a whole entity (a\n container rule; see Entity.body). `trait.\u003cclass_trait\u003e` must be a trait\n entity (reference closure).",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
@@ -68,7 +68,7 @@
       "type": "array"
     },
     "classTrait": {
-      "description": "The trait of this class's class feats (a trait name, as in `ChoiceFilter.traits`).\n A class slot takes a class feat only when the feat carries it; an archetype\n feat taken in a class slot does not have it. Required on a whole entity (a\n container rule; see Entity.body).",
+      "description": "The trait of this class's class feats (a trait name, as in `ChoiceFilter.traits`).\n A class slot takes a class feat only when the feat carries it; an archetype\n feat taken in a class slot does not have it. Required on a whole entity (a\n container rule; see Entity.body). `trait.\u003cclass_trait\u003e` must be a trait\n entity (reference closure).",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
