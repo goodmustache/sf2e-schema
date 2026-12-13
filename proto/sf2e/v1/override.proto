@@ -61,6 +61,11 @@ message Override {
     expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.class) || size(this.entity.class.key_attributes) > 0)"
   };
   option (buf.validate.message).cel = {
+    id: "override.replace_entity_class_class_trait"
+    message: "a REPLACE override's entity must set class.classTrait"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.class) || size(this.entity.class.class_trait) > 0)"
+  };
+  option (buf.validate.message).cel = {
     id: "override.replace_entity_subclass_class_id"
     message: "a REPLACE override's entity must set subclass.classId"
     expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.subclass) || size(this.entity.subclass.class_id) > 0)"

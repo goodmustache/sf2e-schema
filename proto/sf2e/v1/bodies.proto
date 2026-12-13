@@ -206,6 +206,43 @@ message ClassBody {
   }];
   repeated ClassAdvancement advancement = 4;
   repeated SubclassSlot subclass_slots = 5;
+  // The trait of this class's class feats (a trait name, as in `ChoiceFilter.traits`).
+  // A class slot takes a class feat only when the feat carries it; an archetype
+  // feat taken in a class slot does not have it. Required on a whole entity (a
+  // container rule; see Entity.body).
+  string class_trait = 6 [
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$",
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Reading Class Entries",
+          "Class Features",
+          "Class Feats"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Archetypes",
+          "Additional Feats"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Glossary & Index",
+          "envoy (trait)"
+        ]
+      }
+    }
+  ];
 }
 
 // A subclass.

@@ -185,6 +185,16 @@ export declare type ClassBody = Message<"sf2e.v1.ClassBody"> & {
    * @generated from field: repeated sf2e.v1.SubclassSlot subclass_slots = 5;
    */
   subclassSlots: SubclassSlot[];
+
+  /**
+   * The trait of this class's class feats (a trait name, as in `ChoiceFilter.traits`).
+   * A class slot takes a class feat only when the feat carries it; an archetype
+   * feat taken in a class slot does not have it. Required on a whole entity (a
+   * container rule; see Entity.body).
+   *
+   * @generated from field: string class_trait = 6;
+   */
+  classTrait: string;
 };
 
 /**
