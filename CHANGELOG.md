@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+One new required field for class feat slots (existing class data must add it), and a comment fix.
+
+- `ClassBody.classTrait` (a trait name) is the trait of the class's class feats; a class slot takes a class feat only when it carries it. It is required on a whole entity (MODEL-032): a class entity or class REPLACE override without it fails `release_bundle.entity_class_class_trait` or `override.replace_entity_class_class_trait`. Migration: add `classTrait`, the class's trait name, to every class entity and every class REPLACE override.
+- Fixed the `GrantProficiency.redundantGrant` comment and model docs: the grant applies when the skill is already trained at that rank or better (MODEL-038). `OnRedundant` carries this as a modelling choice ([RULING-025](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-025)).
+
 ## 0.5.0
 
 Choices, grants, deities, feat pools and rulings suffixes for level-1 character building. All changes are additive on the wire and in JSON: existing data stays valid.
