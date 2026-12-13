@@ -50,6 +50,19 @@ describe("repository hygiene", () => {
     expect(res).toMatchObject({ status: 1, stdout: `ERROR forbidden file is tracked: ${JSON.stringify(bad)}\n`, stderr: "" });
   });
 
+  it("[SCHEMA-006] repo-guard reads paths relative to the directory it runs in within GIT_WORK_TREE", () => {
+    // Kills ls-files --full-name (paths relative to the top) and dropping GIT_DIR or GIT_WORK_TREE from git's environment.
+    const dir = guarded({ "sub/y.pdf": "x", "x.pdf": "x" });
+    // The legal checks read the directory it runs in, so the notices are copied there too.
+    for (const f of ["LICENSE", "NOTICE", "LEGAL.md"]) copyFileSync(join(REPO, f), join(dir, "sub", f));
+    // The git dir lives outside the work tree, so repo-guard finds the repository only through GIT_DIR.
+    const gitDir = join(tempDir("repo-guard-gitdir-"), "repo.git");
+    cpSync(join(dir, ".git"), gitDir, { recursive: true });
+    rmSync(join(dir, ".git"), { recursive: true });
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: join(dir, "sub"), encoding: "utf8", env: testEnv({ GIT_DIR: gitDir, GIT_WORK_TREE: dir }) });
+    expect(res).toMatchObject({ status: 1, stdout: 'ERROR forbidden file is tracked: "y.pdf"\n', stderr: "" });
+  });
+
   /** A git repository (no legal notices) with `files` written and `staged` staged, ignoring PDFs and raw/ as this repository does. */
   function staging(files: Record<string, string>, ...staged: string[]): string {
     const dir = tempTree({ ".gitignore": "*.pdf\nraw/\n", ...files });
@@ -193,8 +206,8 @@ describe("repository hygiene", () => {
     expect(commits(dir, sha["merge"], "--not", sha["side"], sha["main"])).toMatchObject({ status: 1, stdout: inCommit(sha["merge"], "m.pdf"), stderr: "" });
   });
 
-  it("[SCHEMA-007] repo-guard --commits leaves out commits on a branch or a tag", () => {
-    // Kills dropping the revisions after the first: --not --branches --tags is what the reference-transaction hook passes.
+  it("[SCHEMA-006] repo-guard --commits leaves out commits on a branch or a tag", () => {
+    // Kills dropping the revisions after the first: the reference-transaction hook passes --not --branches.
     const { dir, sha } = history([
       ["a", "echo x > a.pdf && git add -f a.pdf"],
       ["b", "echo x > b.txt && git add b.txt"],
@@ -204,7 +217,7 @@ describe("repository hygiene", () => {
     expect(commits(dir, sha["b"], "--not", "--branches")).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
   });
 
-  it("[SCHEMA-007] repo-guard --commits ignores replace refs", () => {
+  it("[SCHEMA-006] repo-guard --commits ignores replace refs", () => {
     // `git replace b a` would make rev-list and diff-tree read a in b's place; kills honouring refs/replace.
     const { dir, sha } = history([
       ["a", "echo x > a.txt && git add a.txt"],
