@@ -114,7 +114,7 @@ jobs:
       - name: Lint
         run: bun run lint
 
-      - name: Buf breaking (against latest release tag)
+      - name: Buf breaking
         run: bun run breaking
 
       - name: Generated code is up to date
