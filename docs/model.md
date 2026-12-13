@@ -605,7 +605,7 @@ grantProficiency:
 
 ### `grantProficiency` (grant-proficiency-redundant-grant)
 
-From `test/fixtures/valid/effect/grant-proficiency-redundant-grant.yaml`. With `ON_REDUNDANT_GRANT_ENTITY`, a character already trained in the skill gets `redundantGrant` instead; it is set exactly with that value, and its `presets` can name the skill.
+From `test/fixtures/valid/effect/grant-proficiency-redundant-grant.yaml`. With `ON_REDUNDANT_GRANT_ENTITY`, a character already trained in the skill at that rank or better gets `redundantGrant` instead; it is set exactly with that value, and its `presets` can name the skill.
 
 ```yaml
 activation: ACTIVATION_PASSIVE
