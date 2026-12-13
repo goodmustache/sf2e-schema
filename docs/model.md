@@ -207,7 +207,7 @@ Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.
 
 A feat slot's `FeatCategory` says which feats fill it (*Starfinder Player Core*, pp. 41, 100, 174, 211, 215, 453; *Starfinder GM Core*, p. 84):
 
-- A class slot takes a class feat, or an archetype class feat (`FEAT_CATEGORY_ARCHETYPE`), within the slot's level and trait limits: "an archetype feat is subject to any restrictions on the class feat it replaces".
+- A class slot takes a class feat carrying the class's `classTrait`, within the slot's level limit, or an archetype class feat (`FEAT_CATEGORY_ARCHETYPE`, which does not carry the class trait) within the restrictions of the class feat it replaces: "an archetype feat is subject to any restrictions on the class feat it replaces".
 - A skill slot takes a skill feat, or an archetype feat with the skill trait if the character has that archetype's dedication feat.
 - A general slot takes a general feat or a skill feat.
 - An ancestry slot takes an ancestry feat the character can select: normally their own ancestry's, or another ancestry's through a feat such as Adopted Ancestry.
@@ -315,7 +315,7 @@ Rules for consumers:
 - **Required oneofs are enforced only by protovalidate.** `buf.validate.oneof.required` (on `Expr.value`, `Predicate.test`, `Effect.kind`, `GrantEntity.source`, `ChoicePreset.value`, `PresetPick.kind`, `ChoiceSet.options` and `Immunity.target`) is reflected in neither the strict JSON Schema nor `fromJson`, so both accept an empty oneof.
 - **Required fields are enforced at one of two levels.** Under explicit presence an unset scalar or enum has no value, so pattern and enum rules never check presence ([MODEL-031 and MODEL-032](specs/data-model.md)).
   - **Field-level** (`buf.validate.field.required`): the fields listed in MODEL-031. protovalidate rejects them unset and the strict JSON Schema lists them under `required`; `fromJson` accepts them missing. Strings without a pattern also carry `min_len: 1`, so an explicit `""` fails.
-  - **Container-only** (protovalidate CEL, not in the JSON Schema's `required`): a whole entity's `name`, `text`, `provenance` (with `sourceId` and `releaseDate`), body, and body fields `ancestry.size`, `class.keyAttributes`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`, `deity.divineAttributes` and `deity.divineSkillIds`. One rule per field checks every item of `ReleaseBundle.entities` (`release_bundle.entity_<field>`) and `Override.entity` when `op` is `OVERRIDE_OP_REPLACE` (`override.replace_entity_<field>`, next to `override.replace_entity_body`). They are not field rules because a PATCH override carries a partial entity with only what its `fieldMask` names: `feat: {level: 2}` under `feat.level`, or `provenance: {page: 3}` under `provenance.page`, is valid.
+  - **Container-only** (protovalidate CEL, not in the JSON Schema's `required`): a whole entity's `name`, `text`, `provenance` (with `sourceId` and `releaseDate`), body, and body fields `ancestry.size`, `class.keyAttributes`, `class.classTrait`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`, `deity.divineAttributes` and `deity.divineSkillIds`. One rule per field checks every item of `ReleaseBundle.entities` (`release_bundle.entity_<field>`) and `Override.entity` when `op` is `OVERRIDE_OP_REPLACE` (`override.replace_entity_<field>`, next to `override.replace_entity_body`). They are not field rules because a PATCH override carries a partial entity with only what its `fieldMask` names: `feat: {level: 2}` under `feat.level`, or `provenance: {page: 3}` under `provenance.page`, is valid.
   - **PATCH convention.** A PATCH partial needs only `id`. Deeper messages keep their field rules, so a PATCH that sets one (an `ActionCost`, `Bulk`, `WeaponStats`, `ArmorStats`, or a predicate, expr or selector message) carries it complete: under the mask `feat.actionCost.actions` the partial still sets `actionCost.kind`.
 - **`FieldMask` is a plain string** in JSON, with no path check.
 
@@ -605,7 +605,7 @@ grantProficiency:
 
 ### `grantProficiency` (grant-proficiency-redundant-grant)
 
-From `test/fixtures/valid/effect/grant-proficiency-redundant-grant.yaml`. With `ON_REDUNDANT_GRANT_ENTITY`, a character already trained in the skill gets `redundantGrant` instead; it is set exactly with that value, and its `presets` can name the skill.
+From `test/fixtures/valid/effect/grant-proficiency-redundant-grant.yaml`. With `ON_REDUNDANT_GRANT_ENTITY`, a character already trained in the skill at that rank or better gets `redundantGrant` instead; it is set exactly with that value, and its `presets` can name the skill.
 
 ```yaml
 activation: ACTIVATION_PASSIVE

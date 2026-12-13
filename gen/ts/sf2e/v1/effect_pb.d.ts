@@ -667,7 +667,8 @@ export declare type GrantProficiency = Message<"sf2e.v1.GrantProficiency"> & {
 
   /**
    * Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the
-   * skill is already trained; set exactly when `on_redundant` is that value.
+   * skill is already trained at that rank or better; set exactly when
+   * `on_redundant` is that value.
    *
    * @generated from field: sf2e.v1.GrantEntity redundant_grant = 6;
    */

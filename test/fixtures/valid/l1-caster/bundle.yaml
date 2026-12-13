@@ -503,6 +503,7 @@ value:
         - origin: TEXT_ORIGIN_ORIGINAL
           markdown: Made-up text for Example Caster.
       class:
+        classTrait: example-caster
         keyAttributes:
           - ATTRIBUTE_INTELLIGENCE
           - ATTRIBUTE_CHARISMA

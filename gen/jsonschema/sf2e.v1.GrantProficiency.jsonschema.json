@@ -37,7 +37,7 @@
     },
     "^(redundant_grant)$": {
       "$ref": "sf2e.v1.GrantEntity.jsonschema.json",
-      "description": "Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the\n skill is already trained; set exactly when `on_redundant` is that value."
+      "description": "Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the\n skill is already trained at that rank or better; set exactly when\n `on_redundant` is that value."
     }
   },
   "properties": {
@@ -94,7 +94,7 @@
     },
     "redundantGrant": {
       "$ref": "sf2e.v1.GrantEntity.jsonschema.json",
-      "description": "Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the\n skill is already trained; set exactly when `on_redundant` is that value."
+      "description": "Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the\n skill is already trained at that rank or better; set exactly when\n `on_redundant` is that value."
     },
     "selector": {
       "$ref": "sf2e.v1.Selector.jsonschema.json"

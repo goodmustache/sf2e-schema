@@ -35,7 +35,7 @@ const TABLE = [
   "Effect.activation", "Modifier.selector", "Modifier.bonusType", "Modifier.value", "Note.selector", "Note.markdown",
   "GrantProficiency.selector", "GrantProficiency.rank", "EntityIdList.ids", "ChoiceOption.id", "ChoiceOption.label", "ChoicePreset.choiceId", "SetSpeed.value", "GrantSense.senseId",
   "DamageAdjustment.damageTypeId", "DamageAdjustment.value", "Resource.max", "Resource.recharge",
-  "GrantSpellcasting.kind", "GrantFeatSlot.category", "AncestryBody.size", "ClassBody.keyAttributes",
+  "GrantSpellcasting.kind", "GrantFeatSlot.category", "AncestryBody.size", "ClassBody.keyAttributes", "ClassBody.classTrait",
   "SubclassBody.classId", "SubclassBody.subclassKind", "SubclassSlot.subclassKind", "FeatBody.category",
   "SkillBody.attribute", "DeityBody.divineAttributes", "DeityBody.divineSkillIds", "FeatSlot.category", "MaxRankAtLevel.rank", "ActionCost.kind", "Bulk.kind",
   "WeaponStats.category", "ArmorStats.category", "ItemVariant.grade", "Selector.target", "Term.kind",
@@ -58,7 +58,7 @@ const whole = {
 };
 const BODIES: Record<string, Obj> = {
   ancestry: { size: "SIZE_MEDIUM" },
-  class: { keyAttributes: ["ATTRIBUTE_STRENGTH"] },
+  class: { keyAttributes: ["ATTRIBUTE_STRENGTH"], classTrait: "example" },
   subclass: { classId: "class.example", subclassKind: "style" },
   feat: { category: "FEAT_CATEGORY_GENERAL" },
   skill: { attribute: "ATTRIBUTE_DEXTERITY" },
@@ -244,6 +244,19 @@ describe("whole entities in containers (MODEL-032)", () => {
     expect(protovalidateViolations(override, patch), "PATCH (protovalidate)").toEqual([]);
     const r = checkBoth(override, "Override", patch);
     expect(r.schemaOk, `PATCH (strict JSON Schema): ${r.schemaErrors}`).toBe(true);
+  });
+
+  it("[MODEL-032] a PATCH of another class field needs no classTrait; a malformed classTrait fails", async () => {
+    const override = await messageSchema("Override");
+    const patch = { targetId: "class.example", op: "OVERRIDE_OP_PATCH", fieldMask: "class.hpPerLevel", entity: { id: "class.example", class: { hpPerLevel: 8 } } };
+    expect(protovalidateViolations(override, patch)).toEqual([]);
+    expect(checkBoth(override, "Override", patch).schemaOk).toBe(true);
+    const body = await messageSchema("ClassBody");
+    expect(protovalidateViolations(body, { classTrait: "Soldier" })).toEqual([
+      expect.stringMatching(/^class_trait: does not match regex pattern `[^`]+` \[string\.pattern\]$/),
+    ]);
+    expect(checkBoth(body, "ClassBody", { classTrait: "Soldier" }).schemaOk).toBe(false);
+    expect(protovalidateViolations(body, { classTrait: "soldier" })).toEqual([]);
   });
 
   it("[MODEL-032] an explicit empty sourceId fails", async () => {

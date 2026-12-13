@@ -1913,6 +1913,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["DeityBody.divine_skill_ids", "023"],
       ["FeatBody.repeatable", "013"],
       ["HeritageBody", "020"],
+      ["OnRedundant", "025"],
       ["OnRedundant.ON_REDUNDANT_CHOOSE_SKILL", "001"],
       ["OnRedundant.ON_REDUNDANT_NONE", "019"],
       ["PhilosophyBody", "024"],

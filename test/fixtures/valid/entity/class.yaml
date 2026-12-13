@@ -10,6 +10,7 @@ value:
     - origin: TEXT_ORIGIN_ORIGINAL
       markdown: Made-up example text.
   class:
+    classTrait: example
     keyAttributes:
       - ATTRIBUTE_DEXTERITY
     hpPerLevel: 8

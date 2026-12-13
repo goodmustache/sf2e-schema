@@ -155,6 +155,7 @@ enum OnRedundant {
       ]
     }
   };
+  option (enum_annotations) = {modelling_choice: "a grant is redundant when the skill is already trained at the granted rank or better; the book speaks only of becoming trained in a skill already trained, and a grant of a rank the character already holds or exceeds adds nothing (RULING-025)."};
   ON_REDUNDANT_UNSPECIFIED = 0;
   ON_REDUNDANT_NONE = 1 [(enum_value_annotations) = {modelling_choice: "the book has no rule for a redundant proficiency beyond the 1st-level skill case, so an unmarked or `ON_REDUNDANT_NONE` redundant grant gives no substitute (RULING-019)."}];
   ON_REDUNDANT_CHOOSE_SKILL = 2 [(enum_value_annotations) = {modelling_choice: "the redundant-training replacement is mandatory: the general rule on repeated training governs over the softer \"can select\" wording of the class and background entries, and the replacement is any skill the character is not trained in, a Lore when the redundant skill is a Lore (RULING-001)."}];
@@ -918,7 +919,8 @@ message GrantProficiency {
   }
 
   // Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the
-  // skill is already trained; set exactly when `on_redundant` is that value.
+  // skill is already trained at that rank or better; set exactly when
+  // `on_redundant` is that value.
   GrantEntity redundant_grant = 6;
 
   option (buf.validate.message).cel = {

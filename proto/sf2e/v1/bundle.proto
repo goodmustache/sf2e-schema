@@ -56,6 +56,11 @@ message ReleaseBundle {
       expression: "!has(this.class) || size(this.class.key_attributes) > 0"
     },
     (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_class_class_trait"
+      message: "every entity in a release bundle must set class.classTrait"
+      expression: "!has(this.class) || size(this.class.class_trait) > 0"
+    },
+    (buf.validate.field).repeated.items.cel = {
       id: "release_bundle.entity_subclass_class_id"
       message: "every entity in a release bundle must set subclass.classId"
       expression: "!has(this.subclass) || size(this.subclass.class_id) > 0"
