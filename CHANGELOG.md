@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+MINOR: tightens validation (0.x, `docs/versioning.md`), so existing class data may fail until it adds a trait entity.
+
+- `ClassBody.classTrait` is in the reference closure (MODEL-018) and must resolve to `trait.<name>`, like the other trait-name fields. Migration: add a `trait.<name>` entity for each class's `classTrait`.
+
 ## 0.6.0
 
 One new required field for class feat slots (existing class data must add it), and a comment fix.

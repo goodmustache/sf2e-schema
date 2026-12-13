@@ -97,6 +97,18 @@ value:
         - origin: TEXT_ORIGIN_ORIGINAL
           markdown: Made-up text for Example Trait.
       trait: {}
+    - id: trait.example-caster
+      name: Example Caster
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Caster.
+      trait: {}
     - id: condition.example-condition
       name: Example Condition
       rarity: RARITY_COMMON
