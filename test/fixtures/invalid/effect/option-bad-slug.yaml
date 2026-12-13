@@ -1,0 +1,12 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-choice
+    count:
+      constant: 1
+    optionList:
+      options:
+        - id: Bad.Slug
+          label: Sweep

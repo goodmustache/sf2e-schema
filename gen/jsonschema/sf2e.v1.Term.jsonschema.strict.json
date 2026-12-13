@@ -5,8 +5,37 @@
   "description": "A leaf test.",
   "properties": {
     "choiceId": {
-      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local\n slug naming a ChoiceSet in the same entity; `value` is the entity id the\n pick must equal.",
+      "description": "The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS and\n TERM_KIND_CHOICE_OPTION. A local slug naming a ChoiceSet in the same\n entity; `value` is the entity id (or option slug) the pick must equal.",
       "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "entityKind": {
+      "description": "The kind of entity whose presence is tested, for TERM_KIND_HAS_KIND (and only then): true when\n any granted entity has this kind. Typed, so a misspelling fails validation.",
+      "enum": [
+        "ENTITY_KIND_ANCESTRY",
+        "ENTITY_KIND_HERITAGE",
+        "ENTITY_KIND_BACKGROUND",
+        "ENTITY_KIND_CLASS",
+        "ENTITY_KIND_SUBCLASS",
+        "ENTITY_KIND_CLASS_FEATURE",
+        "ENTITY_KIND_FEAT",
+        "ENTITY_KIND_SKILL",
+        "ENTITY_KIND_CONDITION",
+        "ENTITY_KIND_TRAIT",
+        "ENTITY_KIND_PROGRESSION",
+        "ENTITY_KIND_VARIANT",
+        "ENTITY_KIND_SPELL",
+        "ENTITY_KIND_LANGUAGE",
+        "ENTITY_KIND_SENSE",
+        "ENTITY_KIND_MOVEMENT",
+        "ENTITY_KIND_DAMAGE_TYPE",
+        "ENTITY_KIND_WEAPON_GROUP",
+        "ENTITY_KIND_TRADITION",
+        "ENTITY_KIND_ITEM",
+        "ENTITY_KIND_DEITY",
+        "ENTITY_KIND_PHILOSOPHY"
+      ],
+      "title": "Entity Kind",
       "type": "string"
     },
     "kind": {
@@ -23,7 +52,9 @@
         "TERM_KIND_ARMOR_CATEGORY",
         "TERM_KIND_TARGET_TRAIT",
         "TERM_KIND_CHOICE_EQUALS",
-        "TERM_KIND_TOGGLE_ACTIVE"
+        "TERM_KIND_TOGGLE_ACTIVE",
+        "TERM_KIND_CHOICE_OPTION",
+        "TERM_KIND_HAS_KIND"
       ],
       "title": "Term Kind",
       "type": "string"
@@ -45,7 +76,7 @@
       "description": "The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST."
     },
     "value": {
-      "description": "The tested value; its format depends on `kind` (see docs/model.md,\n \"Reference conventions\"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For\n TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).",
+      "description": "The tested value; its format depends on `kind` (see docs/model.md,\n \"Reference conventions\"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For\n TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`); for\n TERM_KIND_CHOICE_OPTION it is the picked option's slug.",
       "type": "string"
     }
   },

@@ -1,0 +1,17 @@
+{
+  "$id": "sf2e.v1.OptionList.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Options that are not entities: a fixed list a choice picks from.",
+  "properties": {
+    "options": {
+      "items": {
+        "$ref": "sf2e.v1.ChoiceOption.jsonschema.strict.json"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "title": "Option List",
+  "type": "object"
+}

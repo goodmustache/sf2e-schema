@@ -228,26 +228,30 @@ enum SelectorTarget {
   }];
   SELECTOR_TARGET_ALL_SAVES = 12 [(enum_value_annotations) = {modelling_choice: "an aggregate target for effects such as a status bonus to all saves."}];
   SELECTOR_TARGET_ALL_SKILLS = 13 [(enum_value_annotations) = {modelling_choice: "an aggregate target for effects such as a status bonus to all skill checks."}];
+  // Checks only: an effect printed as applying to "checks and DCs" uses `SELECTOR_TARGET_ALL_CHECKS_AND_DCS`.
   SELECTOR_TARGET_ALL_CHECKS = 14 [(enum_value_annotations) = {
     rules: {
       book: "Starfinder Player Core"
       headings: [
-        "Conditions Appendix",
-        "Frightened"
-      ]
-    }
-  }];
-  SELECTOR_TARGET_ATTRIBUTE_CHECK = 15 [(enum_value_annotations) = {modelling_choice: "the book has no named statistic for a raw attribute check."}];
-  SELECTOR_TARGET_INITIATIVE = 16 [(enum_value_annotations) = {
-    rules: {
-      book: "Starfinder Player Core"
-      headings: [
         "Playing the Game",
-        "Encounter Mode",
-        "Step 1: Roll Initiative"
+        "Checks"
       ]
     }
   }];
+  SELECTOR_TARGET_ATTRIBUTE_CHECK = 15 [(enum_value_annotations) = {modelling_choice: "the book has no named statistic for a raw attribute check; its total is the attribute modifier plus applicable modifiers, with no proficiency bonus (RULING-018)."}];
+  SELECTOR_TARGET_INITIATIVE = 16 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Encounter Mode",
+          "Step 1: Roll Initiative"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "initiative is not a statistic of its own; a modifier to it is a note on Perception and on each skill, applying when that check is rolled for initiative (RULING-017)."}
+  ];
   SELECTOR_TARGET_WEAPON_PROFICIENCY = 17 [(enum_value_annotations) = {
     rules: {
       book: "Starfinder Player Core"
@@ -302,6 +306,27 @@ enum SelectorTarget {
       ]
     }
   }];
+  // Everything `SELECTOR_TARGET_ALL_CHECKS` reaches, plus class DC, AC and spell DC.
+  SELECTOR_TARGET_ALL_CHECKS_AND_DCS = 21 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Conditions Appendix",
+          "Frightened"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Conditions Appendix",
+          "Sickened"
+        ]
+      }
+    }
+  ];
 }
 
 // A statistic, optionally narrowed by key (for example a save or skill name).

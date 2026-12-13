@@ -3,6 +3,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A choice among attributes.\n A boost applies to a specific attribute modifier, to one in a limited list, or is a free boost.",
+  "patternProperties": {
+    "^(from_deity)$": {
+      "description": "The choice is between the character's deity's divine attributes (DeityBody.divine_attributes);\n `attributes` is then empty.",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    }
+  },
   "properties": {
     "attributes": {
       "items": {
@@ -27,6 +36,13 @@
         "title": "Attribute"
       },
       "type": "array"
+    },
+    "fromDeity": {
+      "description": "The choice is between the character's deity's divine attributes (DeityBody.divine_attributes);\n `attributes` is then empty.",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
     }
   },
   "title": "Attribute Choice",

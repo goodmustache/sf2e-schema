@@ -1,0 +1,11 @@
+message: Effect
+value:
+  id: example-penalty
+  activation: ACTIVATION_PASSIVE
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_ALL_CHECKS_AND_DCS
+    bonusType: BONUS_TYPE_STATUS
+    value:
+      constant: -1
+    label: Example penalty

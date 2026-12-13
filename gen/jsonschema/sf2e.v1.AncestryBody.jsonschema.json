@@ -3,7 +3,25 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "An ancestry. Speed, attribute boosts and flaws, and languages are effects\n on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).",
+  "patternProperties": {
+    "^(feat_traits)$": {
+      "description": "The traits of the ancestry feats this ancestry offers (trait names, the\n convention of `ChoiceFilter.traits`); a character may pick an ancestry feat\n carrying any of them.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
   "properties": {
+    "featTraits": {
+      "description": "The traits of the ancestry feats this ancestry offers (trait names, the\n convention of `ChoiceFilter.traits`); a character may pick an ancestry feat\n carrying any of them.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
     "hp": {
       "anyOf": [
         {

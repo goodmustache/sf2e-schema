@@ -33,6 +33,11 @@
       "minimum": -2147483648,
       "type": "integer"
     },
+    "lineageTrait": {
+      "description": "The trait that marks a lineage feat (a trait name). A character has at most one\n feat with this trait, and takes it only at level 1.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
     "maxRankByLevel": {
       "items": {
         "$ref": "sf2e.v1.MaxRankAtLevel.jsonschema.strict.json"

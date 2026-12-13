@@ -4,37 +4,67 @@
   "additionalProperties": false,
   "description": "Grants a proficiency rank in a statistic.",
   "patternProperties": {
+    "^(choice_id)$": {
+      "description": "Every skill picked in the `ChoiceSet` of this id (a local slug in the same\n entity) is trained to `rank`.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "^(deity_divine_skill)$": {
+      "description": "The skill is the character's deity's divine skill (when the deity lists two,\n the one the character picks; see DeityBody.divine_skill_ids).",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
     "^(on_redundant)$": {
       "anyOf": [
         {
           "enum": [
             "ON_REDUNDANT_NONE",
-            "ON_REDUNDANT_CHOOSE_SKILL"
+            "ON_REDUNDANT_CHOOSE_SKILL",
+            "ON_REDUNDANT_GRANT_ENTITY"
           ],
           "type": "string"
         },
         {
-          "maximum": 2,
+          "maximum": 3,
           "minimum": 1,
           "type": "integer"
         }
       ],
       "description": "Optional. Unset means ON_REDUNDANT_NONE.",
       "title": "On Redundant"
+    },
+    "^(redundant_grant)$": {
+      "$ref": "sf2e.v1.GrantEntity.jsonschema.json",
+      "description": "Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the\n skill is already trained; set exactly when `on_redundant` is that value."
     }
   },
   "properties": {
+    "choiceId": {
+      "description": "Every skill picked in the `ChoiceSet` of this id (a local slug in the same\n entity) is trained to `rank`.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "deityDivineSkill": {
+      "description": "The skill is the character's deity's divine skill (when the deity lists two,\n the one the character picks; see DeityBody.divine_skill_ids).",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
     "onRedundant": {
       "anyOf": [
         {
           "enum": [
             "ON_REDUNDANT_NONE",
-            "ON_REDUNDANT_CHOOSE_SKILL"
+            "ON_REDUNDANT_CHOOSE_SKILL",
+            "ON_REDUNDANT_GRANT_ENTITY"
           ],
           "type": "string"
         },
         {
-          "maximum": 2,
+          "maximum": 3,
           "minimum": 1,
           "type": "integer"
         }
@@ -61,6 +91,10 @@
         }
       ],
       "title": "Proficiency Rank"
+    },
+    "redundantGrant": {
+      "$ref": "sf2e.v1.GrantEntity.jsonschema.json",
+      "description": "Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the\n skill is already trained; set exactly when `on_redundant` is that value."
     },
     "selector": {
       "$ref": "sf2e.v1.Selector.jsonschema.json"

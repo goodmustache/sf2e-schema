@@ -1,0 +1,13 @@
+message: Effect
+fails: fromJson
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-choice
+    explicit:
+      ids:
+        - feat.example-one
+    optionList:
+      options:
+        - id: sweep
+          label: Sweep

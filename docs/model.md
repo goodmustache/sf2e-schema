@@ -2,6 +2,8 @@
 
 This is the normative description of how the S1 core model behaves. The messages live in `proto/sf2e/v1/`. Authored data is YAML in the proto3 JSON mapping (lowerCamelCase fields, prefixed enum names), and is published as one `ReleaseBundle` per source release. The requirements are in [specs/data-model.md](specs/data-model.md).
 
+[telescope's `docs/rulings.md`](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md) is the project's single record of rulings against the official rules. Where the books are silent, ambiguous or conflicting, or where we deviate on purpose, the ruling goes there. When this repo's work makes or depends on a ruling, add or update its entry there, in a telescope PR. A `modelling_choice` annotation that implements a ruling ends with `(RULING-NNN)`.
+
 ## Release order
 
 Releases apply in a total, deterministic order built in two parts.
@@ -52,7 +54,88 @@ An `Override` changes an entity defined in an earlier release (or earlier in the
 
 ## Choice scope
 
-Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `ChoiceFilter.matchesChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity.
+Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `GrantProficiency.choiceId`, `ChoiceFilter.matchesChoice`, `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity.
+
+A `ChoiceSet` picks from one of three sources: `explicit` entity ids, a `filter` over entities, or an `optionList` of non-entity options (`ChoiceOption`: a slug `id`, a `label`, an optional `cost` of at least 1, an optional `when`). A pick of an option list is the option's slug, tested with `TERM_KIND_CHOICE_OPTION`.
+
+- **Count and budget.** `count` keeps its meaning. `budget` replaces it on an option list: each pick costs its option's `cost` (1 when unset; `cost` is used only under `budget`), a sum over the budget is illegal, and the choice is complete when the sum equals the budget, or, when `optional`, at any sum up to it (including no picks). A choice sets at most one of `count` and `budget`, and a `budget` needs an `optionList`. Solarian's "up to two traits, Reach counts as two" is a budget of 2 with Reach at cost 2 and `optional: true`.
+- **Option `when`.** An option's `when` is evaluated on the character's final level-1 state, inside the consumer's prerequisite fixed point, not on the state of the entity that grants the choice; so a feat can gate options of a class feature's choice (Twin Weapons adds the agile and twin traits to Solar Weapon's list), and `when` can read picks (`TERM_KIND_CHOICE_OPTION`, `TERM_KIND_CHOICE_EQUALS`) of that entity. An option whose `when` is false is not offered, and a pick of it is illegal. A `when` with `HAS_ENTITY` or another positive term is monotone, like a prerequisite ([RULING-007](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-007)).
+- **Optional.** `optional` lets a `budget` choice stay short of completion without leaving the character incomplete (see above). `optional` needs a `budget`: with `count` or neither it fails protovalidate (`choice_set.optional_needs_budget`).
+- **Distinct across instances.** When an entity is granted more than once, `distinctAcrossInstances` requires each instance's picks to differ from the others' (a feat that says to select the other attack the second time).
+- **Lore topics.** With `allowLoreTopic`, a pick names a Lore topic as a `{lore}` pick, a bare topic ("Spacefaring", no " Lore" suffix). `loreTopics` restricts the topics to that list; each entry is a bare topic in the same form; a `{lore}` pick matches a topic when they compare equal the way [T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md) compares Lore topics (NFC, then lowercase). `loreTopics` needs `allowLoreTopic`. Empty means free text.
+- **Presets.** `GrantEntity.presets` fill choices of the granted entity: a `ChoicePreset` names one of its `ChoiceSet`s by `choiceId` and supplies the picks as `picks` (entity ids, bare Lore topics or option slugs, compared like [T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md) picks), as `fromChoice` (the picks of the granting entity's `ChoiceSet` with that slug), or as `deityDivineSkill`. A choice a preset fills is complete and the player makes no pick for it. `GrantEntity.ignorePrerequisites` grants the entity even when its prerequisites are unmet.
+- **Skill from a choice.** `GrantProficiency.choiceId` trains every skill picked in that `ChoiceSet` of the same entity; `deityDivineSkill` trains the deity's divine skill (the one the character picks when the deity lists two). Either needs `selector` to be `SELECTOR_TARGET_SKILL` with no key.
+
+## Deities
+
+A deity is an entity of kind `ENTITY_KIND_DEITY`. Its `DeityBody` carries what rules read: two `divineAttributes`, one or two `divineSkillIds`, a `sanctification` and `edicts` and `anathema` as `TextBlock`s. Its title, description and Areas of Concern are lore and are not modelled. A proper noun inside edict or anathema text is flagged for human review (legal-check rule 3).
+
+- **Divine attributes.** An `AttributeChoice` with `fromDeity` (and no `attributes`) is a choice between the deity's two `divineAttributes`.
+- **Divine skill.** `GrantProficiency.deityDivineSkill` and `ChoicePreset.deityDivineSkill` read the deity's divine skill. A deity that lists two `divineSkillIds` leaves the choice to the character (the engine's `character/divine-skill` slot): those rules read the pick.
+- **Sanctification.** `Sanctification` records whether the deity sanctifies its devotees and whether the devotee may or must take the trait: `CAN_HOLY`, `CAN_UNHOLY`, `CAN_EITHER`, `MUST_HOLY`, `MUST_UNHOLY`, or `NONE`; unset means `NONE`. A `GrantSanctification` effect (no fields; the pick is keyed by its `Effect.id`) offers the pick, bounded by the deity's value, and grants the trait `trait.holy` or `trait.unholy`, never both. Both ids are convention references: they must resolve to trait entities.
+- **Worshipping a deity.** `TERM_KIND_HAS_KIND` with `entityKind: ENTITY_KIND_DEITY` tests that the character has a deity.
+- **Worshipping several deities and philosophies.** A character may worship several deities and philosophies. Rules that read the character's deity use one deity the character names as patron ([RULING-024](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-024)); a deity with two `divineSkillIds` leaves the divine skill to the character's pick ([RULING-023](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-023)).
+
+From `test/fixtures/valid/entity/deity.yaml`, a made-up deity with two divine skills:
+
+```yaml
+id: deity.example
+name: Example
+rarity: RARITY_COMMON
+automation: AUTOMATION_NONE
+traits:
+  - name: example
+text:
+  - origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up example text.
+deity:
+  divineAttributes:
+    - ATTRIBUTE_CONSTITUTION
+    - ATTRIBUTE_CHARISMA
+  divineSkillIds:
+    - skill.example-crafting
+    - skill.example-performance
+  sanctification: SANCTIFICATION_CAN_EITHER
+  edicts:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up edict, repair what is broken.
+  anathema:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up anathema, waste what could be mended.
+```
+
+### Philosophies
+
+A philosophy is an entity of kind `ENTITY_KIND_PHILOSOPHY`. Its `PhilosophyBody` has only `edicts` and `anathema` as `TextBlock`s: a philosophy has no external godhead that offers benefits to devotees, so it has no divine attributes, divine skills or sanctification. A philosophy is not a deity: `TERM_KIND_HAS_KIND` with `entityKind: ENTITY_KIND_DEITY` is false for it, and rules that read the character's deity never read it. Consumers may let a character worship several deities and philosophies.
+
+From `test/fixtures/valid/entity/philosophy.yaml`, a made-up philosophy:
+
+```yaml
+id: philosophy.example
+name: Example
+rarity: RARITY_COMMON
+automation: AUTOMATION_NONE
+traits:
+  - name: example
+text:
+  - origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up example text.
+philosophy:
+  edicts:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up edict, keep the lamps lit.
+  anathema:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up anathema, snuff a lamp in anger.
+```
+
+## Ancestry feat pools
+
+An ancestry feat is a feat entity carrying a trait, and the character may pick ancestry feats from a pool of traits. `AncestryBody.featTraits` lists the traits of the ancestry feats the ancestry offers (the pool starts with them). A versatile heritage (a `HeritageBody` with no `ancestryId`) adds its own `HeritageBody.featTraits`: the character may pick ancestry feats from the ancestry and from the heritage. A `GrantFeatPool` effect adds more: its `traits` name the traits to add, or its `fromChoice` names a `ChoiceSet` of the same entity that picks an ancestry, whose `featTraits` join the pool (Adopted Ancestry). Exactly one of `traits` and `fromChoice` is set.
+
+`ProgressionBody.lineageTrait` names the trait that marks a lineage feat: a character has at most one feat with it, and takes it only at level 1.
+
+Trait names in these fields are slugs, and each of `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits` and `ProgressionBody.lineageTrait` must resolve to `trait.<name>`.
 
 ## Reference conventions
 
@@ -63,7 +146,7 @@ Some references travel in general-purpose string fields that the schema does not
 | `target` | `key` |
 |---|---|
 | `SELECTOR_TARGET_SAVE` | `fortitude`, `reflex` or `will`. |
-| `SELECTOR_TARGET_SKILL` | A skill entity id, `skill.<x>`. A Lore skill uses the lore-template skill id (the skill with `isLoreTemplate`, for example `skill.lore`); the topic is not in the key but comes from a `ChoiceSet` with `allowLoreTopic: true` in the same entity, whose pick is recorded as `lore:<topic>`. |
+| `SELECTOR_TARGET_SKILL` | A skill entity id, `skill.<x>`. A Lore skill uses the lore-template skill id (the skill with `isLoreTemplate`, for example `skill.lore`); the topic is not in the key but comes from a `ChoiceSet` with `allowLoreTopic: true` in the same entity, whose pick is a `{lore}` pick ([T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md)). |
 | `SELECTOR_TARGET_SPEED` | A movement entity id, `movement.<x>`. Unset means every speed. |
 | `SELECTOR_TARGET_WEAPON_PROFICIENCY` | A `WeaponCategory` enum name, for example `WEAPON_CATEGORY_SIMPLE`. |
 | `SELECTOR_TARGET_ARMOR_PROFICIENCY` | An `ArmorCategory` enum name, for example `ARMOR_CATEGORY_UNARMORED`. |
@@ -73,6 +156,8 @@ Some references travel in general-purpose string fields that the schema does not
 | Every other target | No key. |
 
 `SELECTOR_TARGET_UNARMED` and `SELECTOR_TARGET_UNARMORED` select unarmed attacks and AC while unarmored, for modifiers. Proficiency in them is granted with `WEAPON_PROFICIENCY` / `WEAPON_CATEGORY_UNARMED` and `ARMOR_PROFICIENCY` / `ARMOR_CATEGORY_UNARMORED`.
+
+`SELECTOR_TARGET_ALL_CHECKS_AND_DCS` reaches everything `SELECTOR_TARGET_ALL_CHECKS` reaches and also class DC, AC and spell DC ("all your checks and DCs", as Frightened and Sickened read); `SELECTOR_TARGET_ALL_CHECKS` reaches none of those three.
 
 ### `Term.value`
 
@@ -85,10 +170,12 @@ Some references travel in general-purpose string fields that the schema does not
 | `TERM_KIND_WEAPON_CATEGORY` | A `WeaponCategory` enum name. |
 | `TERM_KIND_ARMOR_CATEGORY` | An `ArmorCategory` enum name. |
 | `TERM_KIND_CHOICE_EQUALS` | The picked entity id. The term's `choiceId` (a local slug) names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet` picked this entity. |
+| `TERM_KIND_CHOICE_OPTION` | The picked option's slug (`ChoiceOption.id`), not an entity id. The term's `choiceId` names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet`'s `optionList` pick includes this option. |
+| `TERM_KIND_HAS_KIND` | Unused. The term uses its `entityKind` (an `EntityKind`, set only with this kind) instead: true when the character has any granted entity of that kind, such as `ENTITY_KIND_DEITY` for "you worship a deity". |
 | `TERM_KIND_TOGGLE_ACTIVE` | A `toggleId` (local slug) in the same entity. |
 | `TERM_KIND_PROFICIENCY_AT_LEAST` | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`. |
 
-Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`) follow the same rule: `trait.<name>` must be a trait entity.
+Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`) follow the same rule: `trait.<name>` must be a trait entity.
 
 ### `Ref`
 
@@ -225,31 +312,34 @@ Validation has three layers; each catches things the others do not.
 Rules for consumers:
 
 - **Run both the strict JSON Schema and `fromJson`.** Oneof members render as ordinary optional properties, so a double-set oneof passes the schema and only `fromJson` rejects it.
-- **Required oneofs are enforced only by protovalidate.** `buf.validate.oneof.required` (on `Expr.value`, `Predicate.test`, `Effect.kind`, `GrantEntity.source`, `ChoiceSet.options` and `Immunity.target`) is reflected in neither the strict JSON Schema nor `fromJson`, so both accept an empty oneof.
+- **Required oneofs are enforced only by protovalidate.** `buf.validate.oneof.required` (on `Expr.value`, `Predicate.test`, `Effect.kind`, `GrantEntity.source`, `ChoicePreset.value`, `PresetPick.kind`, `ChoiceSet.options` and `Immunity.target`) is reflected in neither the strict JSON Schema nor `fromJson`, so both accept an empty oneof.
 - **Required fields are enforced at one of two levels.** Under explicit presence an unset scalar or enum has no value, so pattern and enum rules never check presence ([MODEL-031 and MODEL-032](specs/data-model.md)).
   - **Field-level** (`buf.validate.field.required`): the fields listed in MODEL-031. protovalidate rejects them unset and the strict JSON Schema lists them under `required`; `fromJson` accepts them missing. Strings without a pattern also carry `min_len: 1`, so an explicit `""` fails.
-  - **Container-only** (protovalidate CEL, not in the JSON Schema's `required`): a whole entity's `name`, `text`, `provenance` (with `sourceId` and `releaseDate`), body, and body fields `ancestry.size`, `class.keyAttributes`, `subclass.classId`, `subclass.subclassKind`, `feat.category` and `skill.attribute`. One rule per field checks every item of `ReleaseBundle.entities` (`release_bundle.entity_<field>`) and `Override.entity` when `op` is `OVERRIDE_OP_REPLACE` (`override.replace_entity_<field>`, next to `override.replace_entity_body`). They are not field rules because a PATCH override carries a partial entity with only what its `fieldMask` names: `feat: {level: 2}` under `feat.level`, or `provenance: {page: 3}` under `provenance.page`, is valid.
+  - **Container-only** (protovalidate CEL, not in the JSON Schema's `required`): a whole entity's `name`, `text`, `provenance` (with `sourceId` and `releaseDate`), body, and body fields `ancestry.size`, `class.keyAttributes`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`, `deity.divineAttributes` and `deity.divineSkillIds`. One rule per field checks every item of `ReleaseBundle.entities` (`release_bundle.entity_<field>`) and `Override.entity` when `op` is `OVERRIDE_OP_REPLACE` (`override.replace_entity_<field>`, next to `override.replace_entity_body`). They are not field rules because a PATCH override carries a partial entity with only what its `fieldMask` names: `feat: {level: 2}` under `feat.level`, or `provenance: {page: 3}` under `provenance.page`, is valid.
   - **PATCH convention.** A PATCH partial needs only `id`. Deeper messages keep their field rules, so a PATCH that sets one (an `ActionCost`, `Bulk`, `WeaponStats`, `ArmorStats`, or a predicate, expr or selector message) carries it complete: under the mask `feat.actionCost.actions` the partial still sets `actionCost.kind`.
 - **`FieldMask` is a plain string** in JSON, with no path check.
 
-The sf2e-data validator (S2) must also check what no generated layer does; the checklist is [S2 validator duties](migration/s2-sf2e-data.md#s2-validator-duties). Two of the duties shape authored data:
+The sf2e-data validator (S2) must also check what no generated layer does; the checklist is [S2 validator duties](migration/s2-sf2e-data.md#s2-validator-duties). Three of the duties shape authored data:
 
 - `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON; a PATCH `fieldMask` path that names a body member (such as `feat.level`) names the target's body member, the same oneof case as the target, otherwise the patch clears the target's body and switches its kind.
 - `Effect.id` and `ChoiceSet.id` are unique within an entity, so `Ref.choiceId`, `Term.choiceId` and the other choice references are unambiguous (`GrantSpellcasting.id` is scoped differently: see "Reference conventions").
+- The choice references no layer resolves are checked by the S2 validator: `ChoicePreset.choiceId` and `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `GrantProficiency.choiceId`, the option-list `Term.choiceId` and the option slug in `Term.value`, and `AttributeChoice.fromDeity` (see the checklist).
 
 ### Reference closure
 
 The closure is every entity id an entity or override refers to. The level-1 caster test checks exactly this list, and every item must resolve to an entity:
 
-Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `overrides`, `explicit.ids`, `grantLanguage.fixed`
+Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`
 
 (`parent.key` means `key` directly inside `parent`; `overrides` is `ConditionBody.overrides`.) In addition:
 
 - `Selector.key` when `target` is `SELECTOR_TARGET_SKILL`, `SELECTOR_TARGET_SPEED`, `SELECTOR_TARGET_STRIKE_ATTACK` or `SELECTOR_TARGET_STRIKE_DAMAGE`;
 - `Term.value` when `kind` is `TERM_KIND_SELF_CONDITION`, `TERM_KIND_HAS_ENTITY`, `TERM_KIND_WEAPON_GROUP` or `TERM_KIND_CHOICE_EQUALS`;
-- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, and `Term.value` for the `*_TRAIT` kinds.
+- the `entityId` of a `PresetPick` and of a `GrantProficiency.redundantGrant` (a `GrantEntity`, so its `entityId` is already a key above);
+- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait` and `Term.value` for the `*_TRAIT` kinds;
+- `trait.holy` and `trait.unholy` whenever a `GrantSanctification` effect is present (convention ids, no field names them).
 
-`choiceId`, `choiceIds` and `toggleId` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
+`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool`) and `toggleId` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
 
 ## Authoring examples
 
@@ -273,6 +363,72 @@ attributeBoosts:
         - ATTRIBUTE_CHARISMA
   flaws:
     - ATTRIBUTE_INTELLIGENCE
+```
+
+### `attributeBoosts` (attribute-boosts-from-deity)
+
+From `test/fixtures/valid/effect/attribute-boosts-from-deity.yaml`. With `fromDeity`, the choice is between the character's deity's divine attributes; `attributes` stays empty.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+attributeBoosts:
+  chooseOneOf:
+    - fromDeity: true
+```
+
+### `choiceSet` (choice-set-option-list)
+
+From `test/fixtures/valid/effect/choice-set-option-list.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+choiceSet:
+  id: example-traits
+  prompt: Pick up to two traits.
+  budget:
+    constant: 2
+  optional: true
+  distinctAcrossInstances: true
+  optionList:
+    options:
+      - id: sweep
+        label: Sweep
+      - id: reach
+        label: Reach
+        cost: 2
+        when:
+          term:
+            kind: TERM_KIND_CHOICE_OPTION
+            choiceId: example-form
+            value: long
+      - id: agile
+        label: Agile
+        cost: 1
+        when:
+          not:
+            term:
+              kind: TERM_KIND_CHOICE_OPTION
+              choiceId: example-form
+              value: short
+```
+
+### `choiceSet` (choice-set-lore-topics)
+
+From `test/fixtures/valid/effect/choice-set-lore-topics.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+choiceSet:
+  id: example-lore
+  prompt: Pick a Lore.
+  count:
+    constant: 1
+  allowLoreTopic: true
+  loreTopics:
+    - Spacefaring
+    - Sampling
+  filter:
+    kind: ENTITY_KIND_SKILL
 ```
 
 ### `choiceSet` (choice-set-explicit)
@@ -327,6 +483,58 @@ grantEntity:
   entityId: feat.example-feat
 ```
 
+### `grantEntity` (grant-entity-preset-lore)
+
+From `test/fixtures/valid/effect/grant-entity-preset-lore.yaml`. Assurance-style: `presets` fill the granted entity's `assured-skill` choice with a Lore topic, so the player picks nothing for it.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantEntity:
+  entityId: feat.example-assurance
+  presets:
+    - choiceId: assured-skill
+      picks:
+        picks:
+          - lore: Spacefaring
+```
+
+### `grantEntity` (grant-entity-preset-from-choice)
+
+From `test/fixtures/valid/effect/grant-entity-preset-from-choice.yaml`. `fromChoice` copies the picks of the granting entity's `example-deity-skill` choice; `ignorePrerequisites` grants the feat without meeting its prerequisites.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantEntity:
+  entityId: feat.example-assurance
+  ignorePrerequisites: true
+  presets:
+    - choiceId: assured-skill
+      fromChoice: example-deity-skill
+```
+
+### `grantFeatPool` (grant-feat-pool)
+
+From `test/fixtures/valid/effect/grant-feat-pool.yaml`. `fromChoice` names a `ChoiceSet` of the same entity that picks an ancestry; that ancestry's `featTraits` join the pool.
+
+```yaml
+id: example-adopted-ancestry
+activation: ACTIVATION_PASSIVE
+grantFeatPool:
+  fromChoice: adopted-ancestry
+```
+
+### `grantFeatPool` (grant-feat-pool-traits)
+
+From `test/fixtures/valid/effect/grant-feat-pool-traits.yaml`. `traits` adds the named traits to the pool.
+
+```yaml
+id: example-feat-pool
+activation: ACTIVATION_PASSIVE
+grantFeatPool:
+  traits:
+    - example-ancestry
+```
+
 ### `grantFeatSlot` (grant-feat-slot)
 
 From `test/fixtures/valid/effect/grant-feat-slot.yaml`.
@@ -363,6 +571,67 @@ grantProficiency:
     key: reflex
   rank: PROFICIENCY_RANK_EXPERT
   onRedundant: ON_REDUNDANT_CHOOSE_SKILL
+```
+
+A grant names the skill with the `selector`, or, with `choiceId` or `deityDivineSkill`, from a choice or the deity: the `selector` is then `SELECTOR_TARGET_SKILL` with no key.
+
+### `grantProficiency` (grant-proficiency-choice)
+
+From `test/fixtures/valid/effect/grant-proficiency-choice.yaml`. `choiceId` names a `ChoiceSet` in the same entity; every skill picked there is trained.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantProficiency:
+  selector:
+    target: SELECTOR_TARGET_SKILL
+  rank: PROFICIENCY_RANK_TRAINED
+  onRedundant: ON_REDUNDANT_CHOOSE_SKILL
+  choiceId: example-leadership-skill
+```
+
+### `grantProficiency` (grant-proficiency-deity-skill)
+
+From `test/fixtures/valid/effect/grant-proficiency-deity-skill.yaml`. The skill is the character's deity's divine skill (the one the character picks when the deity lists two).
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantProficiency:
+  selector:
+    target: SELECTOR_TARGET_SKILL
+  rank: PROFICIENCY_RANK_TRAINED
+  onRedundant: ON_REDUNDANT_CHOOSE_SKILL
+  deityDivineSkill: true
+```
+
+### `grantProficiency` (grant-proficiency-redundant-grant)
+
+From `test/fixtures/valid/effect/grant-proficiency-redundant-grant.yaml`. With `ON_REDUNDANT_GRANT_ENTITY`, a character already trained in the skill gets `redundantGrant` instead; it is set exactly with that value, and its `presets` can name the skill.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantProficiency:
+  selector:
+    target: SELECTOR_TARGET_SKILL
+    key: skill.example-performance
+  rank: PROFICIENCY_RANK_TRAINED
+  onRedundant: ON_REDUNDANT_GRANT_ENTITY
+  redundantGrant:
+    entityId: feat.example-assurance
+    presets:
+      - choiceId: assured-skill
+        picks:
+          picks:
+            - entityId: skill.example-performance
+```
+
+### `grantSanctification` (grant-sanctification)
+
+From `test/fixtures/valid/effect/grant-sanctification.yaml`. The player picks holy, unholy or neither as the deity allows (keyed by the enclosing `Effect.id`); the pick grants `trait.holy` or `trait.unholy`.
+
+```yaml
+id: example-sanctification
+activation: ACTIVATION_PASSIVE
+grantSanctification: {}
 ```
 
 ### `grantSense` (grant-sense)
@@ -424,6 +693,22 @@ modifier:
   label: Example bonus
 ```
 
+### `modifier` (modifier-all-checks-and-dcs)
+
+From `test/fixtures/valid/effect/modifier-all-checks-and-dcs.yaml`. The selector has no key; the penalty reaches every check and DC.
+
+```yaml
+id: example-penalty
+activation: ACTIVATION_PASSIVE
+modifier:
+  selector:
+    target: SELECTOR_TARGET_ALL_CHECKS_AND_DCS
+  bonusType: BONUS_TYPE_STATUS
+  value:
+    constant: -1
+  label: Example penalty
+```
+
 ### `note` (note)
 
 From `test/fixtures/valid/effect/note.yaml`.
@@ -434,6 +719,22 @@ note:
   selector:
     target: SELECTOR_TARGET_PERCEPTION
   markdown: An example note.
+```
+
+### `note` (note-when-has-kind)
+
+From `test/fixtures/valid/effect/note-when-has-kind.yaml`. `TERM_KIND_HAS_KIND` tests for a granted entity of a kind, here a deity.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+when:
+  term:
+    kind: TERM_KIND_HAS_KIND
+    entityKind: ENTITY_KIND_DEITY
+note:
+  selector:
+    target: SELECTOR_TARGET_PERCEPTION
+  markdown: An example note that applies only to a character with a deity.
 ```
 
 ### `resistance` (resistance)

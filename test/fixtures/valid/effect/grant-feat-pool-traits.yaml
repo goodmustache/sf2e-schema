@@ -1,0 +1,7 @@
+message: Effect
+value:
+  id: example-feat-pool
+  activation: ACTIVATION_PASSIVE
+  grantFeatPool:
+    traits:
+      - example-ancestry

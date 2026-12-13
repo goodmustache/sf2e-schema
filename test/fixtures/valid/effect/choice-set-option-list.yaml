@@ -1,0 +1,31 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-traits
+    prompt: Pick up to two traits.
+    budget:
+      constant: 2
+    optional: true
+    distinctAcrossInstances: true
+    optionList:
+      options:
+        - id: sweep
+          label: Sweep
+        - id: reach
+          label: Reach
+          cost: 2
+          when:
+            term:
+              kind: TERM_KIND_CHOICE_OPTION
+              choiceId: example-form
+              value: long
+        - id: agile
+          label: Agile
+          cost: 1
+          when:
+            not:
+              term:
+                kind: TERM_KIND_CHOICE_OPTION
+                choiceId: example-form
+                value: short

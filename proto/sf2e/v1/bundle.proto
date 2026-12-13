@@ -76,9 +76,19 @@ message ReleaseBundle {
       expression: "!has(this.skill) || this.skill.attribute != 0"
     },
     (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_deity_divine_attributes"
+      message: "every entity in a release bundle must set deity.divineAttributes to two attributes"
+      expression: "!has(this.deity) || size(this.deity.divine_attributes) >= 2"
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "release_bundle.entity_deity_divine_skill_ids"
+      message: "every entity in a release bundle must set deity.divineSkillIds to at least one skill"
+      expression: "!has(this.deity) || size(this.deity.divine_skill_ids) >= 1"
+    },
+    (buf.validate.field).repeated.items.cel = {
       id: "release_bundle.entity_body"
       message: "every entity in a release bundle must set a body"
-      expression: "has(this.ancestry) || has(this.heritage) || has(this.background) || has(this.class) || has(this.subclass) || has(this.class_feature) || has(this.feat) || has(this.skill) || has(this.condition) || has(this.trait) || has(this.progression) || has(this.variant) || has(this.spell) || has(this.language) || has(this.sense) || has(this.movement) || has(this.damage_type) || has(this.weapon_group) || has(this.tradition) || has(this.item)"
+      expression: "has(this.ancestry) || has(this.heritage) || has(this.background) || has(this.class) || has(this.subclass) || has(this.class_feature) || has(this.feat) || has(this.skill) || has(this.condition) || has(this.trait) || has(this.progression) || has(this.variant) || has(this.spell) || has(this.language) || has(this.sense) || has(this.movement) || has(this.damage_type) || has(this.weapon_group) || has(this.tradition) || has(this.item) || has(this.deity) || has(this.philosophy)"
     }
   ];
   repeated Override overrides = 5;

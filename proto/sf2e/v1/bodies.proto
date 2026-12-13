@@ -8,6 +8,7 @@ import "sf2e/v1/annotation.proto";
 import "sf2e/v1/common.proto";
 import "sf2e/v1/expr.proto";
 import "sf2e/v1/predicate.proto";
+import "sf2e/v1/text.proto";
 
 // An ancestry. Speed, attribute boosts and flaws, and languages are effects
 // on the entity (`setSpeed`, `attributeBoosts`, `grantLanguage`).
@@ -41,6 +42,22 @@ message AncestryBody {
     defined_only: true
     not_in: [0]
   }];
+  // The traits of the ancestry feats this ancestry offers (trait names, the
+  // convention of `ChoiceFilter.traits`); a character may pick an ancestry feat
+  // carrying any of them.
+  repeated string feat_traits = 6 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Ancestry Entries",
+          "Ancestry Feats"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
 }
 
 // A heritage. Without an ancestry it is a versatile heritage.
@@ -65,8 +82,24 @@ message HeritageBody {
       ]
     }
   };
-  option (message_annotations) = {modelling_choice: "an empty `ancestry_id` means a versatile heritage with no restriction; the book says versatile heritages are open to nearly any ancestry and may list restrictions."};
+  option (message_annotations) = {modelling_choice: "an empty `ancestry_id` means a versatile heritage, legal with any ancestry; the book says versatile heritages are open to nearly any ancestry and may list restrictions, and those restrictions, like the GM's, are not checked (RULING-020)."};
   string ancestry_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // The traits of the ancestry feats specific to this heritage (trait names, the
+  // convention of `ChoiceFilter.traits`); they add to the traits of the
+  // character's ancestry feat pool.
+  repeated string feat_traits = 2 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Versatile Heritages",
+          "Playing a Versatile Heritage"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
 }
 
 // A background.
@@ -244,7 +277,8 @@ message FeatBody {
   string frequency = 6;
   string trigger = 7;
   string requirements = 8;
-  bool repeatable = 9;
+  // True when the feat can be taken more than once.
+  bool repeatable = 9 [(field_annotations) = {modelling_choice: "a feat without `repeatable` is legal at most once per character; the books state no such rule and only imply it through the Special entry of feats that can be selected more than once (RULING-013)."}];
 }
 
 // A skill.
@@ -299,7 +333,7 @@ message ConditionBody {
     }
   };
   bool has_value = 1;
-  int32 max_value = 2 [(field_annotations) = {modelling_choice: "only Dying has a maximum in the book; the schema generalises it."}];
+  int32 max_value = 2 [(field_annotations) = {modelling_choice: "only Dying has a maximum in the book; the schema generalises it: any condition may carry a maximum, and what reaching it means stays in the condition's text (RULING-022)."}];
   // Ids of the conditions this one overrides.
   repeated string overrides = 3 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
 }
@@ -490,6 +524,21 @@ message ProgressionBody {
       ]
     }
   }];
+  // The trait that marks a lineage feat (a trait name). A character has at most one
+  // feat with this trait, and takes it only at level 1.
+  string lineage_trait = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Versatile Heritages",
+          "Lineage Feats"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
 }
 
 // A rules variant. Its changes are the entity's effects.
@@ -630,4 +679,232 @@ message TraditionBody {
       ]
     }
   };
+}
+
+// How a deity sanctifies its devotees.
+enum Sanctification {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Religion",
+        "Faiths and Philosophies",
+        "Sanctification"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Religion",
+        "Deities"
+      ]
+    }
+  };
+  SANCTIFICATION_UNSPECIFIED = 0;
+  // The deity does not sanctify its devotees ("Divine Sanctification none").
+  SANCTIFICATION_NONE = 1;
+  // "can choose holy": the devotee may take the holy trait.
+  SANCTIFICATION_CAN_HOLY = 2;
+  // "can choose unholy": the devotee may take the unholy trait.
+  SANCTIFICATION_CAN_UNHOLY = 3;
+  // "can choose holy or unholy": the devotee may take either trait, not both.
+  SANCTIFICATION_CAN_EITHER = 4;
+  // "must choose holy": the devotee gains the holy trait.
+  SANCTIFICATION_MUST_HOLY = 5;
+  // "must choose unholy": the devotee gains the unholy trait.
+  SANCTIFICATION_MUST_UNHOLY = 6;
+}
+
+// A deity. Its title, description and Areas of Concern are lore and are not
+// modelled. Devotee benefits are available only through a rule that grants
+// one, so the body carries only what such rules read. Edict and anathema text
+// is rules text; a proper noun inside it is flagged for human review.
+message DeityBody {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Religion",
+        "Deities"
+      ]
+    }
+  };
+  option (message_annotations) = {modelling_choice: "a deity's title, description and Areas of Concern are lore and are not modelled."};
+  // Exactly two: every deity entry lists two. A rule that gives a boost from "your deity's Divine
+  // Attribute entry" reads these (AttributeChoice.from_deity). At least two is a container rule
+  // (release_bundle.entity_deity_divine_attributes, override.replace_entity_deity_divine_attributes),
+  // so a PATCH partial can change another field; at most two is a field rule.
+  repeated Attribute divine_attributes = 1 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Religion",
+          "Deities"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a deity entry lists two divine attributes, so the list holds exactly two distinct values."},
+    (buf.validate.field).repeated = {
+      max_items: 2
+      unique: true
+      items: {
+        enum: {
+          defined_only: true
+          not_in: [0]
+        }
+      }
+    }
+  ];
+  // One or two skill entity ids. A deity that lists two leaves the choice to the character: a rule
+  // that reads "the deity's divine skill" (GrantProficiency.deity_divine_skill,
+  // ChoicePreset.deity_divine_skill) reads the one the character picks. At least one is a container
+  // rule (release_bundle.entity_deity_divine_skill_ids,
+  // override.replace_entity_deity_divine_skill_ids); at most two is a field rule.
+  repeated string divine_skill_ids = 2 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Religion",
+          "Deities"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a deity entry lists one divine skill or two alternatives, so the list holds one or two distinct skill ids."},
+    (field_annotations) = {modelling_choice: "When a deity lists more than one divine skill, the character picks one. (RULING-023)"},
+    (buf.validate.field).repeated = {
+      max_items: 2
+      unique: true
+      items: {
+        string: {pattern: "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"}
+      }
+    }
+  ];
+  // Unset means SANCTIFICATION_NONE.
+  Sanctification sanctification = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Religion",
+          "Faiths and Philosophies",
+          "Sanctification"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Actions the faith forbids.
+  repeated TextBlock anathema = 4 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Religion",
+          "Deities"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Character Creation",
+          "Step 10: Finishing Details",
+          "Edicts and Anathema"
+        ]
+      }
+    }
+  ];
+  // Behaviors the faith encourages.
+  repeated TextBlock edicts = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Religion",
+          "Deities"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Character Creation",
+          "Step 10: Finishing Details",
+          "Edicts and Anathema"
+        ]
+      }
+    }
+  ];
+}
+
+// A philosophy: a non-deific faith with edicts and anathema and no external
+// godhead that offers benefits to devotees. It is not a deity: a character may
+// worship several deities and philosophies, and a rule that reads the
+// character's deity never reads a philosophy. Its title, description and
+// lore are not modelled. Edict and anathema text is rules text; a proper noun
+// inside it is flagged for human review.
+message PhilosophyBody {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Character Creation",
+        "Step 10: Finishing Details",
+        "Deity"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Religion",
+        "Faiths and Philosophies"
+      ]
+    }
+  };
+  option (message_annotations) = {modelling_choice: "A character may worship several deities and philosophies; rules that read the character's deity use one deity the character names as patron, and a philosophy never satisfies them. (RULING-024)"};
+  // Behaviors the faith encourages.
+  repeated TextBlock edicts = 1 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Religion",
+        "Faiths and Philosophies"
+      ]
+    }
+  }];
+  // Actions the faith forbids.
+  repeated TextBlock anathema = 2 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Religion",
+        "Faiths and Philosophies"
+      ]
+    }
+  }];
 }

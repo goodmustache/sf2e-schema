@@ -112,6 +112,8 @@ export enum SelectorTarget {
   ALL_SKILLS = 13,
 
   /**
+   * Checks only: an effect printed as applying to "checks and DCs" uses `SELECTOR_TARGET_ALL_CHECKS_AND_DCS`.
+   *
    * @generated from enum value: SELECTOR_TARGET_ALL_CHECKS = 14;
    */
   ALL_CHECKS = 14,
@@ -145,6 +147,13 @@ export enum SelectorTarget {
    * @generated from enum value: SELECTOR_TARGET_UNARMORED = 20;
    */
   UNARMORED = 20,
+
+  /**
+   * Everything `SELECTOR_TARGET_ALL_CHECKS` reaches, plus class DC, AC and spell DC.
+   *
+   * @generated from enum value: SELECTOR_TARGET_ALL_CHECKS_AND_DCS = 21;
+   */
+  ALL_CHECKS_AND_DCS = 21,
 }
 
 /**

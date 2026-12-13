@@ -1,0 +1,55 @@
+{
+  "$id": "sf2e.v1.ChoicePreset.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A fixed pick for one choice of the entity a `GrantEntity` grants. Exactly one\n value source is set.",
+  "patternProperties": {
+    "^(choice_id)$": {
+      "description": "A `ChoiceSet.id` of the granted entity. A local slug.",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "^(deity_divine_skill)$": {
+      "description": "The character's deity's divine skill fills the choice (when the deity lists\n two, the one the character picks; see DeityBody.divine_skill_ids).",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
+    "^(from_choice)$": {
+      "description": "The picks of the granting entity's `ChoiceSet` with this id (a local slug)\n fill the choice.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "choiceId": {
+      "description": "A `ChoiceSet.id` of the granted entity. A local slug.",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "deityDivineSkill": {
+      "description": "The character's deity's divine skill fills the choice (when the deity lists\n two, the one the character picks; see DeityBody.divine_skill_ids).",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
+    "fromChoice": {
+      "description": "The picks of the granting entity's `ChoiceSet` with this id (a local slug)\n fill the choice.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "picks": {
+      "$ref": "sf2e.v1.PresetPicks.jsonschema.json",
+      "description": "These picks fill the choice."
+    }
+  },
+  "required": [
+    "choiceId"
+  ],
+  "title": "Choice Preset",
+  "type": "object"
+}

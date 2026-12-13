@@ -59,12 +59,14 @@
             "ENTITY_KIND_DAMAGE_TYPE",
             "ENTITY_KIND_WEAPON_GROUP",
             "ENTITY_KIND_TRADITION",
-            "ENTITY_KIND_ITEM"
+            "ENTITY_KIND_ITEM",
+            "ENTITY_KIND_DEITY",
+            "ENTITY_KIND_PHILOSOPHY"
           ],
           "type": "string"
         },
         {
-          "maximum": 20,
+          "maximum": 22,
           "minimum": 1,
           "type": "integer"
         }

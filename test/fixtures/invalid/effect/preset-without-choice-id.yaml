@@ -1,0 +1,8 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: feat.example-assurance
+    presets:
+      - fromChoice: example-deity-skill

@@ -7,7 +7,7 @@
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Selector } from "./selector_pb.js";
-import type { ProficiencyRank } from "./common_pb.js";
+import type { EntityKind, ProficiencyRank } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
 
 /**
@@ -95,7 +95,8 @@ export declare type Term = Message<"sf2e.v1.Term"> & {
   /**
    * The tested value; its format depends on `kind` (see docs/model.md,
    * "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For
-   * TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`).
+   * TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`); for
+   * TERM_KIND_CHOICE_OPTION it is the picked option's slug.
    *
    * @generated from field: string value = 2;
    */
@@ -116,13 +117,21 @@ export declare type Term = Message<"sf2e.v1.Term"> & {
   rank: ProficiencyRank;
 
   /**
-   * The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS. A local
-   * slug naming a ChoiceSet in the same entity; `value` is the entity id the
-   * pick must equal.
+   * The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS and
+   * TERM_KIND_CHOICE_OPTION. A local slug naming a ChoiceSet in the same
+   * entity; `value` is the entity id (or option slug) the pick must equal.
    *
    * @generated from field: string choice_id = 5;
    */
   choiceId: string;
+
+  /**
+   * The kind of entity whose presence is tested, for TERM_KIND_HAS_KIND (and only then): true when
+   * any granted entity has this kind. Typed, so a misspelling fails validation.
+   *
+   * @generated from field: sf2e.v1.EntityKind entity_kind = 6;
+   */
+  entityKind: EntityKind;
 };
 
 /**
@@ -234,6 +243,16 @@ export enum TermKind {
    * @generated from enum value: TERM_KIND_TOGGLE_ACTIVE = 13;
    */
   TOGGLE_ACTIVE = 13,
+
+  /**
+   * @generated from enum value: TERM_KIND_CHOICE_OPTION = 14;
+   */
+  CHOICE_OPTION = 14,
+
+  /**
+   * @generated from enum value: TERM_KIND_HAS_KIND = 15;
+   */
+  HAS_KIND = 15,
 }
 
 /**

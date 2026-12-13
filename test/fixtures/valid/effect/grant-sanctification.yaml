@@ -1,0 +1,5 @@
+message: Effect
+value:
+  id: example-sanctification
+  activation: ACTIVATION_PASSIVE
+  grantSanctification: {}

@@ -11,7 +11,7 @@ The schema doesn't contain any game data; that lives in [sf2e-data](https://gith
 Releases are git tags (`vX.Y.Z`), cut by merging a version bump. Depend on an exact tag; see [docs/versioning.md](docs/versioning.md) for what each bump means.
 
 ```sh
-bun add github:goodmustache/sf2e-schema#v0.4.0
+bun add github:goodmustache/sf2e-schema#v0.5.0
 ```
 
 Any package manager installs the same spec (`npm i`, `pnpm add` or `bun add`). The package has no install scripts, and the generated code is plain ESM that needs only `@bufbuild/protobuf` v2 at runtime, so consuming it doesn't need Bun.
@@ -54,6 +54,10 @@ There is one JSON Schema (draft 2020-12) per message. Each validates the proto3 
 - `sf2e.v1.<Message>.jsonschema.json` is lenient. It also accepts the forms that the proto3 JSON parsers allow, such as proto field names and numeric enums, with one exception: required fields are listed under `required` by their JSON (lowerCamelCase) names only, so a required field must use its JSON name (`bonusType`, not `bonus_type`). Optional fields may use either. This is stricter than `fromJson`, which accepts both names, and new in v0.2.0.
 
 The schemas are exported under `./jsonschema/*` and published to GitHub Pages, for example <https://goodmustache.github.io/sf2e-schema/v1/sf2e.v1.Source.jsonschema.strict.json>. `https://goodmustache.github.io/sf2e-schema/v1/…` is the latest semver release, and `https://goodmustache.github.io/sf2e-schema/delta/v1/…` is the latest `main`. The root serves delta until a semver release has a site. Schemas refer to each other with relative `$ref`s, so load the whole directory into your validator.
+
+## Rulings
+
+[telescope's `docs/rulings.md`](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md) is the project's single record of rulings against the official rules. Where the books are silent, ambiguous or conflicting, or where we deviate on purpose, the ruling goes there. When this repo's work makes or depends on a ruling, add or update its entry there, in a telescope PR. A `modelling_choice` annotation that implements a ruling ends with `(RULING-NNN)`.
 
 ## Development
 

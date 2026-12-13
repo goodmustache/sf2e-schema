@@ -9,7 +9,7 @@ import type { Message } from "@bufbuild/protobuf";
 import type { Provenance, Rarity, Trait } from "./common_pb.js";
 import type { TextBlock } from "./text_pb.js";
 import type { Effect } from "./effect_pb.js";
-import type { AncestryBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, FeatBody, HeritageBody, LanguageBody, MovementBody, ProgressionBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
+import type { AncestryBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, DeityBody, FeatBody, HeritageBody, LanguageBody, MovementBody, PhilosophyBody, ProgressionBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
 import type { ItemBody } from "./item_pb.js";
 
 /**
@@ -199,6 +199,20 @@ export declare type Entity = Message<"sf2e.v1.Entity"> & {
      */
     value: ItemBody;
     case: "item";
+  } | {
+    /**
+     * 20-39 are taken, so the next member continues at 40.
+     *
+     * @generated from field: sf2e.v1.DeityBody deity = 40;
+     */
+    value: DeityBody;
+    case: "deity";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.PhilosophyBody philosophy = 41;
+     */
+    value: PhilosophyBody;
+    case: "philosophy";
   } | { case: undefined; value?: undefined };
 };
 

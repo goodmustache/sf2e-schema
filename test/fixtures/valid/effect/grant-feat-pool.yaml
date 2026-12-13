@@ -1,0 +1,6 @@
+message: Effect
+value:
+  id: example-adopted-ancestry
+  activation: ACTIVATION_PASSIVE
+  grantFeatPool:
+    fromChoice: adopted-ancestry

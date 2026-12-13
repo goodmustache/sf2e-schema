@@ -51,6 +51,10 @@
     "damageType": {
       "$ref": "sf2e.v1.DamageTypeBody.jsonschema.json"
     },
+    "deity": {
+      "$ref": "sf2e.v1.DeityBody.jsonschema.json",
+      "description": "20-39 are taken, so the next member continues at 40."
+    },
     "effects": {
       "items": {
         "$ref": "sf2e.v1.Effect.jsonschema.json"
@@ -81,6 +85,9 @@
     "name": {
       "description": "Display name.",
       "type": "string"
+    },
+    "philosophy": {
+      "$ref": "sf2e.v1.PhilosophyBody.jsonschema.json"
     },
     "progression": {
       "$ref": "sf2e.v1.ProgressionBody.jsonschema.json"

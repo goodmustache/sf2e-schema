@@ -7,12 +7,28 @@
     "^(ancestry_id)$": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
+    },
+    "^(feat_traits)$": {
+      "description": "The traits of the ancestry feats specific to this heritage (trait names, the\n convention of `ChoiceFilter.traits`); they add to the traits of the\n character's ancestry feat pool.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "properties": {
     "ancestryId": {
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
+    },
+    "featTraits": {
+      "description": "The traits of the ancestry feats specific to this heritage (trait names, the\n convention of `ChoiceFilter.traits`); they add to the traits of the\n character's ancestry feat pool.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "title": "Heritage Body",

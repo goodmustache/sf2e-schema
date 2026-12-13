@@ -1,0 +1,14 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-lore
+    prompt: Pick a Lore.
+    count:
+      constant: 1
+    allowLoreTopic: true
+    loreTopics:
+      - Spacefaring
+      - Sampling
+    filter:
+      kind: ENTITY_KIND_SKILL

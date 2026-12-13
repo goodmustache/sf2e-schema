@@ -149,6 +149,18 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
      */
     value: GrantFeatSlot;
     case: "grantFeatSlot";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantSanctification grant_sanctification = 25;
+     */
+    value: GrantSanctification;
+    case: "grantSanctification";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantFeatPool grant_feat_pool = 26;
+     */
+    value: GrantFeatPool;
+    case: "grantFeatPool";
   } | { case: undefined; value?: undefined };
 };
 
@@ -239,6 +251,22 @@ export declare type GrantEntity = Message<"sf2e.v1.GrantEntity"> & {
     value: string;
     case: "choiceId";
   } | { case: undefined; value?: undefined };
+
+  /**
+   * Fills choices of the granted entity: each preset names a `ChoiceSet` of the
+   * granted entity and supplies its picks, so the player makes no pick for it.
+   * A choice filled by a preset is complete.
+   *
+   * @generated from field: repeated sf2e.v1.ChoicePreset presets = 3;
+   */
+  presets: ChoicePreset[];
+
+  /**
+   * The granted entity is granted even when its prerequisites are not met.
+   *
+   * @generated from field: bool ignore_prerequisites = 4;
+   */
+  ignorePrerequisites: boolean;
 };
 
 /**
@@ -246,6 +274,117 @@ export declare type GrantEntity = Message<"sf2e.v1.GrantEntity"> & {
  * Use `create(GrantEntitySchema)` to create a new message.
  */
 export declare const GrantEntitySchema: GenMessage<GrantEntity>;
+
+/**
+ * A fixed pick for one choice of the entity a `GrantEntity` grants. Exactly one
+ * value source is set.
+ *
+ * @generated from message sf2e.v1.ChoicePreset
+ */
+export declare type ChoicePreset = Message<"sf2e.v1.ChoicePreset"> & {
+  /**
+   * A `ChoiceSet.id` of the granted entity. A local slug.
+   *
+   * @generated from field: string choice_id = 1;
+   */
+  choiceId: string;
+
+  /**
+   * @generated from oneof sf2e.v1.ChoicePreset.value
+   */
+  value: {
+    /**
+     * These picks fill the choice.
+     *
+     * @generated from field: sf2e.v1.PresetPicks picks = 2;
+     */
+    value: PresetPicks;
+    case: "picks";
+  } | {
+    /**
+     * The picks of the granting entity's `ChoiceSet` with this id (a local slug)
+     * fill the choice.
+     *
+     * @generated from field: string from_choice = 3;
+     */
+    value: string;
+    case: "fromChoice";
+  } | {
+    /**
+     * The character's deity's divine skill fills the choice (when the deity lists
+     * two, the one the character picks; see DeityBody.divine_skill_ids).
+     *
+     * @generated from field: bool deity_divine_skill = 4;
+     */
+    value: boolean;
+    case: "deityDivineSkill";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.ChoicePreset.
+ * Use `create(ChoicePresetSchema)` to create a new message.
+ */
+export declare const ChoicePresetSchema: GenMessage<ChoicePreset>;
+
+/**
+ * The picks of a preset, in the shapes of a character file's picks.
+ *
+ * @generated from message sf2e.v1.PresetPicks
+ */
+export declare type PresetPicks = Message<"sf2e.v1.PresetPicks"> & {
+  /**
+   * @generated from field: repeated sf2e.v1.PresetPick picks = 1;
+   */
+  picks: PresetPick[];
+};
+
+/**
+ * Describes the message sf2e.v1.PresetPicks.
+ * Use `create(PresetPicksSchema)` to create a new message.
+ */
+export declare const PresetPicksSchema: GenMessage<PresetPicks>;
+
+/**
+ * One preset pick. Exactly one kind is set.
+ *
+ * @generated from message sf2e.v1.PresetPick
+ */
+export declare type PresetPick = Message<"sf2e.v1.PresetPick"> & {
+  /**
+   * @generated from oneof sf2e.v1.PresetPick.kind
+   */
+  kind: {
+    /**
+     * @generated from field: string entity_id = 1;
+     */
+    value: string;
+    case: "entityId";
+  } | {
+    /**
+     * A bare Lore topic ("Spacefaring", no " Lore" suffix), compared like a
+     * `{lore}` pick (NFC, then lowercase).
+     *
+     * @generated from field: string lore = 2;
+     */
+    value: string;
+    case: "lore";
+  } | {
+    /**
+     * An option slug of an `OptionList`.
+     *
+     * @generated from field: string option = 4;
+     */
+    value: string;
+    case: "option";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.PresetPick.
+ * Use `create(PresetPickSchema)` to create a new message.
+ */
+export declare const PresetPickSchema: GenMessage<PresetPick>;
 
 /**
  * A list of entity ids.
@@ -296,6 +435,43 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
   allowLoreTopic: boolean;
 
   /**
+   * Bounds the picks by cost, for an option list. Set instead of `count`. The
+   * choice is complete when the picks' option costs (unset counts 1) sum to
+   * exactly the budget, or, when `optional`, to anything up to it; a sum over
+   * the budget is illegal.
+   *
+   * @generated from field: sf2e.v1.Expr budget = 5;
+   */
+  budget?: Expr | undefined;
+
+  /**
+   * The choice may be left short: a `budget` choice is then complete at any
+   * cost sum up to the budget, including no picks. Legal only with `budget`
+   * (choice_set.optional_needs_budget).
+   *
+   * @generated from field: bool optional = 6;
+   */
+  optional: boolean;
+
+  /**
+   * When the granting entity is granted more than once (a feat taken a second
+   * time), each instance's picks must differ from the other instances' picks.
+   *
+   * @generated from field: bool distinct_across_instances = 7;
+   */
+  distinctAcrossInstances: boolean;
+
+  /**
+   * The Lore topics a pick may name, each in the form of a `{lore}` pick (a bare
+   * topic such as "Spacefaring", no " Lore" suffix). A `{lore}` pick matches a
+   * topic when they compare equal the way [T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md) compares Lore topics (NFC,
+   * then lowercase). Needs `allow_lore_topic`. Empty means free text.
+   *
+   * @generated from field: repeated string lore_topics = 8;
+   */
+  loreTopics: string[];
+
+  /**
    * @generated from oneof sf2e.v1.ChoiceSet.options
    */
   options: {
@@ -310,6 +486,12 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
      */
     value: ChoiceFilter;
     case: "filter";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.OptionList option_list = 12;
+     */
+    value: OptionList;
+    case: "optionList";
   } | { case: undefined; value?: undefined };
 };
 
@@ -318,6 +500,67 @@ export declare type ChoiceSet = Message<"sf2e.v1.ChoiceSet"> & {
  * Use `create(ChoiceSetSchema)` to create a new message.
  */
 export declare const ChoiceSetSchema: GenMessage<ChoiceSet>;
+
+/**
+ * Options that are not entities: a fixed list a choice picks from.
+ *
+ * @generated from message sf2e.v1.OptionList
+ */
+export declare type OptionList = Message<"sf2e.v1.OptionList"> & {
+  /**
+   * @generated from field: repeated sf2e.v1.ChoiceOption options = 1;
+   */
+  options: ChoiceOption[];
+};
+
+/**
+ * Describes the message sf2e.v1.OptionList.
+ * Use `create(OptionListSchema)` to create a new message.
+ */
+export declare const OptionListSchema: GenMessage<OptionList>;
+
+/**
+ * One option of an OptionList.
+ *
+ * @generated from message sf2e.v1.ChoiceOption
+ */
+export declare type ChoiceOption = Message<"sf2e.v1.ChoiceOption"> & {
+  /**
+   * A local slug, unique within its OptionList.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * What the option costs against the choice's `budget`; used only there. Unset
+   * means 1.
+   *
+   * @generated from field: int32 cost = 3;
+   */
+  cost: number;
+
+  /**
+   * The option is offered only while this holds. It is evaluated on the
+   * character's final level-1 state, inside the consumer's prerequisite fixed
+   * point, not on the state of the entity that grants the choice, so a feat
+   * (Twin Weapons) can gate options of a class feature's choice.
+   *
+   * @generated from field: sf2e.v1.Predicate when = 4;
+   */
+  when?: Predicate | undefined;
+};
+
+/**
+ * Describes the message sf2e.v1.ChoiceOption.
+ * Use `create(ChoiceOptionSchema)` to create a new message.
+ */
+export declare const ChoiceOptionSchema: GenMessage<ChoiceOption>;
 
 /**
  * Selects the entities a choice may pick from.
@@ -395,6 +638,40 @@ export declare type GrantProficiency = Message<"sf2e.v1.GrantProficiency"> & {
    * @generated from field: sf2e.v1.OnRedundant on_redundant = 3;
    */
   onRedundant: OnRedundant;
+
+  /**
+   * Which skill the grant trains, when `selector` does not name it. When set,
+   * `selector` is a `SELECTOR_TARGET_SKILL` with no key.
+   *
+   * @generated from oneof sf2e.v1.GrantProficiency.skill_source
+   */
+  skillSource: {
+    /**
+     * Every skill picked in the `ChoiceSet` of this id (a local slug in the same
+     * entity) is trained to `rank`.
+     *
+     * @generated from field: string choice_id = 4;
+     */
+    value: string;
+    case: "choiceId";
+  } | {
+    /**
+     * The skill is the character's deity's divine skill (when the deity lists two,
+     * the one the character picks; see DeityBody.divine_skill_ids).
+     *
+     * @generated from field: bool deity_divine_skill = 5;
+     */
+    value: boolean;
+    case: "deityDivineSkill";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * Granted instead when `on_redundant` is ON_REDUNDANT_GRANT_ENTITY and the
+   * skill is already trained; set exactly when `on_redundant` is that value.
+   *
+   * @generated from field: sf2e.v1.GrantEntity redundant_grant = 6;
+   */
+  redundantGrant?: GrantEntity | undefined;
 };
 
 /**
@@ -414,6 +691,14 @@ export declare type AttributeChoice = Message<"sf2e.v1.AttributeChoice"> & {
    * @generated from field: repeated sf2e.v1.Attribute attributes = 1;
    */
   attributes: Attribute[];
+
+  /**
+   * The choice is between the character's deity's divine attributes (DeityBody.divine_attributes);
+   * `attributes` is then empty.
+   *
+   * @generated from field: bool from_deity = 2;
+   */
+  fromDeity: boolean;
 };
 
 /**
@@ -726,6 +1011,51 @@ export declare type GrantFeatSlot = Message<"sf2e.v1.GrantFeatSlot"> & {
 export declare const GrantFeatSlotSchema: GenMessage<GrantFeatSlot>;
 
 /**
+ * Grants the character the holy or unholy trait (`trait.holy`, `trait.unholy`) when the player picks
+ * one the character's deity allows (DeityBody.sanctification); never both.
+ *
+ * @generated from message sf2e.v1.GrantSanctification
+ */
+export declare type GrantSanctification = Message<"sf2e.v1.GrantSanctification"> & {
+};
+
+/**
+ * Describes the message sf2e.v1.GrantSanctification.
+ * Use `create(GrantSanctificationSchema)` to create a new message.
+ */
+export declare const GrantSanctificationSchema: GenMessage<GrantSanctification>;
+
+/**
+ * Adds ancestry feat traits to the character's ancestry feat pool: the character may
+ * pick ancestry feats carrying any of them, in addition to the feats of their own
+ * ancestry. Exactly one of `traits` and `from_choice` is set.
+ *
+ * @generated from message sf2e.v1.GrantFeatPool
+ */
+export declare type GrantFeatPool = Message<"sf2e.v1.GrantFeatPool"> & {
+  /**
+   * Trait names.
+   *
+   * @generated from field: repeated string traits = 1;
+   */
+  traits: string[];
+
+  /**
+   * The `ChoiceSet` of the same entity (a local slug) that picks an ancestry: that
+   * ancestry's `AncestryBody.feat_traits` join the pool.
+   *
+   * @generated from field: string from_choice = 2;
+   */
+  fromChoice: string;
+};
+
+/**
+ * Describes the message sf2e.v1.GrantFeatPool.
+ * Use `create(GrantFeatPoolSchema)` to create a new message.
+ */
+export declare const GrantFeatPoolSchema: GenMessage<GrantFeatPool>;
+
+/**
  * When an effect is in force.
  *
  * @generated from enum sf2e.v1.Activation
@@ -815,6 +1145,13 @@ export enum OnRedundant {
    * @generated from enum value: ON_REDUNDANT_CHOOSE_SKILL = 2;
    */
   CHOOSE_SKILL = 2,
+
+  /**
+   * Grants `GrantProficiency.redundant_grant` instead.
+   *
+   * @generated from enum value: ON_REDUNDANT_GRANT_ENTITY = 3;
+   */
+  GRANT_ENTITY = 3,
 }
 
 /**

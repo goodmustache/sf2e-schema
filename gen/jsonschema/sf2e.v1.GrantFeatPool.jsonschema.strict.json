@@ -1,0 +1,23 @@
+{
+  "$id": "sf2e.v1.GrantFeatPool.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Adds ancestry feat traits to the character's ancestry feat pool: the character may\n pick ancestry feats carrying any of them, in addition to the feats of their own\n ancestry. Exactly one of `traits` and `from_choice` is set.",
+  "properties": {
+    "fromChoice": {
+      "description": "The `ChoiceSet` of the same entity (a local slug) that picks an ancestry: that\n ancestry's `AncestryBody.feat_traits` join the pool.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "traits": {
+      "description": "Trait names.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Grant Feat Pool",
+  "type": "object"
+}
