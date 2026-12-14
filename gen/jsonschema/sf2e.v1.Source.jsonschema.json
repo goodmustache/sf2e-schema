@@ -18,6 +18,11 @@
     }
   },
   "properties": {
+    "amends": {
+      "description": "The one source this errata or FAQ corrects. Set exactly when kind is\n SOURCE_KIND_ERRATA or SOURCE_KIND_FAQ.",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "type": "string"
+    },
     "attribution": {
       "description": "Verbatim credit line required by the license (e.g. the ORC attribution\n line). Reproduced exactly; never paraphrased.",
       "minLength": 1,
@@ -29,6 +34,10 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "core": {
+      "description": "The source every selection includes (Player Core). A catalog has at most\n one; it declares no requires, amends or revises.",
+      "type": "boolean"
     },
     "homepageUrl": {
       "description": "Publisher's product page.",
@@ -86,6 +95,22 @@
       "description": "Publisher name, e.g. \"Paizo Inc.\".",
       "minLength": 1,
       "type": "string"
+    },
+    "requires": {
+      "description": "Source ids this source depends on, beyond the core source.",
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "revises": {
+      "description": "Source ids this remaster replaces, entity by entity.",
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
     },
     "title": {
       "description": "Human-readable title, e.g. \"Starfinder Player Core\".",

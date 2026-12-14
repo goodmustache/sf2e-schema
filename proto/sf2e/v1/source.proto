@@ -11,7 +11,7 @@ enum SourceKind {
   SOURCE_KIND_UNSPECIFIED = 0;
   // A core or supplementary rulebook.
   SOURCE_KIND_RULEBOOK = 1;
-  // An errata document that amends one or more other sources.
+  // An errata document that amends one other source.
   SOURCE_KIND_ERRATA = 2;
   // An official FAQ or rules clarification.
   SOURCE_KIND_FAQ = 3;
@@ -80,6 +80,35 @@ message Source {
   repeated string authors = 9;
   // Publisher's product page.
   string homepage_url = 10;
+  // The source every selection includes (Player Core). A catalog has at most
+  // one; it declares no requires, amends or revises.
+  bool core = 11;
+  // Source ids this source depends on, beyond the core source.
+  repeated string requires = 12 [(buf.validate.field).repeated = {
+    unique: true
+    items: {
+      string: {pattern: "^[a-z0-9][a-z0-9-]*$"}
+    }
+  }];
+  // The one source this errata or FAQ corrects. Set exactly when kind is
+  // SOURCE_KIND_ERRATA or SOURCE_KIND_FAQ.
+  string amends = 13 [(buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9-]*$"];
+  // Source ids this remaster replaces, entity by entity.
+  repeated string revises = 14 [(buf.validate.field).repeated = {
+    unique: true
+    items: {
+      string: {pattern: "^[a-z0-9][a-z0-9-]*$"}
+    }
+  }];
+
+  // The relation checks across sources (at most one core source, ids naming
+  // catalog sources, no cycle, the same relations on every release) need the
+  // whole catalog, so sf2e-data and the consumers run them.
+  option (buf.validate.message).cel = {
+    id: "source.amends_iff_errata_or_faq"
+    message: "amends is set exactly when kind is SOURCE_KIND_ERRATA or SOURCE_KIND_FAQ"
+    expression: "(this.amends != '') == (this.kind == 2 || this.kind == 3)"
+  };
 }
 
 // A dated release (printing, errata drop, FAQ update) of a source.
@@ -102,7 +131,9 @@ message SourceRelease {
   string label = 3;
   // Date the release was retrieved/checked for this project, "YYYY-MM-DD".
   string retrieved_on = 4 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
-  // Earlier releases that this release supersedes.
+  // Earlier releases that this release supersedes: releases of the same
+  // source, or of the errata and FAQs that amend it. That scope depends on
+  // other sources' amends, so sf2e-data and the consumers check it.
   repeated ReleaseRef supersedes = 5;
 }
 

@@ -621,6 +621,35 @@ const l1 = () => (loadYaml("valid/l1-caster/bundle.yaml") as { value: L1 }).valu
 const effectsOf = (e: Obj) => (e.effects ?? []) as Obj[];
 const readDoc = (...p: string[]) => readFileSync(join(import.meta.dirname, "..", "docs", ...p), "utf8");
 
+describe("source relations (MODEL-049)", () => {
+  const source = (extra: Obj) => ({
+    id: "example-errata", title: "Example Errata", kind: "SOURCE_KIND_ERRATA", publisher: "Example Press",
+    license: "LICENSE_ORC", attribution: "Example attribution.", ...extra,
+  });
+
+  it("[MODEL-049] errata and FAQ need amends", async () => {
+    const schema = await messageSchema("Source");
+    for (const kind of ["SOURCE_KIND_ERRATA", "SOURCE_KIND_FAQ"]) {
+      expect(protovalidateViolations(schema, source({ kind, amends: "player-core" })), kind).toEqual([]);
+      await expectOneViolation("Source", source({ kind }), "source.amends_iff_errata_or_faq");
+    }
+    expect(protovalidateViolations(schema, source({ kind: "SOURCE_KIND_RULEBOOK" }))).toEqual([]);
+    await expectOneViolation("Source", source({ kind: "SOURCE_KIND_RULEBOOK", amends: "player-core" }), "source.amends_iff_errata_or_faq");
+  });
+
+  it("[MODEL-049] relation ids follow the source-id pattern and are unique", async () => {
+    const schema = await messageSchema("Source");
+    const book = (extra: Obj) => source({ kind: "SOURCE_KIND_RULEBOOK", ...extra });
+    expect(protovalidateViolations(schema, book({ core: true }))).toEqual([]);
+    expect(protovalidateViolations(schema, book({ requires: ["player-core", "gm-core"], revises: ["tech-core"] }))).toEqual([]);
+    await expectOneViolation("Source", book({ requires: ["a", "a"] }), "requires");
+    await expectOneViolation("Source", book({ revises: ["b", "b"] }), "revises");
+    await expectOneViolation("Source", book({ revises: ["Bad Id"] }), "revises");
+    await expectOneViolation("Source", book({ requires: ["-lead"] }), "requires");
+    await expectOneViolation("Source", source({ amends: "Player Core" }), "amends");
+  });
+});
+
 describe("required enums (MODEL-015)", () => {
   it("[MODEL-015] TextBlock.origin, Source.kind and Source.license reject *_UNSPECIFIED", () => {
     const text = strictValidator("TextBlock");
@@ -1671,6 +1700,21 @@ describe("review fixes: documented rules", () => {
     const doc = readDoc("model.md");
     expect(doc.indexOf("\n## Release order\n"), "Release order precedes Stacking").toBeLessThan(doc.indexOf("\n## Stacking\n"));
     expectTokens(docSection(doc, "## Release order"), ["after every release it supersedes", "ReleaseRef", "cycle", "releaseDate", "Kind rank", "source.id"]);
+  });
+
+  it("[MODEL-024] release order follows source relations and sources compose additively", () => {
+    const order = docSection(readDoc("model.md"), "## Release order");
+    expectTokens(order, ["`core`", "`requires`", "`amends`", "`revises`", "rulings.md#ruling-026", "collision"]);
+    expectLine(order, ["dated on or before it", "requires", "amends", "revises", "directly or transitively"]);
+    expectLine(order, ["`supersedes` wins", "relation edge is dropped"]);
+    expectLine(order, ["`supersedes` names releases of the same source", "errata and FAQs that amend it"]);
+    expectLine(order, ["owner's source", "revises the owner's source"]);
+    expectLine(order, ["override", "its own source", "the source it amends", "a source it revises"]);
+    expect(order.toLowerCase()).not.toContain("same id replaces");
+  });
+
+  it("[MODEL-009] model.md states override scope as a convention the consumers check", () => {
+    expectLine(docSection(readDoc("model.md"), "## Overrides"), ["scope", "the source it amends", "sf2e-data and the consumers check it"]);
   });
 
   it.each<[string, string]>([

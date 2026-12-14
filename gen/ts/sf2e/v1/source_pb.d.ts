@@ -85,6 +85,36 @@ export declare type Source = Message<"sf2e.v1.Source"> & {
    * @generated from field: string homepage_url = 10;
    */
   homepageUrl: string;
+
+  /**
+   * The source every selection includes (Player Core). A catalog has at most
+   * one; it declares no requires, amends or revises.
+   *
+   * @generated from field: bool core = 11;
+   */
+  core: boolean;
+
+  /**
+   * Source ids this source depends on, beyond the core source.
+   *
+   * @generated from field: repeated string requires = 12;
+   */
+  requires: string[];
+
+  /**
+   * The one source this errata or FAQ corrects. Set exactly when kind is
+   * SOURCE_KIND_ERRATA or SOURCE_KIND_FAQ.
+   *
+   * @generated from field: string amends = 13;
+   */
+  amends: string;
+
+  /**
+   * Source ids this remaster replaces, entity by entity.
+   *
+   * @generated from field: repeated string revises = 14;
+   */
+  revises: string[];
 };
 
 /**
@@ -132,7 +162,9 @@ export declare type SourceRelease = Message<"sf2e.v1.SourceRelease"> & {
   retrievedOn: string;
 
   /**
-   * Earlier releases that this release supersedes.
+   * Earlier releases that this release supersedes: releases of the same
+   * source, or of the errata and FAQs that amend it. That scope depends on
+   * other sources' amends, so sf2e-data and the consumers check it.
    *
    * @generated from field: repeated sf2e.v1.ReleaseRef supersedes = 5;
    */
@@ -191,7 +223,7 @@ export enum SourceKind {
   RULEBOOK = 1,
 
   /**
-   * An errata document that amends one or more other sources.
+   * An errata document that amends one other source.
    *
    * @generated from enum value: SOURCE_KIND_ERRATA = 2;
    */

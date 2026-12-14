@@ -25,7 +25,7 @@
       "type": "string"
     },
     "supersedes": {
-      "description": "Earlier releases that this release supersedes.",
+      "description": "Earlier releases that this release supersedes: releases of the same\n source, or of the errata and FAQs that amend it. That scope depends on\n other sources' amends, so sf2e-data and the consumers check it.",
       "items": {
         "$ref": "sf2e.v1.ReleaseRef.jsonschema.strict.json"
       },

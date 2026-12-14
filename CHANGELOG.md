@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+MINOR: new `Source` fields, and tightened validation (0.x, `docs/versioning.md`), so existing errata and FAQ sources fail until they name the source they amend.
+
+- `Source.core`, `Source.requires`, `Source.amends` and `Source.revises` declare how sources relate: the source every selection includes, the sources a source depends on, the one source an errata or FAQ corrects, and the sources a remaster replaces entity by entity (MODEL-049). Relation ids follow `^[a-z0-9][a-z0-9-]*$` and are unique within each list.
+- Tightened: `amends` is set exactly when `kind` is `SOURCE_KIND_ERRATA` or `SOURCE_KIND_FAQ` (`source.amends_iff_errata_or_faq`). Migration: add `amends`, the id of the corrected source, to every errata and FAQ source, and leave it off every other kind.
+- Narrower `SourceRelease.supersedes` scope: a release supersedes only releases of its own source, or of the errata and FAQs that amend it. The schema can't express this rule, since it depends on other sources' `amends`; sf2e-data rejects a violation at publish, and the engine reports it. Migration: a `supersedes` entry naming another source's release goes, and the relation it stood for is declared with `requires`, `amends` or `revises`.
+- `docs/model.md` "Release order" orders releases by these relations as well as `supersedes`, and states how sources compose ([RULING-026](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-026)): only a later release of the owner's source or a source that revises it replaces an entity, any other same-id define is a collision, and an override applies only to its own source, the source it amends, or a source it revises (MODEL-024, MODEL-009).
+
 ## 0.7.0
 
 MINOR: tightens validation (0.x, `docs/versioning.md`), so existing class data may fail until it adds a trait entity.
