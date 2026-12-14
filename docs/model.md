@@ -6,19 +6,33 @@ This is the normative description of how the S1 core model behaves. The messages
 
 ## Release order
 
-Releases apply in a total, deterministic order built in two parts.
+Releases apply in a total, deterministic order built in two parts. It reads the relation fields on `Source` (MODEL-049):
 
-**Hard constraint: `supersedes`.** A release always applies after every release it supersedes (its `supersedes` list of `ReleaseRef`s), directly or transitively, whatever their dates or kinds. A cycle in `supersedes` is invalid data (an S2 validator check).
+| Field | Meaning |
+|---|---|
+| `core` | The source every selection includes (Player Core). Every other source implicitly requires it. |
+| `requires` | Source ids this source depends on, beyond the core source. |
+| `amends` | The one source this errata or FAQ corrects. Set exactly for `SOURCE_KIND_ERRATA` and `SOURCE_KIND_FAQ`. |
+| `revises` | Source ids this remaster replaces, entity by entity. |
 
-**Tie-break among the rest.** Repeatedly apply, out of the releases whose superseded releases have all been applied, the smallest by these keys, compared in turn until one differs:
+**Hard constraints.** A release always applies after every release it supersedes (its `supersedes` list of `ReleaseRef`s), directly or transitively, whatever their dates or kinds. `supersedes` names releases of the same source, or of the errata and FAQs that amend it, so a later printing that incorporates an errata applies after it. A release also applies after the releases, dated on or before it, of each source it requires (the core source included), amends or revises, directly or transitively. So an errata dated 2025 applies after its book's 2024 printing, and a 2027 printing that supersedes the errata applies after the errata, with no cycle. When a same-date relation edge and a `supersedes` path disagree, `supersedes` wins and the relation edge is dropped. A cycle in `supersedes` is invalid data (an S2 validator check); a cycle within the relation edges alone is a relation problem, and its edges don't order releases.
+
+**Tie-break among the rest.** Repeatedly apply, out of the releases whose constraints are all met, the smallest by these keys, compared in turn until one differs:
 
 1. **`releaseDate`**, ascending. Dates are `YYYY-MM-DD`, so string order is date order.
 2. **Kind rank** of the release's source: `SOURCE_KIND_RULEBOOK`, `SOURCE_KIND_ADVENTURE`, `SOURCE_KIND_SCENARIO`, `SOURCE_KIND_GUIDE`, then `SOURCE_KIND_ERRATA`, then `SOURCE_KIND_FAQ`. So on one date, content sources apply first, then errata, then FAQs.
 3. **`source.id`**, ascending (plain string comparison).
 
-This is a topological sort by `supersedes` with those keys as the tie-break. For example, a same-date rulebook reprint that supersedes a FAQ applies after the FAQ, even though rulebooks normally sort first.
+This is a topological sort by those constraints with those keys as the tie-break. For example, a same-date rulebook printing that supersedes a FAQ amending it applies after the FAQ, even though rulebooks normally sort first.
 
-A later entity with the same id replaces the earlier one.
+**Composition.** Sources are additive; errata, remasters and declared dependencies are the only ways one source changes or needs another ([RULING-026](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-026)). Release order alone never decides between unrelated sources. An entity's owner is the source of its latest define, and a removed entity keeps its owner:
+
+- A define by a later release of the owner's source replaces the entity.
+- A define by a source that revises the owner's source, directly or transitively, replaces the entity and continues its history.
+- Any other define of the same id is a collision: the entity stays as it was.
+- An override (REPLACE, PATCH or REMOVE) doesn't change the owner. It applies only to an entity owned by its own source, the source it amends, or a source it revises, directly or transitively. So an errata and a FAQ that amend one book both apply to its entities, and an errata of a revised source doesn't overwrite the remaster's entity.
+
+**Relation checks.** Protovalidate checks each `Source` on its own: `amends` is set exactly for errata and FAQs, and the ids in `requires`, `amends` and `revises` follow the source-id pattern, unique within each list. The rest needs the whole catalog, so sf2e-data rejects it at publish and consumers report it: at most one core source; `requires`, `amends` and `revises` naming catalog sources other than the source itself; the core source declaring none of them; no cycle across those relations; every release of a source carrying the same relation fields; and `supersedes` naming only the releases above. Collisions and out-of-scope overrides are catalog checks too.
 
 ## Stacking
 
@@ -42,7 +56,7 @@ The quoted penalties text keeps the book's own wording, including "the worst all
 
 ## Overrides
 
-An `Override` changes an entity defined in an earlier release (or earlier in the same bundle). `targetId` names the entity.
+An `Override` changes an entity defined in an earlier release (or earlier in the same bundle). `targetId` names the entity. Its scope (the entities of its own source, of the source it amends, or of a source it revises) is a convention the schema can't express; sf2e-data and the consumers check it (see "Composition" under "Release order").
 
 | `op` | `entity` | `fieldMask` | Effect |
 |---|---|---|---|
