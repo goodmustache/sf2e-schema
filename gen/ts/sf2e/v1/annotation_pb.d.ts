@@ -54,8 +54,9 @@ export declare const AnnotationSchema: GenMessage<Annotation>;
 
 /**
  * A book, or an errata or Society document, and the headings printed in its
- * body that lead to the rule: outermost first, as printed (boxed sidebars
- * count, parentheses included, chapter numbers dropped), never a page or line.
+ * body that lead to the rule: outermost first, every printed level, in title
+ * case (boxed sidebars count, parentheses included, chapter numbers dropped),
+ * never a page or line.
  *
  * @generated from message sf2e.v1.RulesCitation
  */
@@ -68,7 +69,7 @@ export declare type RulesCitation = Message<"sf2e.v1.RulesCitation"> & {
   book: string;
 
   /**
-   * The headings, e.g. ["Conditions Appendix", "Off-Guard"].
+   * The headings, e.g. ["Conditions Appendix", "List of Conditions", "Off-Guard"].
    *
    * @generated from field: repeated string headings = 2;
    */

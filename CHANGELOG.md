@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+PATCH: the `RulesCitation.headings` doc comment and its example name every printed level in title case (`["Conditions Appendix", "List of Conditions", "Off-Guard"]`). No change to the wire or JSON format.
+
 ## 0.8.0
 
 MINOR: new `Source` fields, and tightened validation (0.x, `docs/versioning.md`), so existing errata and FAQ sources fail until they name the source they amend.

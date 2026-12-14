@@ -21,12 +21,13 @@ message Annotation {
 }
 
 // A book, or an errata or Society document, and the headings printed in its
-// body that lead to the rule: outermost first, as printed (boxed sidebars
-// count, parentheses included, chapter numbers dropped), never a page or line.
+// body that lead to the rule: outermost first, every printed level, in title
+// case (boxed sidebars count, parentheses included, chapter numbers dropped),
+// never a page or line.
 message RulesCitation {
   // The book title, e.g. "Starfinder Player Core".
   string book = 1;
-  // The headings, e.g. ["Conditions Appendix", "Off-Guard"].
+  // The headings, e.g. ["Conditions Appendix", "List of Conditions", "Off-Guard"].
   repeated string headings = 2;
 }
 
