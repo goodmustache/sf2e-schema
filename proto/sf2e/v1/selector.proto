@@ -86,6 +86,7 @@ enum SelectorTarget {
       book: "Starfinder Player Core"
       headings: [
         "Conditions Appendix",
+        "List of Conditions",
         "Frightened"
       ]
     }
@@ -313,6 +314,7 @@ enum SelectorTarget {
         book: "Starfinder Player Core"
         headings: [
           "Conditions Appendix",
+          "List of Conditions",
           "Frightened"
         ]
       }
@@ -322,6 +324,7 @@ enum SelectorTarget {
         book: "Starfinder Player Core"
         headings: [
           "Conditions Appendix",
+          "List of Conditions",
           "Sickened"
         ]
       }

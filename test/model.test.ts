@@ -1884,7 +1884,7 @@ const VALUE_ANNOTATIONS: Record<string, string[][]> = {
   ],
   "BonusType.BONUS_TYPE_POTENCY": [
     ["Starfinder GM Core", "Building Games", "Variant Rules", "Automatic Bonus Progression"],
-    ["Starfinder Player Core", "Introduction", "Key Terms", "Bonuses and Penalties"],
+    ["Starfinder Player Core", "Introduction", "Playing the Game", "Key Terms", "Bonuses and Penalties"],
   ],
 };
 
@@ -1954,8 +1954,8 @@ describe("rules citations (MODEL-033)", async () => {
     const rules = all.find((d) => d.where.endsWith(" sf2e.v1.ChoiceSet.lore_topics"))?.annotations
       .flatMap((a) => a.kind.case === "rules" ? [a.kind.value.headings] : []);
     expect(rules).toEqual([
-      ["Ancestries & Backgrounds", "Backgrounds", "Gene Splicer"],
-      ["Skills", "Skills", "Lore (Int)", "Common Starfinder Lore Subcategories"],
+      ["Ancestries & Backgrounds", "Backgrounds", "Gene Splicer Background"],
+      ["Skills", "Skills", "Medicine (Wis)", "Medicine Trained Actions", "Treat Disease", "Common Starfinder Lore Subcategories"],
     ]);
   });
 
@@ -1988,21 +1988,21 @@ describe("rules citations (MODEL-033)", async () => {
 
   it("[MODEL-033] the comment check finds citations in line, trailing and block comments", () => {
     const fixture = [
-      "// Rules: Starfinder Player Core › Conditions Appendix › Off-Guard",
+      "// Rules: Starfinder Player Core › Conditions Appendix › List of Conditions › Off-Guard",
       "message A {",
       "  int32 range = 1; // Modelling choice: kinds are listed once",
-      "  /* Rules: Starfinder Player Core › Spells › Range */",
+      "  /* Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range */",
       "  /* A block comment",
-      "     Rules: Starfinder Player Core › Spells › Area */",
+      "     Rules: Starfinder Player Core › Playing the Game › Area */",
       "  int32 b = 2 [(field_annotations) = {modelling_choice: \"no book source\"}];",
       "  // A prose comment.",
       "}",
     ].join("\n");
     expect(citationComments(fixture)).toEqual([
-      "// Rules: Starfinder Player Core › Conditions Appendix › Off-Guard",
+      "// Rules: Starfinder Player Core › Conditions Appendix › List of Conditions › Off-Guard",
       "// Modelling choice: kinds are listed once",
-      "/* Rules: Starfinder Player Core › Spells › Range */",
-      "/* A block comment\n     Rules: Starfinder Player Core › Spells › Area */",
+      "/* Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range */",
+      "/* A block comment\n     Rules: Starfinder Player Core › Playing the Game › Area */",
     ]);
   });
 });
