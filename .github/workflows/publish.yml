@@ -115,7 +115,7 @@ jobs:
 
       - uses: bufbuild/buf-action@v1
         with:
-          version: 1.75.0
+          version: 1.76.0
           setup_only: true
 
       - uses: actions/cache@v6
@@ -412,7 +412,7 @@ jobs:
 
       - uses: bufbuild/buf-action@v1
         with:
-          version: 1.75.0
+          version: 1.76.0
           setup_only: true
 
       - uses: actions/cache@v6

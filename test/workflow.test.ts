@@ -385,7 +385,7 @@ describe("builds", () => {
   it.each(["build-delta", "build-semver"])("[RELEASE-004] %s checks and builds within a time limit", (name) => {
     const job = jobs[name];
     expect(job["timeout-minutes"]).toBe(15);
-    expect(uses(job, "bufbuild/buf-action")[0].with).toEqual({ version: "1.75.0", setup_only: true });
+    expect(uses(job, "bufbuild/buf-action")[0].with).toEqual({ version: "1.76.0", setup_only: true });
     expect(job.steps.map((s) => s.uses ?? s.run)).toEqual([
       expect.stringMatching(/^actions\/checkout@/),
       SETUP_BUN,
