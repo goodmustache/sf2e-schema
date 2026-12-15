@@ -1,0 +1,37 @@
+# Dependabot version updates (SCHEMA-011). Only the root manifest and .github/workflows are read, so the
+# guard-git subtree is never updated here.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    groups:
+      # A dependency joins the first group that matches it. The lint tests and CLAUDE.md name the oxlint
+      # versions, so their updates come in PRs of their own. A protoc-gen-es bump needs bun run generate
+      # committed (SCHEMA-004).
+      oxlint:
+        patterns: [oxlint, oxlint-tsgolint]
+        update-types: [major, minor, patch]
+      protobuf-es:
+        patterns: ["@bufbuild/*"]
+        update-types: [major, minor, patch]
+      bun-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      # Actions are pinned to a major, so their updates are mostly majors, each its own PR, and each needs the
+      # action references in the workflow tests updated in that PR.
+      actions-minor-and-patch:
+        update-types: [minor, patch]
