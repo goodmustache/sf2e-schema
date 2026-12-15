@@ -393,7 +393,7 @@ message GrantEntity {
         headings: [
           "Ancestries & Backgrounds",
           "Backgrounds",
-          "Scientist"
+          "Scientist Background"
         ]
       }
     },
@@ -403,7 +403,7 @@ message GrantEntity {
         headings: [
           "Ancestries & Backgrounds",
           "Backgrounds",
-          "Miner"
+          "Miner Background"
         ]
       }
     }
@@ -415,7 +415,7 @@ message GrantEntity {
       headings: [
         "Ancestries & Backgrounds",
         "Backgrounds",
-        "Disciple"
+        "Disciple Background"
       ]
     }
   }];
@@ -464,7 +464,7 @@ message ChoicePreset {
           headings: [
             "Ancestries & Backgrounds",
             "Backgrounds",
-            "Scientist"
+            "Scientist Background"
           ]
         }
       },
@@ -491,7 +491,7 @@ message ChoicePreset {
           headings: [
             "Ancestries & Backgrounds",
             "Backgrounds",
-            "Raised by Belief"
+            "Raised by Belief Background"
           ]
         }
       }
@@ -605,7 +605,7 @@ message ChoiceSet {
         headings: [
           "Ancestries & Backgrounds",
           "Backgrounds",
-          "Gene Splicer"
+          "Gene Splicer Background"
         ]
       }
     },
@@ -615,7 +615,9 @@ message ChoiceSet {
         headings: [
           "Skills",
           "Skills",
-          "Lore (Int)",
+          "Medicine (Wis)",
+          "Medicine Trained Actions",
+          "Treat Disease",
           "Common Starfinder Lore Subcategories"
         ]
       }
@@ -733,6 +735,7 @@ message ChoiceFilter {
       book: "Starfinder Player Core"
       headings: [
         "Introduction",
+        "Playing the Game",
         "Key Terms",
         "Rarity"
       ]
@@ -743,6 +746,7 @@ message ChoiceFilter {
       book: "Starfinder Player Core"
       headings: [
         "Introduction",
+        "Playing the Game",
         "Key Terms",
         "Trait"
       ]
@@ -753,6 +757,8 @@ message ChoiceFilter {
       book: "Starfinder Player Core"
       headings: [
         "Spells",
+        "Focus Spells",
+        "Spellcasters with Focus Spells",
         "Magical Traditions"
       ]
     }
@@ -775,6 +781,7 @@ message ChoiceFilter {
       book: "Starfinder Player Core"
       headings: [
         "Introduction",
+        "Playing the Game",
         "Key Terms",
         "Trait"
       ]
@@ -803,6 +810,7 @@ message ChoiceFilter {
         book: "Starfinder Player Core"
         headings: [
           "Introduction",
+          "Playing the Game",
           "Key Terms",
           "Rarity"
         ]
@@ -827,6 +835,8 @@ message ChoiceFilter {
         book: "Starfinder Player Core"
         headings: [
           "Spells",
+          "Focus Spells",
+          "Spellcasters with Focus Spells",
           "Magical Traditions"
         ]
       }
@@ -853,6 +863,7 @@ message GrantProficiency {
       book: "Starfinder Player Core"
       headings: [
         "Introduction",
+        "Playing the Game",
         "Key Terms",
         "Proficiency"
       ]
@@ -885,7 +896,6 @@ message GrantProficiency {
           headings: [
             "Classes",
             "Envoy",
-            "Initial Proficiencies",
             "Skills"
           ]
         }
@@ -901,7 +911,7 @@ message GrantProficiency {
           headings: [
             "Ancestries & Backgrounds",
             "Backgrounds",
-            "Disciple"
+            "Disciple Background"
           ]
         }
       },
@@ -911,7 +921,7 @@ message GrantProficiency {
           headings: [
             "Ancestries & Backgrounds",
             "Backgrounds",
-            "Raised by Belief"
+            "Raised by Belief Background"
           ]
         }
       }
@@ -944,6 +954,7 @@ message AttributeChoice {
       headings: [
         "Introduction",
         "Character Creation",
+        "Step 7: Record Class Details",
         "Attribute Modifier Overview"
       ]
     }
@@ -962,7 +973,7 @@ message AttributeChoice {
         headings: [
           "Ancestries & Backgrounds",
           "Backgrounds",
-          "Disciple"
+          "Disciple Background"
         ]
       }
     }
@@ -983,6 +994,7 @@ message AttributeBoosts {
       headings: [
         "Introduction",
         "Character Creation",
+        "Step 7: Record Class Details",
         "Attribute Modifier Overview"
       ]
     }
@@ -1004,6 +1016,7 @@ message AttributeBoosts {
         headings: [
           "Introduction",
           "Character Creation",
+          "Step 7: Record Class Details",
           "Attribute Modifier Overview",
           "Attribute Boosts"
         ]
@@ -1020,6 +1033,7 @@ message AttributeBoosts {
       headings: [
         "Introduction",
         "Character Creation",
+        "Step 7: Record Class Details",
         "Attribute Modifier Overview",
         "Attribute Boosts"
       ]
@@ -1031,6 +1045,7 @@ message AttributeBoosts {
       headings: [
         "Introduction",
         "Character Creation",
+        "Step 7: Record Class Details",
         "Attribute Modifier Overview",
         "Attribute Boosts"
       ]
@@ -1043,6 +1058,7 @@ message AttributeBoosts {
         headings: [
           "Introduction",
           "Character Creation",
+          "Step 7: Record Class Details",
           "Attribute Modifier Overview",
           "Attribute Flaws"
         ]
@@ -1239,6 +1255,8 @@ message GrantSpellcasting {
       book: "Starfinder Player Core"
       headings: [
         "Spells",
+        "Focus Spells",
+        "Spellcasters with Focus Spells",
         "Magical Traditions"
       ]
     }
@@ -1271,6 +1289,8 @@ message GrantSpellcasting {
         book: "Starfinder Player Core"
         headings: [
           "Spells",
+          "Focus Spells",
+          "Spellcasters with Focus Spells",
           "Magical Traditions"
         ]
       }

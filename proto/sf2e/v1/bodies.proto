@@ -233,15 +233,6 @@ message ClassBody {
           "Additional Feats"
         ]
       }
-    },
-    (field_annotations) = {
-      rules: {
-        book: "Starfinder Player Core"
-        headings: [
-          "Glossary & Index",
-          "envoy (trait)"
-        ]
-      }
     }
   ];
 }
@@ -383,6 +374,7 @@ message TraitBody {
       book: "Starfinder Player Core"
       headings: [
         "Introduction",
+        "Playing the Game",
         "Key Terms",
         "Trait"
       ]
@@ -477,6 +469,7 @@ message ProgressionBody {
       headings: [
         "Introduction",
         "Character Creation",
+        "Step 7: Record Class Details",
         "Attribute Modifier Overview"
       ]
     }
@@ -487,7 +480,20 @@ message ProgressionBody {
       headings: [
         "Introduction",
         "Character Creation",
+        "Step 8: Buy Equipment",
         "Alternate Ancestry Boosts"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Character Creation",
+        "Step 7: Record Class Details",
+        "Attribute Modifier Overview",
+        "Attribute Flaws"
       ]
     }
   };
@@ -516,20 +522,36 @@ message ProgressionBody {
       headings: [
         "Introduction",
         "Character Creation",
+        "Step 7: Record Class Details",
         "Attribute Modifier Overview"
       ]
     }
   }];
-  int32 alternate_ancestry_free_boosts = 2 [(field_annotations) = {
-    rules: {
-      book: "Starfinder Player Core"
-      headings: [
-        "Introduction",
-        "Character Creation",
-        "Alternate Ancestry Boosts"
-      ]
+  int32 alternate_ancestry_free_boosts = 2 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Character Creation",
+          "Step 8: Buy Equipment",
+          "Alternate Ancestry Boosts"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Character Creation",
+          "Step 7: Record Class Details",
+          "Attribute Modifier Overview",
+          "Attribute Flaws"
+        ]
+      }
     }
-  }];
+  ];
   repeated int32 boost_levels = 3 [(field_annotations) = {
     rules: {
       book: "Starfinder Player Core"
@@ -571,6 +593,7 @@ message ProgressionBody {
         headings: [
           "Ancestries & Backgrounds",
           "Versatile Heritages",
+          "Playing a Versatile Heritage",
           "Lineage Feats"
         ]
       }
@@ -618,6 +641,8 @@ message SpellBody {
       book: "Starfinder Player Core"
       headings: [
         "Spells",
+        "Focus Spells",
+        "Spellcasters with Focus Spells",
         "Magical Traditions"
       ]
     }
@@ -713,6 +738,8 @@ message TraditionBody {
       book: "Starfinder Player Core"
       headings: [
         "Spells",
+        "Focus Spells",
+        "Spellcasters with Focus Spells",
         "Magical Traditions"
       ]
     }
@@ -727,7 +754,7 @@ enum Sanctification {
       headings: [
         "Introduction",
         "Religion",
-        "Faiths and Philosophies",
+        "Deities",
         "Sanctification"
       ]
     }
@@ -834,7 +861,7 @@ message DeityBody {
         headings: [
           "Introduction",
           "Religion",
-          "Faiths and Philosophies",
+          "Deities",
           "Sanctification"
         ]
       }
@@ -918,6 +945,7 @@ message PhilosophyBody {
       headings: [
         "Introduction",
         "Religion",
+        "Deities",
         "Faiths and Philosophies"
       ]
     }
@@ -930,6 +958,7 @@ message PhilosophyBody {
       headings: [
         "Introduction",
         "Religion",
+        "Deities",
         "Faiths and Philosophies"
       ]
     }
@@ -941,6 +970,7 @@ message PhilosophyBody {
       headings: [
         "Introduction",
         "Religion",
+        "Deities",
         "Faiths and Philosophies"
       ]
     }
