@@ -67,6 +67,6 @@ The three repos (telescope, sf2e-schema, sf2e-data), the roadmap project and the
 
 ## Tooling
 
-- Bun 1.4.5, `jq` and `bash` (the workflow tests need them), TypeScript 7 (native compiler, invoked as `tsc`), Oxlint 1.96.0 with oxlint-tsgolint (type-aware lint), and buf for the schema.
+- Bun 1.4.5, `jq` and `bash` (the workflow tests need them), TypeScript 7 (native compiler, invoked as `tsc`), Oxlint 1.97.0 with oxlint-tsgolint (type-aware lint), and buf for the schema.
 - Set `DO_NOT_TRACK=1` in your shell: it turns off Bun's crash reports where Bun runs with an empty `--config` (reason: [T RELEASE-007](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md)).
 - Run `scripts/setup-claude.sh` once per clone: it sets `core.hooksPath` to `guard-git/githooks` (the Claude Code hook blocks commits and branch moves until it is set) and installs the plugins enabled in `.claude/settings.json` (Superpowers and the TypeScript LSP). Oxlint, `tsc` (except through its `.d.mts` files), the source scans and `spec:check` skip `guard-git/`.
