@@ -1,6 +1,6 @@
 // The repository guard: no source PDF or raw/ output is tracked, staged or added by a commit (SCHEMA-006, SCHEMA-007).
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
@@ -27,6 +27,19 @@ afterAll(() => {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
 });
 
+/** The notice texts T REPO-002 lists; repo-guard fails when LEGAL.md lacks any. */
+const REQUIRED_NOTICES = [
+  "uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo\x27s Community Use Policy (paizo.com/licenses/communityuse)",
+  "We are expressly prohibited from charging you to use or access this content.",
+  "is not published, endorsed, or specifically approved by Paizo.",
+  "is an unofficial, free, non-commercial community project. It is not affiliated with Paizo Inc. It does not use Paizo\x27s trade dress, logos, or artwork.",
+  "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067",
+  "Reserved Material",
+  "Expressly Designated Licensed Material",
+  "**Free.** Access to this project is and will remain free of charge",
+  "Game mechanics in this repository, whether reproduced, paraphrased or summarized",
+];
+
 describe("repository hygiene", () => {
   /** A git repository with the legal notices and `files` tracked. */
   function guarded(files: Record<string, string>): string {
@@ -42,6 +55,16 @@ describe("repository hygiene", () => {
     const dir = guarded({ "proto/a.proto": "x" });
     const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
     expect(res).toMatchObject({ status: 0, stdout: "repo-guard: ok\n", stderr: "" });
+  });
+
+  it.each(REQUIRED_NOTICES)("[SCHEMA-013] repo-guard fails when LEGAL.md lacks the notice line %j", (notice) => {
+    const dir = guarded({ "proto/a.proto": "x" });
+    const legal = join(dir, "LEGAL.md");
+    expect(readFileSync(legal, "utf8")).toContain(notice);
+    writeFileSync(legal, readFileSync(legal, "utf8").replaceAll(notice, ""));
+    const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("LEGAL.md is missing required notice text");
   });
 
   it.each(["book.pdf", "raw/extract.txt"])("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked (%j)", (bad) => {
