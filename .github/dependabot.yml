@@ -11,14 +11,16 @@ updates:
     commit-message:
       prefix: deps
     groups:
-      # A dependency joins the first group that matches it. The lint tests and CLAUDE.md name the oxlint
-      # versions, so their updates come in PRs of their own. A protoc-gen-es bump needs bun run generate
-      # committed (SCHEMA-004).
+      # Groups run in file order, and a dependency handled by one is skipped by the later ones. A wildcard group would
+      # never apply: the pattern-less catch-all counts as more specific and takes its dependencies, so groups name
+      # exact packages; a new @bufbuild/ dependency joins protobuf-es. The lint tests and CLAUDE.md name the oxlint
+      # versions, so their updates come in PRs of their own. A protoc-gen-es bump needs bun run generate committed
+      # (SCHEMA-004).
       oxlint:
         patterns: [oxlint, oxlint-tsgolint]
         update-types: [major, minor, patch]
       protobuf-es:
-        patterns: ["@bufbuild/*"]
+        patterns: ["@bufbuild/protobuf", "@bufbuild/protoc-gen-es", "@bufbuild/protovalidate"]
         update-types: [major, minor, patch]
       bun-minor-and-patch:
         update-types: [minor, patch]
