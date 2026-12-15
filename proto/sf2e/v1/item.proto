@@ -26,7 +26,6 @@ message WeaponDamage {
       headings: [
         "Equipment",
         "Weapons",
-        "Improvised Weapons",
         "Damage Dice"
       ]
     }
