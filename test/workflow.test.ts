@@ -9,6 +9,7 @@ import { BAD_SHAS, HASH_FILES, evaluate, inspectPreload, interpolate, loadWorkfl
 import { callArgs, lex, splitTop } from "./helpers/source.js";
 import { closing, expressionEnd, functionHead, resolve, type Binding } from "./helpers/scope.js";
 import { testEnv } from "./helpers/env.js";
+import { cupParagraph } from "./helpers/legal.js";
 import { parse } from "yaml";
 
 const workflow = loadWorkflow("publish.yml");
@@ -159,6 +160,10 @@ describe("publish order [RELEASE-004]", () => {
     const lines = text.split("\n").filter((l) => l.includes("--generate-notes"));
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) expect(l).toMatch(/--generate-notes --notes-start-tag "\$PREVIOUS"/);
+  });
+
+  it("[RELEASE-003] publish.yml's CUP_NOTICE equals LEGAL.md's CUP paragraph", () => {
+    expect(workflow.env?.["CUP_NOTICE"]).toBe(cupParagraph(root));
   });
 
   it("[RELEASE-003] the notes come from plan-semver in their own artifact", () => {
