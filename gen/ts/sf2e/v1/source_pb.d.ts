@@ -283,7 +283,8 @@ export enum License {
 
   /**
    * Referenced only (names and descriptive references) under Paizo's
-   * Community Use Policy; no text is reproduced.
+   * Community Use Policy; no Paizo text is reproduced verbatim, and a
+   * paraphrase is the project's own wording.
    *
    * @generated from enum value: LICENSE_CUP_REFERENCE = 2;
    */

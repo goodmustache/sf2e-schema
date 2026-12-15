@@ -29,7 +29,8 @@ enum License {
   // Game mechanics used under the ORC License (Paizo or third-party).
   LICENSE_ORC = 1;
   // Referenced only (names and descriptive references) under Paizo's
-  // Community Use Policy; no text is reproduced.
+  // Community Use Policy; no Paizo text is reproduced verbatim, and a
+  // paraphrase is the project's own wording.
   LICENSE_CUP_REFERENCE = 2;
   // Original content written for this project.
   LICENSE_ORIGINAL = 3;

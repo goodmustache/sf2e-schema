@@ -9,6 +9,7 @@ import "sf2e/v1/common.proto";
 import "sf2e/v1/expr.proto";
 import "sf2e/v1/predicate.proto";
 import "sf2e/v1/selector.proto";
+import "sf2e/v1/text.proto";
 
 // When an effect is in force.
 enum Activation {
@@ -367,10 +368,9 @@ message Modifier {
 // A note attached to a statistic.
 message Note {
   Selector selector = 1 [(buf.validate.field).required = true];
-  string markdown = 2 [
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.min_len = 1
-  ];
+  TextBlock text = 3 [(buf.validate.field).required = true];
+  reserved 2;
+  reserved markdown;
 }
 
 // Grants another entity.

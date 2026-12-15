@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+MINOR, breaking (0.x, `docs/versioning.md`): book text is a `TextBlock` that declares its `TextOrigin` (MODEL-050), so existing data fails to decode until it migrates.
+
+- `Note.markdown` (string) becomes `Note.text` (`TextBlock`, required). Migration: `markdown: "..."` becomes `text: { origin: TEXT_ORIGIN_ORIGINAL, markdown: "..." }`; use the origin that matches the wording (original, paraphrased or verbatim).
+- `FeatBody.prerequisitesText`, `frequency`, `trigger` and `requirements` (strings) become `TextBlock`s; the JSON names are unchanged. Migration: `trigger: "..."` becomes `trigger: { origin: TEXT_ORIGIN_ORIGINAL, markdown: "..." }`, likewise for the other three. The old field numbers 5 to 8 and `Note` field 2 are reserved.
+
 ## 0.8.3
 
 PATCH: two Starfinder Player Core citations follow the printed box placement: `WeaponCategory` cites Equipment › Weapons › Weapon Descriptions › Weapon Categories, and `WeaponDamage` cites Equipment › Weapons › Damage Dice. No change to the wire or JSON format.

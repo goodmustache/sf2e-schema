@@ -15,8 +15,16 @@ value:
     actionCost:
       kind: ACTION_KIND_ACTIONS
       actions: 1
-    prerequisitesText: Trained in a skill
-    frequency: once per day
-    trigger: You are hit
-    requirements: You wield a weapon
+    prerequisitesText:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Trained in a skill
+    frequency:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: once per day
+    trigger:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: You are hit
+    requirements:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: You wield a weapon
     repeatable: true

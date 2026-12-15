@@ -732,7 +732,9 @@ activation: ACTIVATION_PASSIVE
 note:
   selector:
     target: SELECTOR_TARGET_PERCEPTION
-  markdown: An example note.
+  text:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: An example note.
 ```
 
 ### `note` (note-when-has-kind)
@@ -748,7 +750,9 @@ when:
 note:
   selector:
     target: SELECTOR_TARGET_PERCEPTION
-  markdown: An example note that applies only to a character with a deity.
+  text:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: An example note that applies only to a character with a deity.
 ```
 
 ### `resistance` (resistance)
@@ -800,7 +804,9 @@ toggleId: example-stance
 note:
   selector:
     target: SELECTOR_TARGET_AC
-  markdown: While in the stance.
+  text:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: While in the stance.
 ```
 
 ### `weakness` (weakness)

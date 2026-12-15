@@ -286,24 +286,24 @@ export declare type FeatBody = Message<"sf2e.v1.FeatBody"> & {
   /**
    * The prerequisites as printed.
    *
-   * @generated from field: string prerequisites_text = 5;
+   * @generated from field: sf2e.v1.TextBlock prerequisites_text = 10;
    */
-  prerequisitesText: string;
+  prerequisitesText?: TextBlock | undefined;
 
   /**
-   * @generated from field: string frequency = 6;
+   * @generated from field: sf2e.v1.TextBlock frequency = 11;
    */
-  frequency: string;
+  frequency?: TextBlock | undefined;
 
   /**
-   * @generated from field: string trigger = 7;
+   * @generated from field: sf2e.v1.TextBlock trigger = 12;
    */
-  trigger: string;
+  trigger?: TextBlock | undefined;
 
   /**
-   * @generated from field: string requirements = 8;
+   * @generated from field: sf2e.v1.TextBlock requirements = 13;
    */
-  requirements: string;
+  requirements?: TextBlock | undefined;
 
   /**
    * True when the feat can be taken more than once.

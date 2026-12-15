@@ -302,10 +302,11 @@ message FeatBody {
   ActionCost action_cost = 3;
   Predicate prerequisites = 4;
   // The prerequisites as printed.
-  string prerequisites_text = 5;
-  string frequency = 6;
-  string trigger = 7;
-  string requirements = 8;
+  TextBlock prerequisites_text = 10;
+  TextBlock frequency = 11;
+  TextBlock trigger = 12;
+  TextBlock requirements = 13;
+  reserved 5, 6, 7, 8;
   // True when the feat can be taken more than once.
   bool repeatable = 9 [(field_annotations) = {modelling_choice: "a feat without `repeatable` is legal at most once per character; the books state no such rule and only imply it through the Special entry of feats that can be selected more than once (RULING-013)."}];
 }
