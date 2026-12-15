@@ -70,8 +70,8 @@ describe("YAML files other tools read [RELEASE-004]", () => {
     const bad = lines.flatMap((line, i) => (/[^\t\x20-\x7e]/.test(line) ? [`${i + 1}: ${JSON.stringify(line)}`] : []));
     expect(bad).toEqual([]);
   });
-  it("[RELEASE-004] checks both workflows", () => {
-    expect(workflows).toEqual(expect.arrayContaining([join(".github", "workflows", "ci.yml"), join(".github", "workflows", "publish.yml")]));
+  it("[RELEASE-004] checks every workflow", () => {
+    expect(workflows).toEqual(expect.arrayContaining([join(".github", "workflows", "ci.yml"), join(".github", "workflows", "codeql.yml"), join(".github", "workflows", "publish.yml")]));
   });
 });
 
@@ -772,7 +772,8 @@ describe("pinned actions and replaced workflows", () => {
     const others = readdirSync(dir).filter((f) => f !== "publish.yml");
     expect(others.filter((f) => !/\.ya?ml$/.test(f))).toEqual([]);
     expect(others).toContain("ci.yml");
-    for (const f of others) expect(grants(loadWorkflow(f) as Parameters<typeof grants>[0]), f).toEqual([]);
+    expect(others).toContain("codeql.yml");
+    for (const f of others) expect(grants(loadWorkflow(f) as Parameters<typeof grants>[0]), f).toEqual(f === "codeql.yml" ? ["analyze security-events: write"] : []);
   });
 });
 
