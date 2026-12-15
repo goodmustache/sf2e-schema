@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+PATCH: rules citations in the annotations name the printed headings of Starfinder Player Core, with the intermediate levels they were missing (the step, subsection or entry a rule sits under). `ProgressionBody.alternate_ancestry_free_boosts` and its message also cite Attribute Flaws, and `ClassBody.class_trait` no longer cites the glossary's envoy entry. No change to the wire or JSON format.
+
 ## 0.8.1
 
 PATCH: the `RulesCitation.headings` doc comment and its example name every printed level in title case (`["Conditions Appendix", "List of Conditions", "Off-Guard"]`). No change to the wire or JSON format.
