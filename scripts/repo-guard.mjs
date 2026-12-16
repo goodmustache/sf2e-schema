@@ -8,7 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-// Loaded in the main block below; guard-git/ can be missing.
+// Set by loadGuardGit; guard-git/ can be missing.
 let errorForLog;
 let escapeForLog;
 let forbidden;
@@ -92,6 +92,23 @@ function commits(revisions) {
   finish(errors);
 }
 
+const REQUIRED_NOTICES = [
+  "uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy (paizo.com/licenses/communityuse)",
+  "We are expressly prohibited from charging you to use or access this content.",
+  "is not published, endorsed, or specifically approved by Paizo.",
+  "is an unofficial, free, non-commercial community project. It is not affiliated with Paizo Inc. It does not use Paizo's trade dress, logos, or artwork.",
+  "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067",
+  "Reserved Material",
+  "Expressly Designated Licensed Material",
+  "**Free.** Access to this project is and will remain free of charge",
+  "Game mechanics in this repository, whether reproduced, paraphrased or summarized",
+];
+
+/** The ERROR line for each of `notices` that `legal` lacks, each printed through `escapeForLog` (call `loadGuardGit` first). */
+export function missingNoticeErrors(legal, notices) {
+  return notices.filter((r) => !legal.includes(r)).map((r) => `LEGAL.md is missing required notice text: ${escapeForLog(r)}`);
+}
+
 function tracked() {
   const errors = gitPaths(["ls-files", "-z"], "git ls-files")
     .filter(forbidden)
@@ -102,19 +119,7 @@ function tracked() {
   }
 
   if (existsSync("LEGAL.md")) {
-    const legal = readFileSync("LEGAL.md", "utf8");
-    const required = [
-      "uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy (paizo.com/licenses/communityuse)",
-      "We are expressly prohibited from charging you to use or access this content.",
-      "is not published, endorsed, or specifically approved by Paizo.",
-      "is an unofficial, free, non-commercial community project. It is not affiliated with Paizo Inc. It does not use Paizo's trade dress, logos, or artwork.",
-      "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067",
-      "Reserved Material",
-      "Expressly Designated Licensed Material",
-      "**Free.** Access to this project is and will remain free of charge",
-      "Game mechanics in this repository, whether reproduced, paraphrased or summarized",
-    ];
-    for (const r of required) if (!legal.includes(r)) errors.push(`LEGAL.md is missing required notice text: ${escapeForLog(r)}`);
+    errors.push(...missingNoticeErrors(readFileSync("LEGAL.md", "utf8"), REQUIRED_NOTICES));
   }
 
   finish(errors);
@@ -130,13 +135,18 @@ function main(args) {
   }
 }
 
+/** Loads what guard-git/ provides; rejects when it is missing or incomplete. */
+export async function loadGuardGit() {
+  ({ forbidden } = await import("../guard-git/forbidden.mjs"));
+  if (typeof forbidden !== "function") throw new Error("guard-git/forbidden.mjs has no forbidden export");
+  ({ errorForLog, escapeForLog } = await import("./cli.mjs"));
+}
+
 if (import.meta.main) {
   // guard-git/ is a subtree that can be missing or incomplete, and escapeForLog lives in it, so a failed load is reported with
   // a local escape: each byte that isn't printable ASCII, and each #, is written as ?.
   try {
-    ({ forbidden } = await import("../guard-git/forbidden.mjs"));
-    if (typeof forbidden !== "function") throw new Error("guard-git/forbidden.mjs has no forbidden export");
-    ({ errorForLog, escapeForLog } = await import("./cli.mjs"));
+    await loadGuardGit();
   } catch (e) {
     const text = String(e instanceof Error ? e.message : e);
     const escaped = Array.from(Buffer.from(text, "utf8"), (byte) => (byte >= 0x20 && byte <= 0x7e && byte !== 0x23 ? String.fromCharCode(byte) : "?")).join("");

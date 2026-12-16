@@ -4,6 +4,7 @@ import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } 
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
+import { loadGuardGit, missingNoticeErrors } from "../scripts/repo-guard.mjs";
 import { testEnv } from "./helpers/env.js";
 import { gitWrapper } from "./helpers/git-wrapper.js";
 import { BAD_SHAS, removeTempDirs, root as REPO, tempDir } from "./helpers/workflow.js";
@@ -65,6 +66,16 @@ describe("repository hygiene", () => {
     const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
     expect(res.status).toBe(1);
     expect(res.stdout).toBe(`ERROR LEGAL.md is missing required notice text: ${escapeForLog(notice)}\n`);
+  });
+
+  it("[SCHEMA-013] repo-guard prints a missing notice with control characters escaped", async () => {
+    // No notice in LEGAL.md contains such a character, so only a notice list of its own can tell escaped from raw output.
+    await loadGuardGit();
+    const notice = "bad\u001b[31m\nnotice";
+    const errors = missingNoticeErrors("", [notice]);
+    expect(errors).toEqual([`LEGAL.md is missing required notice text: ${escapeForLog(notice)}`]);
+    expect(errors[0]).not.toContain("\u001b");
+    expect(errors[0]).not.toContain("\n");
   });
 
   it.each(["book.pdf", "raw/extract.txt"])("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked (%j)", (bad) => {
