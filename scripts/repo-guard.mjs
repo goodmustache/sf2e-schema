@@ -114,7 +114,7 @@ function tracked() {
       "**Free.** Access to this project is and will remain free of charge",
       "Game mechanics in this repository, whether reproduced, paraphrased or summarized",
     ];
-    for (const r of required) if (!legal.includes(r)) errors.push(`LEGAL.md is missing required notice text: "${r}"`);
+    for (const r of required) if (!legal.includes(r)) errors.push(`LEGAL.md is missing required notice text: ${escapeForLog(r)}`);
   }
 
   finish(errors);

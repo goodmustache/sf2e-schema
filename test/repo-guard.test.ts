@@ -64,7 +64,7 @@ describe("repository hygiene", () => {
     writeFileSync(legal, readFileSync(legal, "utf8").replaceAll(notice, ""));
     const res = spawnSync(process.execPath, ["--no-env-file", join(REPO, "scripts/repo-guard.mjs")], { cwd: dir, encoding: "utf8", env: testEnv() });
     expect(res.status).toBe(1);
-    expect(res.stdout).toContain("LEGAL.md is missing required notice text");
+    expect(res.stdout).toBe(`ERROR LEGAL.md is missing required notice text: ${escapeForLog(notice)}\n`);
   });
 
   it.each(["book.pdf", "raw/extract.txt"])("[SCHEMA-006] repo-guard fails when a PDF or raw/ file is tracked (%j)", (bad) => {
