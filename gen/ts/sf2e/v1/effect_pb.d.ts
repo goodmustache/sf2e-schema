@@ -10,6 +10,7 @@ import type { Predicate } from "./predicate_pb.js";
 import type { Selector } from "./selector_pb.js";
 import type { Attribute, BonusType, EntityKind, FeatCategory, ProficiencyRank, Rarity } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
+import type { TextBlock } from "./text_pb.js";
 
 /**
  * Describes the file sf2e/v1/effect.proto.
@@ -216,9 +217,9 @@ export declare type Note = Message<"sf2e.v1.Note"> & {
   selector?: Selector | undefined;
 
   /**
-   * @generated from field: string markdown = 2;
+   * @generated from field: sf2e.v1.TextBlock text = 3;
    */
-  markdown: string;
+  text?: TextBlock | undefined;
 };
 
 /**

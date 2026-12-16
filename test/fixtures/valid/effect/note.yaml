@@ -4,4 +4,6 @@ value:
   note:
     selector:
       target: SELECTOR_TARGET_PERCEPTION
-    markdown: An example note.
+    text:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: An example note.

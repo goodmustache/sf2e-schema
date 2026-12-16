@@ -4,17 +4,16 @@
   "additionalProperties": false,
   "description": "A note attached to a statistic.",
   "properties": {
-    "markdown": {
-      "minLength": 1,
-      "type": "string"
-    },
     "selector": {
       "$ref": "sf2e.v1.Selector.jsonschema.json"
+    },
+    "text": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.json"
     }
   },
   "required": [
     "selector",
-    "markdown"
+    "text"
   ],
   "title": "Note",
   "type": "object"

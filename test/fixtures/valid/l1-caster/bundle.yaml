@@ -441,7 +441,9 @@ value:
           note:
             selector:
               target: SELECTOR_TARGET_PERCEPTION
-            markdown: Made-up note.
+            text:
+              origin: TEXT_ORIGIN_ORIGINAL
+              markdown: Made-up note.
     - id: heritage.example-hearth
       name: Hearth
       rarity: RARITY_COMMON
@@ -814,7 +816,9 @@ value:
                     target: SELECTOR_TARGET_SKILL
                     key: skill.example-acrobatics
                   rank: PROFICIENCY_RANK_TRAINED
-        prerequisitesText: Example Caster
+        prerequisitesText:
+          origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Example Caster
       effects:
         - id: focus-bonus
           activation: ACTIVATION_PASSIVE
@@ -865,7 +869,9 @@ value:
           note:
             selector:
               target: SELECTOR_TARGET_SPELL_ATTACK
-            markdown: Made-up note that applies when the picked cantrip is Example Spark.
+            text:
+              origin: TEXT_ORIGIN_ORIGINAL
+              markdown: Made-up note that applies when the picked cantrip is Example Spark.
         - id: grant-casting
           activation: ACTIVATION_PASSIVE
           grantEntity:

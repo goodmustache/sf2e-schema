@@ -8,6 +8,7 @@ import { parseVersionInfo } from "../scripts/delta.mjs";
 import { buildSite } from "../scripts/build-site.mjs";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { testEnv } from "./helpers/env.js";
+import { cupParagraph } from "./helpers/legal.js";
 
 const repoRoot = join(import.meta.dirname, "..");
 const script = join(repoRoot, "scripts", "build-site.mjs");
@@ -99,9 +100,7 @@ describe("buildSite", () => {
     const out = join(tempDir("site-out-"), "site");
     buildSite({ channel: "semver", commit: SHA, root: fakeRoot(), out });
     const html = readFileSync(join(out, "index.html"), "utf8");
-    expect(html).toContain(
-      "<p>sf2e-schema uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy (paizo.com/licenses/communityuse). We are expressly prohibited from charging you to use or access this content. sf2e-schema is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit paizo.com.</p>",
-    );
+    expect(html).toContain(`<p>${cupParagraph(repoRoot)}</p>`);
     expect(html).toContain('<a href="https://github.com/goodmustache/sf2e-schema/blob/main/LEGAL.md">LEGAL.md</a> for the ORC notice and attribution');
   });
 

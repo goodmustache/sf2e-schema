@@ -1,7 +1,7 @@
 // Tests for docs/specs/data-model.md.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { create, getOption, type DescEnum, type DescFile, type DescMessage } from "@bufbuild/protobuf";
+import { create, fromJson, getOption, ScalarType, type DescEnum, type DescFile, type DescMessage } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { field as fieldRules } from "../gen/ts/buf/validate/validate_pb.js";
 import {
@@ -2004,5 +2004,61 @@ describe("rules citations (MODEL-033)", async () => {
       "/* Rules: Starfinder Player Core › Equipment › Weapons › Weapon Statistics › Range */",
       "/* A block comment\n     Rules: Starfinder Player Core › Playing the Game › Area */",
     ]);
+  });
+});
+
+describe("book text carries its origin (MODEL-050)", () => {
+  const feat = (extra: unknown) => ({ level: 1, ...(extra as object) });
+
+  it("[MODEL-050] FeatBody text fields are TextBlocks", async () => {
+    const ok = { origin: "TEXT_ORIGIN_ORIGINAL", markdown: "x" };
+    for (const [k, proto] of [["prerequisitesText", "prerequisites_text"], ["frequency", "frequency"], ["trigger", "trigger"], ["requirements", "requirements"]]) {
+      expect(protovalidateViolations(await messageSchema("FeatBody"), feat({ [k]: ok })), k).toEqual([]);
+      await expectOneViolation("FeatBody", feat({ [k]: { markdown: "x" } }), `${proto}.origin`);
+    }
+  });
+
+  it("[MODEL-050] Note.text is a TextBlock that needs an origin", async () => {
+    const ok = { origin: "TEXT_ORIGIN_ORIGINAL", markdown: "x" };
+    const selector = { target: "SELECTOR_TARGET_ALL_CHECKS" };
+    expect(protovalidateViolations(await messageSchema("Note"), { selector, text: ok })).toEqual([]);
+    await expectOneViolation("Note", { selector, text: { markdown: "x" } }, "text.origin");
+  });
+
+  it.each([
+    ["FeatBody", "prerequisitesText"],
+    ["FeatBody", "frequency"],
+    ["FeatBody", "trigger"],
+    ["FeatBody", "requirements"],
+    ["Note", "text"],
+  ])("[MODEL-050] %s.%s given as a string fails JSON decoding", async (message, field) => {
+    const schema = await messageSchema(message);
+    expect(() => fromJson(schema, { [field]: "x" })).toThrow(/cannot decode message sf2e\.v1\.TextBlock/);
+  });
+
+  it("[MODEL-050] Note.markdown is reserved", async () => {
+    const note = await messageSchema("Note");
+    expect(note.fields.map((f) => f.name)).not.toContain("markdown");
+    expect(note.proto.reservedRange.some((r) => r.start <= 2 && 2 < r.end)).toBe(true);
+    expect(note.proto.reservedName).toContain("markdown");
+  });
+
+  it.each([
+    ["Effect", "label"],
+    ["Modifier", "label"],
+    ["SubclassSlot", "label"],
+    ["ChoiceSet", "prompt"],
+    ["ChoiceOption", "label"],
+    ["ItemBody", "usage"],
+    ["ActionCost", "activity_text"],
+    ["Trait", "value"],
+    ["Override", "reason"],
+    ["Override", "errata_ref"],
+    ["SourceRelease", "label"],
+  ])("[MODEL-050] the author-written UI field %s.%s stays a string", async (message, name) => {
+    const f = (await messageSchema(message)).fields.find((x) => x.name === name);
+    expect(f, `${message}.${name}`).toBeDefined();
+    expect(f?.fieldKind).toBe("scalar");
+    expect(f?.scalar).toBe(ScalarType.STRING);
   });
 });

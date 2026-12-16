@@ -8,8 +8,8 @@
       "$ref": "sf2e.v1.ActionCost.jsonschema.json"
     },
     "^(prerequisites_text)$": {
-      "description": "The prerequisites as printed.",
-      "type": "string"
+      "$ref": "sf2e.v1.TextBlock.jsonschema.json",
+      "description": "The prerequisites as printed."
     }
   },
   "properties": {
@@ -38,7 +38,7 @@
       "title": "Feat Category"
     },
     "frequency": {
-      "type": "string"
+      "$ref": "sf2e.v1.TextBlock.jsonschema.json"
     },
     "level": {
       "anyOf": [
@@ -57,18 +57,18 @@
       "$ref": "sf2e.v1.Predicate.jsonschema.json"
     },
     "prerequisitesText": {
-      "description": "The prerequisites as printed.",
-      "type": "string"
+      "$ref": "sf2e.v1.TextBlock.jsonschema.json",
+      "description": "The prerequisites as printed."
     },
     "repeatable": {
       "description": "True when the feat can be taken more than once.",
       "type": "boolean"
     },
     "requirements": {
-      "type": "string"
+      "$ref": "sf2e.v1.TextBlock.jsonschema.json"
     },
     "trigger": {
-      "type": "string"
+      "$ref": "sf2e.v1.TextBlock.jsonschema.json"
     }
   },
   "title": "Feat Body",

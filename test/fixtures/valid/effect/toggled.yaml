@@ -7,4 +7,6 @@ value:
   note:
     selector:
       target: SELECTOR_TARGET_AC
-    markdown: While in the stance.
+    text:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: While in the stance.

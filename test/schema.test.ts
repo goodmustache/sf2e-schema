@@ -158,6 +158,12 @@ describe("[SCHEMA-010] notices in the package", () => {
     const files = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { files: string[] }).files;
     expect(files).toEqual(expect.arrayContaining(["LEGAL.md", "NOTICE"]));
   });
+
+  it("[SCHEMA-010] package.json points bugs at telescope's tracker and homepage at this readme", () => {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { bugs: { url: string }; homepage: string };
+    expect(pkg.bugs.url).toBe("https://github.com/goodmustache/telescope/issues");
+    expect(pkg.homepage).toBe("https://github.com/goodmustache/sf2e-schema#readme");
+  });
 });
 
 describe("[SCHEMA-005] ORC scope in LEGAL.md", () => {
@@ -180,6 +186,10 @@ describe("[SCHEMA-005] ORC scope in LEGAL.md", () => {
     const legal = readFileSync(join(root, "LEGAL.md"), "utf8");
     expect(legal).toContain(statement);
     expect(legal).toMatch(/does not relicense ORC Licensed Material/);
+  });
+
+  it("[SCHEMA-005] LEGAL.md's contact line links telescope's issue tracker", () => {
+    expect(readFileSync(join(root, "LEGAL.md"), "utf8")).toContain("**Contact:** <https://github.com/goodmustache/telescope/issues>");
   });
 
   it("[SCHEMA-005] bun run guard fails without the statement", () => {
