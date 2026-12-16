@@ -115,8 +115,6 @@ jobs:
         run: bun run lint
 
       - name: Buf breaking
-        env:
-          BUF_BREAKING_AGAINST: f5afc22537451a4a96c6bf3bfe23e92dabf110f1
         run: bun run breaking
 
       - name: Generated code is up to date
