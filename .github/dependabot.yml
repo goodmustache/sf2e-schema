@@ -17,7 +17,7 @@ updates:
       # versions, so their updates come in PRs of their own. A protoc-gen-es bump needs bun run generate committed
       # (SCHEMA-004).
       oxlint:
-        patterns: [oxlint, oxlint-tsgolint]
+        patterns: [oxlint, tsrs]
         update-types: [major, minor, patch]
       protobuf-es:
         patterns: ["@bufbuild/protobuf", "@bufbuild/protoc-gen-es", "@bufbuild/protovalidate"]

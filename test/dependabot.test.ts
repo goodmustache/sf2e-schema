@@ -66,7 +66,7 @@ describe("Dependabot configuration", () => {
     // Groups run in file order, and a later group skips a dependency an earlier one handled, so the order matters.
     expect(Object.keys(entry("bun")?.groups ?? {})).toEqual(["oxlint", "protobuf-es", "bun-minor-and-patch"]);
     expect(entry("bun")?.groups).toEqual({
-      oxlint: { patterns: ["oxlint", "oxlint-tsgolint"], "update-types": ALL },
+      oxlint: { patterns: ["oxlint", "tsrs"], "update-types": ALL },
       "protobuf-es": { patterns: ["@bufbuild/protobuf", "@bufbuild/protoc-gen-es", "@bufbuild/protovalidate"], "update-types": ALL },
       "bun-minor-and-patch": { "update-types": ["minor", "patch"] },
     });

@@ -19,7 +19,7 @@ bun install
 bun run generate     # buf generate -> gen/ (commit the result)
 bun run lint         # type-aware oxlint (.oxlintrc.json), then buf lint + buf format --diff --exit-code (fix with: buf format -w)
 bun run breaking     # buf breaking against the latest v* tag (skips if none)
-bun run typecheck    # tsc (TypeScript 7 native compiler)
+bun run typecheck    # tsrs --noEmit (Rust port of the TypeScript 7 checker)
 bun run test         # vitest; SKIP_BUF_GENERATE=1 skips only the rate-limited SCHEMA-004 regeneration test (CI always runs it)
 bun run spec:check   # spec <-> test traceability
 bun run guard        # repo hygiene and legal notices
@@ -67,6 +67,6 @@ The three repos (telescope, sf2e-schema, sf2e-data), the roadmap project and the
 
 ## Tooling
 
-- Bun 1.4.5, `jq` and `bash` (the workflow tests need them), TypeScript 7 (native compiler, invoked as `tsc`), Oxlint 1.97.0 with oxlint-tsgolint (type-aware lint), and buf for the schema.
+- Bun 1.4.5, `jq` and `bash` (the workflow tests need them), tsrs 7.1.0-rc.5 (type check; its `tsrs-lint` is Oxlint's type-aware backend), Oxlint 1.97.0, and buf for the schema.
 - Set `DO_NOT_TRACK=1` in your shell: it turns off Bun's crash reports where Bun runs with an empty `--config` (reason: [T RELEASE-007](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md)).
-- Run `scripts/setup-claude.sh` once per clone: it sets `core.hooksPath` to `guard-git/githooks` (the Claude Code hook blocks commits and branch moves until it is set) and installs the plugins enabled in `.claude/settings.json` (Superpowers and the TypeScript LSP). Oxlint, `tsc` (except through its `.d.mts` files), the source scans and `spec:check` skip `guard-git/`.
+- Run `scripts/setup-claude.sh` once per clone: it sets `core.hooksPath` to `guard-git/githooks` (the Claude Code hook blocks commits and branch moves until it is set) and installs the plugins enabled in `.claude/settings.json` (Superpowers and the TypeScript LSP). Oxlint, `tsrs` (except through its `.d.mts` files), the source scans and `spec:check` skip `guard-git/`.
