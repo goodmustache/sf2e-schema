@@ -3,7 +3,9 @@
   "version": "0.9.0",
   "description": "Versioned, tool-neutral data model for Starfinder Second Edition game content (Protobuf, TypeScript, JSON Schema).",
   "license": "Apache-2.0",
-  "bugs": { "url": "https://github.com/goodmustache/telescope/issues" },
+  "bugs": {
+    "url": "https://github.com/goodmustache/telescope/issues"
+  },
   "homepage": "https://github.com/goodmustache/sf2e-schema#readme",
   "repository": {
     "type": "git",
@@ -29,7 +31,8 @@
   "packageManager": "bun@1.4.5",
   "scripts": {
     "generate": "buf generate",
-    "lint": "oxlint --type-aware && buf lint && buf format --diff --exit-code",
+    "lint": "oxlint --type-aware && buf lint && buf format --diff --exit-code && bun fmt --check",
+    "format": "bun fmt && oxlint --type-aware --fix && bun fmt",
     "breaking": "bun scripts/buf-breaking.mjs",
     "typecheck": "tsrs --noEmit -p tsconfig.json",
     "test": "bun --bun vitest run",

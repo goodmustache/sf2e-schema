@@ -16,10 +16,10 @@ CI's `bun run release:check` enforces the first two, and a test enforces the thi
 
 Per [T versioning, "Channels"](https://github.com/goodmustache/telescope/blob/main/docs/versioning.md#channels) and [T RELEASE-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md) to [T RELEASE-005](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md); here:
 
-| Channel | Release | Pages |
-|---|---|---|
-| delta (every push to `main`, a manual run, and every 6 hours only if something changed or the published build is missing or incomplete) | Prerelease and moving tag `delta` | `/delta/` |
-| semver (a push that changes `version`, or a manual run) | Tag and release `vX.Y.Z` | The root; serves delta until a first semver release with a site exists |
+| Channel                                                                                                                                 | Release                           | Pages                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------- |
+| delta (every push to `main`, a manual run, and every 6 hours only if something changed or the published build is missing or incomplete) | Prerelease and moving tag `delta` | `/delta/`                                                              |
+| semver (a push that changes `version`, or a manual run)                                                                                 | Tag and release `vX.Y.Z`          | The root; serves delta until a first semver release with a site exists |
 
 T's base paths from `actions/configure-pages`, "Delta is built with the schema's `delta`", the root redirect to `delta/` and the fork paragraph don't apply: delta's site is unpacked at the root with no redirect, and there is no upstream.
 
@@ -27,11 +27,11 @@ To run a channel by hand, start `publish.yml` with `channel` set to `delta` or `
 
 ## What each part of the version means
 
-| Bump | When | Examples |
-|---|---|---|
+| Bump      | When                                                                                     | Examples                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | **MAJOR** | A new proto package version (`sf2e.v2`). This is the only way to make a breaking change. | Renaming or removing a field, changing a field's type or number, changing a field's JSON name |
-| **MINOR** | Additive, backward-compatible changes inside the current package. | New messages, new fields, new enum values, new files |
-| **PATCH** | No change to the wire or JSON format. | Comments and docs, generator configuration that produces equivalent output |
+| **MINOR** | Additive, backward-compatible changes inside the current package.                        | New messages, new fields, new enum values, new files                                          |
+| **PATCH** | No change to the wire or JSON format.                                                    | Comments and docs, generator configuration that produces equivalent output                    |
 
 **Tightening validation** (a new required field, a stricter pattern or rule, or a JSON Schema that rejects input it used to accept) keeps the wire and JSON format but makes some existing data invalid. In `0.x` it is a **MINOR** release; from `1.0.0` it is **MAJOR**. Either way, the release notes must call out each tightened rule and how data migrates.
 

@@ -8,12 +8,12 @@ This is the normative description of how the S1 core model behaves. The messages
 
 Releases apply in a total, deterministic order built in two parts. It reads the relation fields on `Source` (MODEL-049):
 
-| Field | Meaning |
-|---|---|
-| `core` | The source every selection includes (Player Core). Every other source implicitly requires it. |
-| `requires` | Source ids this source depends on, beyond the core source. |
-| `amends` | The one source this errata or FAQ corrects. Set exactly for `SOURCE_KIND_ERRATA` and `SOURCE_KIND_FAQ`. |
-| `revises` | Source ids this remaster replaces, entity by entity. |
+| Field      | Meaning                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| `core`     | The source every selection includes (Player Core). Every other source implicitly requires it.           |
+| `requires` | Source ids this source depends on, beyond the core source.                                              |
+| `amends`   | The one source this errata or FAQ corrects. Set exactly for `SOURCE_KIND_ERRATA` and `SOURCE_KIND_FAQ`. |
+| `revises`  | Source ids this remaster replaces, entity by entity.                                                    |
 
 **Hard constraints.** A release always applies after every release it supersedes (its `supersedes` list of `ReleaseRef`s), directly or transitively, whatever their dates or kinds. `supersedes` names releases of the same source, or of the errata and FAQs that amend it, so a later printing that incorporates an errata applies after it. A release also applies after the releases, dated on or before it, of each source it requires (the core source included), amends or revises, directly or transitively. So an errata dated 2025 applies after its book's 2024 printing, and a 2027 printing that supersedes the errata applies after the errata, with no cycle. When a same-date relation edge and a `supersedes` path disagree, `supersedes` wins and the relation edge is dropped. A cycle in `supersedes` is invalid data (an S2 validator check); a cycle within the relation edges alone is a relation problem, and its edges don't order releases.
 
@@ -38,17 +38,17 @@ This is a topological sort by those constraints with those keys as the tie-break
 
 > There are three other types of bonus that frequently appear: circumstance bonuses, item bonuses, and status bonuses. If you have different types of bonuses that would apply to the same roll, you'll add them all. But if you have multiple bonuses of the same type, you can use only the highest bonus on a given roll—they aren't cumulative. For instance, if you have both a proficiency bonus and an item bonus, you add both to your d20 result, but if you have two item bonuses, you add only the higher of the two.
 >
-> — *Starfinder Player Core*, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
 
 > Penalties work very much like bonuses. You can have circumstance penalties, status penalties, and sometimes even item penalties. Like bonuses of the same type, you take only the worst all of various penalties of a given type. However, you can apply both a bonus and a penalty of the same type on a single roll. For example, if you had a +1 status bonus from an akashic download spell but a –2 status penalty from the sickened condition, you'd apply them both to your roll—so akashic download still helps even though you're feeling unwell.
 >
 > Unlike bonuses, penalties can also be untyped, in which case they won't be classified as “circumstance,” “item,” or “status.” Unlike other penalties, you always add all your untyped penalties together rather than simply taking the worst one. For instance, when you use attack actions, you incur a multiple attack penalty on each attack you make on your turn after the first attack of the turn, and when you attack a target that's beyond your weapon's normal range increment, you incur a range penalty on the attack. Because these are both untyped penalties, if you make multiple attacks at a faraway target, you'd apply both the multiple attack penalty and the range penalty to your roll.
 >
-> — *Starfinder Player Core*, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
 
 In the model, a `Modifier` has a `bonusType` (`BONUS_TYPE_CIRCUMSTANCE`, `BONUS_TYPE_ITEM`, `BONUS_TYPE_STATUS`, `BONUS_TYPE_POTENCY` or `BONUS_TYPE_UNTYPED`) and a signed `value`:
 
-- Typed bonuses (circumstance, item, status, potency): only the highest of each type counts. Potency comes only from the Automatic Bonus Progression variant (*Starfinder GM Core*, p. 83), which replaces item bonuses to rolls and DCs (except armor's base item bonus to AC) with it. GM Core gives no stacking rule of its own, so it follows the general rule for typed bonuses: "If you have more than one bonus of the same type, you use only the highest bonus" (*Starfinder Player Core*, p. 10).
+- Typed bonuses (circumstance, item, status, potency): only the highest of each type counts. Potency comes only from the Automatic Bonus Progression variant (_Starfinder GM Core_, p. 83), which replaces item bonuses to rolls and DCs (except armor's base item bonus to AC) with it. GM Core gives no stacking rule of its own, so it follows the general rule for typed bonuses: "If you have more than one bonus of the same type, you use only the highest bonus" (_Starfinder Player Core_, p. 10).
 - Typed penalties: only the worst of each type counts, and a bonus and a penalty of the same type both apply.
 - Untyped penalties all add. (The rules don't define untyped bonuses beyond the proficiency bonus, which the model computes from `ProficiencyRank`; an untyped bonus in data also adds.)
 
@@ -58,11 +58,11 @@ The quoted penalties text keeps the book's own wording, including "the worst all
 
 An `Override` changes an entity defined in an earlier release (or earlier in the same bundle). `targetId` names the entity. Its scope (the entities of its own source, of the source it amends, or of a source it revises) is a convention the schema can't express; sf2e-data and the consumers check it (see "Composition" under "Release order").
 
-| `op` | `entity` | `fieldMask` | Effect |
-|---|---|---|---|
-| `OVERRIDE_OP_REPLACE` | required | none | The target is replaced by `entity`. |
-| `OVERRIDE_OP_PATCH` | required | required | Only the fields named by `fieldMask` are copied from `entity` onto the target. |
-| `OVERRIDE_OP_REMOVE` | none | none | The target is removed. |
+| `op`                  | `entity` | `fieldMask` | Effect                                                                         |
+| --------------------- | -------- | ----------- | ------------------------------------------------------------------------------ |
+| `OVERRIDE_OP_REPLACE` | required | none        | The target is replaced by `entity`.                                            |
+| `OVERRIDE_OP_PATCH`   | required | required    | Only the fields named by `fieldMask` are copied from `entity` onto the target. |
+| `OVERRIDE_OP_REMOVE`  | none     | none        | The target is removed.                                                         |
 
 `fieldMask` is a comma-separated string of paths in lowerCamelCase, for example `feat.level,traits`. `reason` and `errataRef` record why.
 
@@ -157,17 +157,17 @@ Some references travel in general-purpose string fields that the schema does not
 
 ### `Selector.key`
 
-| `target` | `key` |
-|---|---|
-| `SELECTOR_TARGET_SAVE` | `fortitude`, `reflex` or `will`. |
-| `SELECTOR_TARGET_SKILL` | A skill entity id, `skill.<x>`. A Lore skill uses the lore-template skill id (the skill with `isLoreTemplate`, for example `skill.lore`); the topic is not in the key but comes from a `ChoiceSet` with `allowLoreTopic: true` in the same entity, whose pick is a `{lore}` pick ([T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md)). |
-| `SELECTOR_TARGET_SPEED` | A movement entity id, `movement.<x>`. Unset means every speed. |
-| `SELECTOR_TARGET_WEAPON_PROFICIENCY` | A `WeaponCategory` enum name, for example `WEAPON_CATEGORY_SIMPLE`. |
-| `SELECTOR_TARGET_ARMOR_PROFICIENCY` | An `ArmorCategory` enum name, for example `ARMOR_CATEGORY_UNARMORED`. |
-| `SELECTOR_TARGET_STRIKE_ATTACK`, `SELECTOR_TARGET_STRIKE_DAMAGE` | Optional. An item entity id (`item.<x>`) narrows to Strikes with that item; unset means every Strike. |
-| `SELECTOR_TARGET_SPELL_ATTACK`, `SELECTOR_TARGET_SPELL_DC` | Optional. A `GrantSpellcasting.id` (unique across the character) narrows to that spellcasting entry, wherever it was granted; unset means every entry. |
-| `SELECTOR_TARGET_ATTRIBUTE_CHECK` | Optional. An `Attribute` enum name. |
-| Every other target | No key. |
+| `target`                                                         | `key`                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SELECTOR_TARGET_SAVE`                                           | `fortitude`, `reflex` or `will`.                                                                                                                                                                                                                                                                                                                                              |
+| `SELECTOR_TARGET_SKILL`                                          | A skill entity id, `skill.<x>`. A Lore skill uses the lore-template skill id (the skill with `isLoreTemplate`, for example `skill.lore`); the topic is not in the key but comes from a `ChoiceSet` with `allowLoreTopic: true` in the same entity, whose pick is a `{lore}` pick ([T CHAR-004](https://github.com/goodmustache/telescope/blob/main/docs/specs/character.md)). |
+| `SELECTOR_TARGET_SPEED`                                          | A movement entity id, `movement.<x>`. Unset means every speed.                                                                                                                                                                                                                                                                                                                |
+| `SELECTOR_TARGET_WEAPON_PROFICIENCY`                             | A `WeaponCategory` enum name, for example `WEAPON_CATEGORY_SIMPLE`.                                                                                                                                                                                                                                                                                                           |
+| `SELECTOR_TARGET_ARMOR_PROFICIENCY`                              | An `ArmorCategory` enum name, for example `ARMOR_CATEGORY_UNARMORED`.                                                                                                                                                                                                                                                                                                         |
+| `SELECTOR_TARGET_STRIKE_ATTACK`, `SELECTOR_TARGET_STRIKE_DAMAGE` | Optional. An item entity id (`item.<x>`) narrows to Strikes with that item; unset means every Strike.                                                                                                                                                                                                                                                                         |
+| `SELECTOR_TARGET_SPELL_ATTACK`, `SELECTOR_TARGET_SPELL_DC`       | Optional. A `GrantSpellcasting.id` (unique across the character) narrows to that spellcasting entry, wherever it was granted; unset means every entry.                                                                                                                                                                                                                        |
+| `SELECTOR_TARGET_ATTRIBUTE_CHECK`                                | Optional. An `Attribute` enum name.                                                                                                                                                                                                                                                                                                                                           |
+| Every other target                                               | No key.                                                                                                                                                                                                                                                                                                                                                                       |
 
 `SELECTOR_TARGET_UNARMED` and `SELECTOR_TARGET_UNARMORED` select unarmed attacks and AC while unarmored, for modifiers. Proficiency in them is granted with `WEAPON_PROFICIENCY` / `WEAPON_CATEGORY_UNARMED` and `ARMOR_PROFICIENCY` / `ARMOR_CATEGORY_UNARMORED`.
 
@@ -175,33 +175,33 @@ Some references travel in general-purpose string fields that the schema does not
 
 ### `Term.value`
 
-| `kind` | `value` |
-|---|---|
-| `TERM_KIND_SELF_CONDITION` | A condition entity id, `condition.<x>`. |
-| `TERM_KIND_HAS_ENTITY` | Any entity id. |
-| `TERM_KIND_SELF_TRAIT`, `TERM_KIND_EFFECT_TRAIT`, `TERM_KIND_ACTION_TRAIT`, `TERM_KIND_ITEM_TRAIT`, `TERM_KIND_TARGET_TRAIT` | A trait name. `trait.<name>` must be a trait entity. |
-| `TERM_KIND_WEAPON_GROUP` | A weapon-group entity id, `weapon-group.<x>`. |
-| `TERM_KIND_WEAPON_CATEGORY` | A `WeaponCategory` enum name. |
-| `TERM_KIND_ARMOR_CATEGORY` | An `ArmorCategory` enum name. |
-| `TERM_KIND_CHOICE_EQUALS` | The picked entity id. The term's `choiceId` (a local slug) names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet` picked this entity. |
-| `TERM_KIND_CHOICE_OPTION` | The picked option's slug (`ChoiceOption.id`), not an entity id. The term's `choiceId` names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet`'s `optionList` pick includes this option. |
-| `TERM_KIND_HAS_KIND` | Unused. The term uses its `entityKind` (an `EntityKind`, set only with this kind) instead: true when the character has any granted entity of that kind, such as `ENTITY_KIND_DEITY` for "you worship a deity". |
-| `TERM_KIND_TOGGLE_ACTIVE` | A `toggleId` (local slug) in the same entity. |
-| `TERM_KIND_PROFICIENCY_AT_LEAST` | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`. |
+| `kind`                                                                                                                       | `value`                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TERM_KIND_SELF_CONDITION`                                                                                                   | A condition entity id, `condition.<x>`.                                                                                                                                                                          |
+| `TERM_KIND_HAS_ENTITY`                                                                                                       | Any entity id.                                                                                                                                                                                                   |
+| `TERM_KIND_SELF_TRAIT`, `TERM_KIND_EFFECT_TRAIT`, `TERM_KIND_ACTION_TRAIT`, `TERM_KIND_ITEM_TRAIT`, `TERM_KIND_TARGET_TRAIT` | A trait name. `trait.<name>` must be a trait entity.                                                                                                                                                             |
+| `TERM_KIND_WEAPON_GROUP`                                                                                                     | A weapon-group entity id, `weapon-group.<x>`.                                                                                                                                                                    |
+| `TERM_KIND_WEAPON_CATEGORY`                                                                                                  | A `WeaponCategory` enum name.                                                                                                                                                                                    |
+| `TERM_KIND_ARMOR_CATEGORY`                                                                                                   | An `ArmorCategory` enum name.                                                                                                                                                                                    |
+| `TERM_KIND_CHOICE_EQUALS`                                                                                                    | The picked entity id. The term's `choiceId` (a local slug) names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet` picked this entity.                                                  |
+| `TERM_KIND_CHOICE_OPTION`                                                                                                    | The picked option's slug (`ChoiceOption.id`), not an entity id. The term's `choiceId` names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet`'s `optionList` pick includes this option. |
+| `TERM_KIND_HAS_KIND`                                                                                                         | Unused. The term uses its `entityKind` (an `EntityKind`, set only with this kind) instead: true when the character has any granted entity of that kind, such as `ENTITY_KIND_DEITY` for "you worship a deity".   |
+| `TERM_KIND_TOGGLE_ACTIVE`                                                                                                    | A `toggleId` (local slug) in the same entity.                                                                                                                                                                    |
+| `TERM_KIND_PROFICIENCY_AT_LEAST`                                                                                             | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`.                                                                      |
 
 Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`) follow the same rule: `trait.<name>` must be a trait entity.
 
 ### `Ref`
 
-| `kind` | Reads |
-|---|---|
-| `REF_KIND_LEVEL` | The character's level. |
-| `REF_KIND_ATTRIBUTE_MODIFIER` | The modifier of `attribute`. |
-| `REF_KIND_KEY_ATTRIBUTE_MODIFIER` | The modifier of the class key attribute. |
-| `REF_KIND_CHOICE` | The number of entities currently picked for the `ChoiceSet` named by `choiceId` (0 when none). S1 has no numeric choice values, so this is the only integer a choice yields. |
-| `REF_KIND_ITEM_GRADE` | The grade of the item carrying the effect, as its `ItemGrade` number (commercial 1 … paragon 7). |
-| `REF_KIND_ITEM_LEVEL` | The level of the item carrying the effect. |
-| `REF_KIND_CONDITION_VALUE` | The value of the condition named by `entityId` (0 when the character does not have it). |
+| `kind`                            | Reads                                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REF_KIND_LEVEL`                  | The character's level.                                                                                                                                                       |
+| `REF_KIND_ATTRIBUTE_MODIFIER`     | The modifier of `attribute`.                                                                                                                                                 |
+| `REF_KIND_KEY_ATTRIBUTE_MODIFIER` | The modifier of the class key attribute.                                                                                                                                     |
+| `REF_KIND_CHOICE`                 | The number of entities currently picked for the `ChoiceSet` named by `choiceId` (0 when none). S1 has no numeric choice values, so this is the only integer a choice yields. |
+| `REF_KIND_ITEM_GRADE`             | The grade of the item carrying the effect, as its `ItemGrade` number (commercial 1 … paragon 7).                                                                             |
+| `REF_KIND_ITEM_LEVEL`             | The level of the item carrying the effect.                                                                                                                                   |
+| `REF_KIND_CONDITION_VALUE`        | The value of the condition named by `entityId` (0 when the character does not have it).                                                                                      |
 
 `Ref.entityId` names the entity a ref reads. It is required for `REF_KIND_CONDITION_VALUE` and unused by the other kinds for now.
 
@@ -215,11 +215,11 @@ Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.
 - `GrantSpellcasting.id` is a slug naming the entry, unique across the character's spellcasting entries (all the entities the character has, not just the granting one). `SPELL_ATTACK` and `SPELL_DC` selectors in any of the character's entities use it as their key; a class, for example, grants spell DC proficiency keyed to an entry its class feature grants. In a bundle, the ids are unique across all entities. `attribute` is optional; unset means the class key attribute.
 - `GrantSpellcasting.spellIds` are fixed spells the entry always grants. Repertoire and spellbook picks come from `ChoiceSet`s in the same entity, named by `GrantSpellcasting.choiceIds`.
 - A level-1 character starts with `ProgressionBody.startingWealth` (150 credits in the standard progression).
-- The standard progression's feat slots are the ones every class shares. Class feats start "at 1st or 2nd level, depending on the class" (*Starfinder Player Core*, p. 100), so the shared schedule has class feats from 2nd level, and a class that grants a 1st-level class feat carries its own `grantFeatSlot` effect (`level: 1`, `FEAT_CATEGORY_CLASS`).
+- The standard progression's feat slots are the ones every class shares. Class feats start "at 1st or 2nd level, depending on the class" (_Starfinder Player Core_, p. 100), so the shared schedule has class feats from 2nd level, and a class that grants a 1st-level class feat carries its own `grantFeatSlot` effect (`level: 1`, `FEAT_CATEGORY_CLASS`).
 
 ### Feat slots
 
-A feat slot's `FeatCategory` says which feats fill it (*Starfinder Player Core*, pp. 41, 100, 174, 211, 215, 453; *Starfinder GM Core*, p. 84):
+A feat slot's `FeatCategory` says which feats fill it (_Starfinder Player Core_, pp. 41, 100, 174, 211, 215, 453; _Starfinder GM Core_, p. 84):
 
 - A class slot takes a class feat carrying the class's `classTrait`, within the slot's level limit, or an archetype class feat (`FEAT_CATEGORY_ARCHETYPE`, which does not carry the class trait) within the restrictions of the class feat it replaces: "an archetype feat is subject to any restrictions on the class feat it replaces".
 - A skill slot takes a skill feat, or an archetype feat with the skill trait if the character has that archetype's dedication feat.
@@ -237,7 +237,7 @@ These are the rules a consumer uses to compute a character from the data. Each q
 >
 > Each time your character gains a level, they increase their maximum Hit Points by the amount listed in this entry. For more about calculating your character's Constitution modifier and determining their Hit Points, see Step 7: Record Class Details.
 >
-> — *Starfinder Player Core*, p. 99 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 99 (ORC; text as on Archives of Nethys, which matches the book)
 
 Max HP = ancestry `hp` + (class `hpPerLevel` + Constitution modifier) × level, plus `SELECTOR_TARGET_HP_MAX` modifiers.
 
@@ -245,7 +245,7 @@ Max HP = ancestry `hp` + (class `hpPerLevel` + Constitution modifier) × level, 
 
 > When attempting a check that involves something you have some training in, you also add your proficiency bonus. This bonus depends on your proficiency rank: untrained, trained, expert, master, or legendary. If you're untrained, your bonus is +0—you must rely on raw talent and any situational bonuses. Otherwise, the bonus equals your character's level plus a certain amount depending on your rank. If your proficiency rank is trained, this bonus is equal to your level + 2, and higher proficiency ranks further increase the amount you add to your level.
 >
-> — *Starfinder Player Core*, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 392 (ORC; text as on Archives of Nethys, which matches the book)
 
 The bonus is 0 when untrained, otherwise level + 2, 4, 6 or 8 for `PROFICIENCY_RANK_TRAINED`, `_EXPERT`, `_MASTER` or `_LEGENDARY`.
 
@@ -253,11 +253,11 @@ The bonus is 0 when untrained, otherwise level + 2, 4, 6 or 8 for `PROFICIENCY_R
 
 > Your character’s Perception modifier measures how alert they are, and is equal to their proficiency bonus in Perception plus their Wisdom modifier. See Perception for more.
 >
-> — *Starfinder Player Core*, p. 24 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 24 (ORC; text as on Archives of Nethys, which matches the book)
 
 > For each kind of saving throw, add your character’s Fortitude, Reflex, or Will proficiency bonus (as appropriate) plus the attribute modifier associated with that kind of saving throw. For Fortitude saving throws, use your character’s Constitution modifier. For Reflex saving throws, use your character’s Dexterity modifier. For Will saving throws, use your character’s Wisdom modifier.
 >
-> — *Starfinder Player Core*, p. 24 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 24 (ORC; text as on Archives of Nethys, which matches the book)
 
 A check modifier is the attribute modifier + proficiency bonus + modifiers. The attribute is the skill's `SkillBody.attribute`; Wisdom for Perception; Constitution, Dexterity and Wisdom for Fortitude, Reflex and Will; the spellcasting attribute for spell attacks.
 
@@ -265,11 +265,11 @@ A check modifier is the attribute modifier + proficiency bonus + modifiers. The 
 
 > When someone attempts a check against you, you might need to defend with one of your statistics that's normally a modifier, such as your “Reflex DC.” Rather than rolling a check of your own, you need to generate a fixed DC based on your modifier. Your DC for a given statistic is 10 + the total modifier for that statistic. So if you have a +4 Reflex save, your Reflex DC is 14.
 >
-> — *Starfinder Player Core*, p. 393 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 393 (ORC; text as on Archives of Nethys, which matches the book)
 
 > Spell DC = 10 + spellcasting attribute modifier + proficiency bonus + other bonuses + penalties
 >
-> — *Starfinder Player Core*, p. 395 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 395 (ORC; text as on Archives of Nethys, which matches the book)
 
 A DC is 10 + the matching check modifier (spell DC = 10 + spell attack modifier, without attack-only modifiers).
 
@@ -277,11 +277,11 @@ A DC is 10 + the matching check modifier (spell DC = 10 + spell attack modifier,
 
 > You gain the trained proficiency rank in several skills. The exact number depends on your class, and some classes specify certain additional skills that you're trained in.
 >
-> — *Starfinder Player Core*, p. 100 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 100 (ORC; text as on Archives of Nethys, which matches the book)
 
 > Trained in a number of additional skills equal to 3 plus your Intelligence modifier
 >
-> — *Starfinder Player Core*, p. 116 (ORC; book text, from a class entry)
+> — _Starfinder Player Core_, p. 116 (ORC; book text, from a class entry)
 
 The number is `ClassBody.additionalSkills` + Intelligence modifier, picked at level 1.
 
@@ -293,7 +293,7 @@ The number is `ClassBody.additionalSkills` + Intelligence modifier, picked at le
 >
 > Additionally, when you choose your character's class, they gain an attribute boost to their key attribute modifier, increasing that attribute modifier by 1.
 >
-> — *Starfinder Player Core*, p. 99 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 99 (ORC; text as on Archives of Nethys, which matches the book)
 
 The class's `keyAttributes`. With more than one, the player picks one (the class carries an `attributeBoosts` effect whose `chooseOneOf` lists them), and the class boost goes to it. `REF_KIND_KEY_ATTRIBUTE_MODIFIER` and an unset `GrantSpellcasting.attribute` read it.
 
@@ -301,7 +301,7 @@ The class's `keyAttributes`. With more than one, the player picks one (the class
 
 > A class DC sets the difficulty for certain abilities granted by your character’s class. This DC equals 10 plus their proficiency bonus for their class DC (+3 for most 1st-level characters) plus the modifier for the class’s key attribute modifier.
 >
-> — *Starfinder Player Core*, p. 25 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 25 (ORC; text as on Archives of Nethys, which matches the book)
 
 Class DC = 10 + key attribute modifier + proficiency bonus for `SELECTOR_TARGET_CLASS_DC` (granted by the class) + modifiers.
 
@@ -311,7 +311,7 @@ Class DC = 10 + key attribute modifier + proficiency bonus for `SELECTOR_TARGET_
 >
 > Use your proficiency bonus for the category (light, medium, or heavy) or the specific type of armor you're wearing.
 >
-> — *Starfinder Player Core*, p. 395 (ORC; text as on Archives of Nethys, which matches the book)
+> — _Starfinder Player Core_, p. 395 (ORC; text as on Archives of Nethys, which matches the book)
 
 AC = 10 + Dexterity modifier (capped by the worn armor's `dexCap`) + proficiency bonus for the armor's `category` (`ARMOR_CATEGORY_UNARMORED` when none) + the armor's `acBonus` + modifiers.
 

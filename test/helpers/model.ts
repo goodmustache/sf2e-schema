@@ -2,7 +2,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { createRegistry, fromJson, toJson, type DescEnum, type DescFile, type DescMessage, type JsonValue } from "@bufbuild/protobuf";
+import {
+  createRegistry,
+  fromJson,
+  toJson,
+  type DescEnum,
+  type DescFile,
+  type DescMessage,
+  type JsonValue,
+} from "@bufbuild/protobuf";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { createValidator, type Validator } from "@bufbuild/protovalidate";
@@ -23,7 +31,9 @@ function getAjv(): Ajv2020 {
   if (!ajv) {
     ajv = new Ajv2020({ strict: false, allErrors: true });
     addFormats.default(ajv);
-    for (const f of readdirSync(jsonSchemaDir).filter((n) => n.endsWith(".json"))) {
+    for (const f of readdirSync(jsonSchemaDir).filter((n) =>
+      n.endsWith(".json"),
+    )) {
       ajv.addSchema(JSON.parse(readFileSync(join(jsonSchemaDir, f), "utf8")));
     }
   }
@@ -42,7 +52,13 @@ export function checkBoth(
   schema: DescMessage,
   message: string,
   json: unknown,
-): { schemaOk: boolean; schemaErrors: string; fromJsonOk: boolean; fromJsonError?: string; roundTripOk: boolean } {
+): {
+  schemaOk: boolean;
+  schemaErrors: string;
+  fromJsonOk: boolean;
+  fromJsonError?: string;
+  roundTripOk: boolean;
+} {
   const validate = strictValidator(message);
   const schemaOk = validate(json) === true;
   const schemaErrors = schemaOk ? "" : getAjv().errorsText(validate.errors);
@@ -64,10 +80,17 @@ let schemaFilesP: Promise<DescFile[]> | undefined;
 export function schemaFiles(): Promise<DescFile[]> {
   schemaFilesP ??= (async () => {
     const files: DescFile[] = [];
-    for (const name of readdirSync(tsDir).filter((n) => n.endsWith("_pb.js")).sort()) {
+    for (const name of readdirSync(tsDir)
+      .filter((n) => n.endsWith("_pb.js"))
+      .sort()) {
       const mod = (await import(join(tsDir, name))) as Record<string, unknown>;
       for (const v of Object.values(mod)) {
-        if (typeof v === "object" && v !== null && (v as { kind?: string }).kind === "file") files.push(v as DescFile);
+        if (
+          typeof v === "object" &&
+          v !== null &&
+          (v as { kind?: string }).kind === "file"
+        )
+          files.push(v as DescFile);
       }
     }
     return files;
@@ -100,7 +123,10 @@ let pv: Validator | undefined;
  * Runs protovalidate (the `buf.validate` annotations, including CEL rules) on a proto3 JSON value.
  * Returns the violation strings; an empty list means valid. Throws if `fromJson` fails.
  */
-export function protovalidateViolations(schema: DescMessage, json: unknown): string[] {
+export function protovalidateViolations(
+  schema: DescMessage,
+  json: unknown,
+): string[] {
   pv ??= createValidator();
   const r = pv.validate(schema, fromJson(schema, json as JsonValue));
   if (r.kind === "error") throw r.error;

@@ -10,6 +10,7 @@
       "Bash(bun install --frozen-lockfile)",
       "Bash(bun run generate)",
       "Bash(bun run lint)",
+      "Bash(bun run format)",
       "Bash(bun run breaking)",
       "Bash(bun run typecheck)",
       "Bash(bun run test)",

@@ -36,9 +36,15 @@ The generated [protobuf-es v2](https://github.com/bufbuild/protobuf-es) code is 
 
 ```ts
 import { create, fromJson, toJson } from "@bufbuild/protobuf";
-import { SourceSchema, SourceKind } from "@goodmustache/sf2e-schema/ts/sf2e/v1/source_pb.js";
+import {
+  SourceSchema,
+  SourceKind,
+} from "@goodmustache/sf2e-schema/ts/sf2e/v1/source_pb.js";
 
-const source = create(SourceSchema, { id: "example", kind: SourceKind.RULEBOOK });
+const source = create(SourceSchema, {
+  id: "example",
+  kind: SourceKind.RULEBOOK,
+});
 const json = toJson(SourceSchema, source); // proto3 JSON: lowerCamelCase fields, enum names
 ```
 
@@ -66,7 +72,8 @@ You need Bun 1.4.5+ and [buf](https://buf.build/docs/cli/installation/). Set `DO
 ```sh
 bun install
 bun run generate     # regenerate gen/ from proto/ (commit the result)
-bun run lint         # type-aware oxlint, then buf lint + format check
+bun run lint         # type-aware oxlint, then buf lint, buf format and bun fmt checks
+bun run format       # bun fmt, oxlint --type-aware --fix, bun fmt again (protos: buf format -w)
 bun run breaking     # buf breaking against the latest v* tag
 bun run typecheck
 bun run test

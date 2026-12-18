@@ -5,15 +5,18 @@ Status: approved 2026-11-28. Roadmap item S1. Next step: spike, then `superpower
 ## Context and intent
 
 Roadmap item S1 replaces the Phase-0 skeleton in `sf2e-schema/proto/sf2e/v1/` with the real content model:
+
 - Today: `Entity` with a free-form `type`, plus `Trait`, `Provenance`, `Source`, `SourceRelease`, `ReleaseRef` and `TextBlock`.
 - Three items depend on it: S2 (sf2e-data validator and bundler), S3 (ruleset resolution) and S5 (level-1 builder and modifier pipeline).
 
 **Why (the user's words, from the brainstorm):**
+
 - S1 is done when the data alone describes a **full level-1 PC, casters included**.
 - **Real third-party apps** must be able to compute that PC correctly from schema plus data, without any Telescope code.
 - The YAML is **written by the S7 pipeline and reviewed by the user**. Explicit, verbose structure is fine as long as diffs stay readable.
 
 ## Goals
+
 - A level-1 character can be fully described and computed from data: ancestry, heritage, background, class, subclass, boosts, skills, feats, spells and starting gear (150 credits).
 - **Universal build rules live in the data**, as a `progression` entity that holds the **full level 1–20 schedule**: boosts, feat slots by category, skill increases and maximum ranks. (Claude's call: third parties will need levels beyond 1, and it costs little.)
 - **Variant rules are their own entities** (user's decision), e.g. `variant.free-archetype` with a `VariantBody`. Their effects can add feat slots by level and change progression. A character file lists the variants it uses (S4). Overrides stay errata-only.
@@ -23,18 +26,21 @@ Roadmap item S1 replaces the Phase-0 skeleton in `sf2e-schema/proto/sf2e/v1/` wi
 - The semantics are part of the published contract, documented in `docs/model.md`: stacking, release order, override application and choice scope.
 
 ## Non-goals (S1)
+
 - **Society chronicles and boons.** Deferred to S11 as an additive minor version. The effect model must be reusable by boons.
 - Levels 2–20 content beyond what `progression` needs to express.
 - Archetypes, rituals, companions, starships and vehicles, creatures and hazards, and standalone actions.
 - Engine evaluation (S3/S5), the character save format (S4) and localization.
 
 ## Anti-goals
+
 - String expressions or mini-languages that consumers must parse.
 - `Struct` or `Any`, or any untyped bag.
 - Anything that makes a third party depend on Telescope's code to get correct numbers.
 - GM-side or adjudication data (outcome resolution, encounter math).
 
 ## Constraints (from the repo)
+
 - Protobuf Editions 2023 with explicit presence, buf lint STANDARD and `buf format`.
 - Enum zero values are `<ENUM>_UNSPECIFIED`, and enum values carry the enum-name prefix.
 - `gen/` is committed and must match `buf generate`.
@@ -44,20 +50,23 @@ Roadmap item S1 replaces the Phase-0 skeleton in `sf2e-schema/proto/sf2e/v1/` wi
 - Legal: text origin is tagged, and Reserved Material is never stored verbatim.
 
 ## Approaches considered (mechanics encoding — user picked A)
+
 - **A. Structured typed tree (chosen).** Effects, predicates and values are nested messages. The schema validates everything and no parser is needed. The cost is verbosity, which is acceptable because the pipeline writes the YAML.
 - **B. Typed bodies with string expressions.** Terse, but every consumer needs the same parser, the schema can only regex-check, and typos pass validation. That works against strict validation for third parties.
 - **C. Foundry-style loose rule objects (`Struct`).** Untyped, so the schema can't validate it. Rejected.
 
 ## Design calls (Claude's, stated to the user; all correctable)
-| Topic | Call | Why |
-|---|---|---|
-| Entity shape | A shared envelope plus a typed `oneof body` per entity type | Bundles and overrides deal with one message; separate top-level types complicate both |
-| Errata and reprints | `Override{target_id, op REPLACE\|PATCH\|REMOVE, entity, field_mask}`, applied in release order; PATCH replaces each masked path wholesale, lists included | Precise and validatable; JSON Merge Patch is ambiguous for lists and nulls |
-| Identity | One canonical id per concept across books, pattern `^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$`, prefix = body type; a reprint reuses the id | Matches sf2e-data's file-name rule; the latest release wins and provenance records the book |
-| Vocabularies | Enums for fixed concepts: attribute, proficiency rank, bonus type, size, rarity, item grade, action kind. **Entities by id** for lists that grow: languages, senses, movement types, damage types, weapon groups, traditions | A new book shouldn't need a schema release |
-| Spells | A minimal `SpellBody`: rank, traditions, traits, cast action cost, cantrip flag | Picking level-1 spells is part of describing a caster |
+
+| Topic               | Call                                                                                                                                                                                                                         | Why                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Entity shape        | A shared envelope plus a typed `oneof body` per entity type                                                                                                                                                                  | Bundles and overrides deal with one message; separate top-level types complicate both       |
+| Errata and reprints | `Override{target_id, op REPLACE\|PATCH\|REMOVE, entity, field_mask}`, applied in release order; PATCH replaces each masked path wholesale, lists included                                                                    | Precise and validatable; JSON Merge Patch is ambiguous for lists and nulls                  |
+| Identity            | One canonical id per concept across books, pattern `^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$`, prefix = body type; a reprint reuses the id                                                                                   | Matches sf2e-data's file-name rule; the latest release wins and provenance records the book |
+| Vocabularies        | Enums for fixed concepts: attribute, proficiency rank, bonus type, size, rarity, item grade, action kind. **Entities by id** for lists that grow: languages, senses, movement types, damage types, weapon groups, traditions | A new book shouldn't need a schema release                                                  |
+| Spells              | A minimal `SpellBody`: rank, traditions, traits, cast action cost, cantrip flag                                                                                                                                              | Picking level-1 spells is part of describing a caster                                       |
 
 ## Model sketch (`proto/sf2e/v1/`, package `sf2e.v1`)
+
 - **Kept:** `source.proto` and `text.proto`. `Trait` and `Provenance` move to `common.proto`.
 - **`common.proto`**
   - Enums: `Attribute`, `ProficiencyRank`, `BonusType` (CIRCUMSTANCE/ITEM/STATUS/UNTYPED), `Rarity`, `Size`, `ItemGrade`.
@@ -105,6 +114,7 @@ Roadmap item S1 replaces the Phase-0 skeleton in `sf2e-schema/proto/sf2e/v1/` wi
   - `Manifest`: keeps sf2e-data's current grouped `v1/index.json` shape, with releases grouped under `sources` and per-source metadata, plus `schema_version`. (Claude's call: don't break what's already published.)
 
 ## Semantics (normative, in `docs/model.md`)
+
 - **Release order:**
   - Releases apply in ascending date order.
   - On the same date, ERRATA and FAQ apply after RULEBOOK and SCENARIO, and then `supersedes` decides.
@@ -119,9 +129,11 @@ Roadmap item S1 replaces the Phase-0 skeleton in `sf2e-schema/proto/sf2e/v1/` wi
   - Any rule that doesn't carry over is documented in `docs/model.md` and enforced in S2.
 
 ## Left to the builder
+
 Field numbers, enum lists beyond those named, comments, exact message nesting, and which validation rules the JSON Schema plugin carries over.
 
 ## Known risks → spike first (throwaway, on the branch)
+
 1. Does protoschema v0.6.0 enforce oneofs in the strict schema?
 2. Does protovalidate (or an equivalent) carry over into the JSON Schema, and what does the protoc-gen-es import need?
 3. How does `google.protobuf.FieldMask` render in the strict schema?
@@ -130,6 +142,7 @@ Field numbers, enum lists beyond those named, comments, exact message nesting, a
 Spike findings may change the design. Any change goes back to the user before planning.
 
 ## After approval
+
 1. Write and commit the design doc on `s1-core-model`.
 2. **Run the spike before planning** (Claude's call). Bring any design change back to the user. Then invoke `superpowers:writing-plans`.
 3. Inside the plan: update the living spec `docs/specs/data-model.md` with MODEL-0xx requirements, backed by valid and invalid YAML fixtures in `test/fixtures/`. The fixtures use made-up content, never Player Core text. Removed Phase-0 `Entity` fields (`type`, `level`) go into `reserved`. The tag-based breaking check skips until `v0.1.0` exists.
@@ -149,17 +162,20 @@ Spike findings may change the design. Any change goes back to the user before pl
 6. Run spec-gap-audit, open a PR, and tag `v0.1.0` after it merges.
 
 ## Verification
+
 - These all pass: `pnpm generate && pnpm lint && pnpm typecheck && pnpm test && pnpm spec:check && pnpm guard`.
 - Every valid fixture passes the strict schema **and** round-trips through `fromJson`/`toJson`. Every invalid fixture fails at least one of the two. Invalid fixtures cover a bad id, an unknown enum, a stray field, an unspecified enum and a double-set oneof.
 - A fixture set describes a full level-1 caster PC: progression, ancestry, versatile heritage, background, class with subclass, `GrantSpellcasting`, spells, a feat with a predicated modifier and a `ChoiceSet`, a graded weapon, a PATCH override, and a `variant.free-archetype` fixture.
 - `pnpm breaking` passes against `v0.1.0`, and a deliberately breaking edit fails.
 
 ## Requirement IDs
+
 - **Adds:** a new living spec `docs/specs/data-model.md` with `MODEL-001`… (numbered in the plan). The requirements cover each verification bullet above, plus the documented semantics in `docs/model.md`.
 - **Changes:** `SCHEMA-003`, so that its message list covers the new proto files.
 - **Removes:** none.
 
 ## Spike findings (2026-11-28)
+
 Throwaway spike with protoschema-jsonschema v0.6.0, protoc-gen-es v2.17.0, and the `buf.build/bufbuild/protovalidate` dep. None of the findings changes the design.
 
 1. **Oneofs are not enforced by the strict JSON Schema.** Members render as ordinary optional properties. protobuf-es `fromJson` rejects a double-set oneof ("oneof set multiple times"). Validation is therefore two layers, strict schema plus `fromJson`, as the Verification section already requires. `docs/model.md` must tell third parties that JSON Schema alone does not catch this.

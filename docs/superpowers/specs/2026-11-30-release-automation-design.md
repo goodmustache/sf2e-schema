@@ -6,10 +6,10 @@ Merging should be the last manual step, in upstream and in forks. Today sf2e-sch
 
 **Outcome:** each repo publishes two channels.
 
-| Channel | Trigger | Upstreams it uses | Published as |
-|---|---|---|---|
-| delta | Every push to `main` | The other repos' delta | Rolling prerelease `delta`; Pages `/delta/` |
-| semver | A push that changes root `version` (never to below the highest merged tag) | The other repos' semver releases | Tag and release `vX.Y.Z`; Pages root |
+| Channel | Trigger                                                                    | Upstreams it uses                | Published as                                |
+| ------- | -------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------- |
+| delta   | Every push to `main`                                                       | The other repos' delta           | Rolling prerelease `delta`; Pages `/delta/` |
+| semver  | A push that changes root `version` (never to below the highest merged tag) | The other repos' semver releases | Tag and release `vX.Y.Z`; Pages root        |
 
 A fork points at upstream or its own repos through GitHub settings, without code edits.
 
@@ -19,21 +19,21 @@ A fork points at upstream or its own repos through GitHub settings, without code
 
 ## Approaches
 
-| Decision | Chosen | Not chosen |
-|---|---|---|
-| Tooling | In-house workflow and scripts, copied into each repo | release-please (token; commit messages pick versions); shared reusable workflow (couples repos) |
-| Pages | Assemble from release assets | Rebuild both per deploy (an unbuildable tag blocks deploys); `gh-pages` branch (bot commits, settings change) |
-| Required PR check | Semver schema only | Delta, or both (upstream merges turn consumer PRs red) |
+| Decision          | Chosen                                               | Not chosen                                                                                                    |
+| ----------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Tooling           | In-house workflow and scripts, copied into each repo | release-please (token; commit messages pick versions); shared reusable workflow (couples repos)               |
+| Pages             | Assemble from release assets                         | Rebuild both per deploy (an unbuildable tag blocks deploys); `gh-pages` branch (bot commits, settings change) |
+| Required PR check | Semver schema only                                   | Delta, or both (upstream merges turn consumer PRs red)                                                        |
 
 ## Design
 
 ### Fork settings (Actions repository variables; unset means upstream)
 
-| Variable | Repos | Default |
-|---|---|---|
-| `SF2E_SCHEMA_REPO` | sf2e-data, telescope | `goodmustache/sf2e-schema` |
-| `SF2E_SCHEMA_VERSION` (semver only) | sf2e-data, telescope | The tag pinned in `package.json` |
-| `SF2E_DATA_URL` | telescope | `https://goodmustache.github.io/sf2e-data` |
+| Variable                            | Repos                | Default                                    |
+| ----------------------------------- | -------------------- | ------------------------------------------ |
+| `SF2E_SCHEMA_REPO`                  | sf2e-data, telescope | `goodmustache/sf2e-schema`                 |
+| `SF2E_SCHEMA_VERSION` (semver only) | sf2e-data, telescope | The tag pinned in `package.json`           |
+| `SF2E_DATA_URL`                     | telescope            | `https://goodmustache.github.io/sf2e-data` |
 
 GitHub doesn't copy variables to forks, so a new fork starts on upstream. The repo's own identity (links, Pages base path) comes from `GITHUB_REPOSITORY` and `actions/configure-pages`. Package names stay `@goodmustache/*`, so imports don't change.
 
@@ -73,11 +73,11 @@ Every job runs only on the default branch and has `timeout-minutes`.
 
 ### Per repo
 
-| Repo | Site | Extra asset | Other changes |
-|---|---|---|---|
-| sf2e-schema | `v1/*.json`, index page with derived links | Today's tarball, built with `git archive` | Test that documented pins equal `version`; backfill changelog 0.1.0 and 0.2.0 (`###` headings, no generated lists) |
-| sf2e-data | `dist` from `pnpm bundle` (real sources only), derived links | `dist/v1` plus `LICENSE`, `NOTICE`, `LEGAL.md`, `ATTRIBUTION.md` | DATA-017 and bundle tests expect `EXPECTED_SCHEMA_VERSION`, or the `package.json` pin when it is unset |
-| telescope | App built with base path `<pages base>` or `<pages base>/delta` | None | Add `version: 0.0.0`; `csp.ts` takes its origin from `SF2E_DATA_URL` (https, no credentials, query or wildcard); the build exposes the data base URL as a Vite constant (`<url>`, or `<url>/delta` for delta; trailing slash removed) for S4 to use, and the semver build fails unless `<url>/version.json` says `semver`; footer issue link derived; CSP, privacy and legal tests use the same values |
+| Repo        | Site                                                            | Extra asset                                                      | Other changes                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| sf2e-schema | `v1/*.json`, index page with derived links                      | Today's tarball, built with `git archive`                        | Test that documented pins equal `version`; backfill changelog 0.1.0 and 0.2.0 (`###` headings, no generated lists)                                                                                                                                                                                                                                                                                     |
+| sf2e-data   | `dist` from `pnpm bundle` (real sources only), derived links    | `dist/v1` plus `LICENSE`, `NOTICE`, `LEGAL.md`, `ATTRIBUTION.md` | DATA-017 and bundle tests expect `EXPECTED_SCHEMA_VERSION`, or the `package.json` pin when it is unset                                                                                                                                                                                                                                                                                                 |
+| telescope   | App built with base path `<pages base>` or `<pages base>/delta` | None                                                             | Add `version: 0.0.0`; `csp.ts` takes its origin from `SF2E_DATA_URL` (https, no credentials, query or wildcard); the build exposes the data base URL as a Vite constant (`<url>`, or `<url>/delta` for delta; trailing slash removed) for S4 to use, and the semver build fails unless `<url>/version.json` says `semver`; footer issue link derived; CSP, privacy and legal tests use the same values |
 
 Every repo: `release:check` in the `check` CI job with `fetch-depth: 0`, `CHANGELOG.md`, and updates to `CLAUDE.md`, `README.md` and `docs/versioning.md`. CI in sf2e-data and telescope installs through `upstream.mjs --channel semver`. `CLAUDE.md`'s network rule and PRIV-001/002 become "its own origin and the configured game data origin, `https://goodmustache.github.io` by default".
 

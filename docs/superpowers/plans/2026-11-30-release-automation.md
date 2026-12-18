@@ -21,11 +21,11 @@
 
 ## Review Focus
 
-1. **CRLF or trailing spaces in `CHANGELOG.md`**: the section is still found. *(Task 1)*
-2. **A changelog heading that only starts like the version** (`## 0.3.0-rc.1` or `## 10.3.0` for `0.3.0`): not matched. *(Task 1)*
-3. **A re-run of an older release after a newer tag exists off its history**: still releases. *(Task 1)*
-4. **`GITHUB_REPOSITORY` with unexpected characters**: rejected, not written into HTML. *(Task 3)*
-5. **More than 100 releases, drafts and prereleases**: the highest published release with a site is still chosen. *(Task 4)*
+1. **CRLF or trailing spaces in `CHANGELOG.md`**: the section is still found. _(Task 1)_
+2. **A changelog heading that only starts like the version** (`## 0.3.0-rc.1` or `## 10.3.0` for `0.3.0`): not matched. _(Task 1)_
+3. **A re-run of an older release after a newer tag exists off its history**: still releases. _(Task 1)_
+4. **`GITHUB_REPOSITORY` with unexpected characters**: rejected, not written into HTML. _(Task 3)_
+5. **More than 100 releases, drafts and prereleases**: the highest published release with a site is still chosen. _(Task 4)_
 
 ---
 
@@ -34,17 +34,50 @@
 **Files:** Create `scripts/release.mjs`, `scripts/release.d.mts`, `test/release.test.ts`. Modify `scripts/buf-breaking.mjs`, `scripts/buf-breaking.d.mts` (re-export `latestTag`).
 
 **Produces:**
+
 ```ts
-export function parseVersion(text: string): [number, number, number] | undefined; // exact X.Y.Z, no leading zeros
-export function compareVersions(a: string, b: string): number;                    // throws on a malformed version
-export function releaseTags(cwd?: string, env?: NodeJS.ProcessEnv, opts?: { merged?: boolean }): string[]; // highest first; throws if git fails
-export function latestTag(cwd?: string, env?: NodeJS.ProcessEnv): string | undefined;
-export function changelogSection(changelog: string, version: string): string | undefined; // trimmed; undefined if absent or empty
-export function checkVersion(i: { version: string; latest?: string; changelog: string }): string | undefined; // the problem
-export interface Plan { release: boolean; rebuild: boolean; tag?: string }
-export function planPush(i: { version: string; before: string; tags: string[]; merged: string[]; changelog: string }): Plan;
-export function planManual(i: { version: string; tags: string[]; changelog: string; hasScript: (tag: string) => boolean }): Plan;
+export function parseVersion(
+  text: string,
+): [number, number, number] | undefined; // exact X.Y.Z, no leading zeros
+export function compareVersions(a: string, b: string): number; // throws on a malformed version
+export function releaseTags(
+  cwd?: string,
+  env?: NodeJS.ProcessEnv,
+  opts?: { merged?: boolean },
+): string[]; // highest first; throws if git fails
+export function latestTag(
+  cwd?: string,
+  env?: NodeJS.ProcessEnv,
+): string | undefined;
+export function changelogSection(
+  changelog: string,
+  version: string,
+): string | undefined; // trimmed; undefined if absent or empty
+export function checkVersion(i: {
+  version: string;
+  latest?: string;
+  changelog: string;
+}): string | undefined; // the problem
+export interface Plan {
+  release: boolean;
+  rebuild: boolean;
+  tag?: string;
+}
+export function planPush(i: {
+  version: string;
+  before: string;
+  tags: string[];
+  merged: string[];
+  changelog: string;
+}): Plan;
+export function planManual(i: {
+  version: string;
+  tags: string[];
+  changelog: string;
+  hasScript: (tag: string) => boolean;
+}): Plan;
 ```
+
 Planning throws an `Error` naming the version when it must fail. CLI: `check`; `plan --event push --before <sha>`; `plan --event manual`. `plan` writes `notes.md` when `release` or `rebuild`, and prints `release=`, `rebuild=`, `tag=` lines.
 
 - [ ] Write failing tests:
@@ -63,11 +96,26 @@ Planning throws an `Error` naming the version when it must fail. CLI: `check`; `
 **Files:** Create `scripts/delta.mjs`, `scripts/delta.d.mts`, `test/delta.test.ts`.
 
 **Produces:**
+
 ```ts
-export interface VersionInfo { channel: "delta" | "semver"; version: string; commit: string; upstreams: Record<string, { repo: string; ref: string; commit: string }> }
-export function parseVersionInfo(text: string | undefined): VersionInfo | undefined; // undefined if missing or malformed
-export function needsDelta(i: { event: string; head: string; deltaCommit?: string; info?: VersionInfo; upstreams: Record<string, string> }): boolean; // upstreams: name -> current commit
+export interface VersionInfo {
+  channel: "delta" | "semver";
+  version: string;
+  commit: string;
+  upstreams: Record<string, { repo: string; ref: string; commit: string }>;
+}
+export function parseVersionInfo(
+  text: string | undefined,
+): VersionInfo | undefined; // undefined if missing or malformed
+export function needsDelta(i: {
+  event: string;
+  head: string;
+  deltaCommit?: string;
+  info?: VersionInfo;
+  upstreams: Record<string, string>;
+}): boolean; // upstreams: name -> current commit
 ```
+
 CLI `plan --event <event> --head <sha>` reads the `delta` ref and `version-<sha>.json` through `gh` (`GH_REPO`), and prints `build=true|false`. A 404 means missing; any other `gh` failure exits 1.
 
 - [ ] Write failing `[RELEASE-004]` tests: `push` and `workflow_dispatch` always build; `schedule` builds when `deltaCommit` is missing or differs from `head`, `info` is undefined, `info.commit` differs from `deltaCommit`, or an upstream commit differs or is absent; otherwise not. `parseVersionInfo` rejects invalid JSON, a wrong channel and a non-40-hex commit. CLI with a stub `gh` on `PATH`: 404 builds; a 500 exits 1.
@@ -92,10 +140,20 @@ CLI `plan --event <event> --head <sha>` reads the `delta` ref and `version-<sha>
 **Files:** Create `scripts/pages.mjs`, `scripts/pages.d.mts`, `test/pages.test.ts`.
 
 **Produces:**
+
 ```ts
-export interface Release { tag_name: string; draft: boolean; prerelease: boolean; assets: { name: string }[] }
-export function chooseSites(i: { releases: Release[]; deltaCommit?: string }): { root: { tag: string; asset: string }; delta?: { tag: string; asset: string } }; // throws if neither exists
+export interface Release {
+  tag_name: string;
+  draft: boolean;
+  prerelease: boolean;
+  assets: { name: string }[];
+}
+export function chooseSites(i: { releases: Release[]; deltaCommit?: string }): {
+  root: { tag: string; asset: string };
+  delta?: { tag: string; asset: string };
+}; // throws if neither exists
 ```
+
 CLI `--out <dir>`: lists every release with `gh api --paginate --slurp`, resolves the `delta` ref, downloads with `gh release download`, and unpacks into `<dir>` and `<dir>/delta`.
 
 - [ ] Write failing `[RELEASE-005]` tests: both channels; delta only (root is delta, and `/delta/` too); semver only (no `delta`); newest release without a site falls back to the next; a rebuilt site beats `site.tar.gz`; an incomplete delta build is ignored; `v0.10.0` beats `v0.9.1`; drafts, prereleases and non-release tags ignored; the highest is found among 150 releases; `delta` release whose assets don't match `deltaCommit` is ignored; neither throws. CLI with a stub `gh` unpacks both, and a release page of 150 entries over two slurped pages is flattened.
@@ -108,15 +166,15 @@ CLI `--out <dir>`: lists every release with `gh api --paginate --slurp`, resolve
 
 Jobs, all with `if` including `github.ref == 'refs/heads/main'`:
 
-| Job | Needs | Permissions | Does |
-|---|---|---|---|
-| `plan-delta` | none | `contents: read` | checkout, `delta.mjs plan`; skipped when a manual run chose semver |
-| `build-delta` | `plan-delta` | `contents: read` | `timeout-minutes: 15`; buf, pnpm, guard, typecheck, test, `build-site.mjs`, tarballs; artifact `delta` |
-| `publish-delta` | `build-delta` | `contents: write` | concurrency `delta`, `queue: max`; publish only commits on `main` that aren't behind a `delta` on `main`; create release, upload, move tag, prune |
-| `plan-semver` | none | `contents: read` | `fetch-depth: 0`; `release.mjs plan`; push or manual semver only |
-| `build-semver` | `plan-semver` | `contents: read` | as delta; a rebuild checks out the tag; artifact `semver` with `notes.md` |
-| `publish-semver` | `plan-semver`, `build-semver` | `contents: write` | concurrency `semver`, `queue: max`; release or rebuild as the design says |
-| `deploy` | both publish jobs | `contents: read`, `pages: write`, `id-token: write` | `!cancelled()` and either succeeded, or a schedule; concurrency `pages`; `pages.mjs`; deploy |
+| Job              | Needs                         | Permissions                                         | Does                                                                                                                                              |
+| ---------------- | ----------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan-delta`     | none                          | `contents: read`                                    | checkout, `delta.mjs plan`; skipped when a manual run chose semver                                                                                |
+| `build-delta`    | `plan-delta`                  | `contents: read`                                    | `timeout-minutes: 15`; buf, pnpm, guard, typecheck, test, `build-site.mjs`, tarballs; artifact `delta`                                            |
+| `publish-delta`  | `build-delta`                 | `contents: write`                                   | concurrency `delta`, `queue: max`; publish only commits on `main` that aren't behind a `delta` on `main`; create release, upload, move tag, prune |
+| `plan-semver`    | none                          | `contents: read`                                    | `fetch-depth: 0`; `release.mjs plan`; push or manual semver only                                                                                  |
+| `build-semver`   | `plan-semver`                 | `contents: read`                                    | as delta; a rebuild checks out the tag; artifact `semver` with `notes.md`                                                                         |
+| `publish-semver` | `plan-semver`, `build-semver` | `contents: write`                                   | concurrency `semver`, `queue: max`; release or rebuild as the design says                                                                         |
+| `deploy`         | both publish jobs             | `contents: read`, `pages: write`, `id-token: write` | `!cancelled()` and either succeeded, or a schedule; concurrency `pages`; `pages.mjs`; deploy                                                      |
 
 Delta pruning keeps the new build and the build that was current before it. The schema tarball is `git archive --prefix="sf2e-schema-<tag or sha>/"` of `proto gen/jsonschema buf.yaml buf.lock LICENSE NOTICE LEGAL.md`.
 

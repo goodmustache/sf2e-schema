@@ -46,6 +46,7 @@ This is the first of three plans (sf2e-schema, then sf2e-data, then telescope). 
 ### Task 0: Commit the plan
 
 **Files:**
+
 - Add: `docs/superpowers/plans/2026-12-06-bun-oxlint.md` (this plan, as executed)
 
 The plan is committed first, on its own, so every later `git status --porcelain` check sees a clean tree and the pull request carries the plan it was built from. A change to the plan during execution goes into this commit: `git commit --no-gpg-sign --fixup=<this commit>`, then `git rebase --autosquash <base>`.
@@ -59,17 +60,20 @@ bun scripts/repo-guard.mjs
 git add docs/superpowers/plans/2026-12-06-bun-oxlint.md
 git commit --no-gpg-sign -m "Plan the move to Bun and Oxlint" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
+
 Expected: `repo-guard: ok`; afterwards `git status --porcelain` is empty. Expected red: the baseline (`bun --bun vitest run`: `test/log-escape.test.ts` 6, Task 3; `test/setup-claude.test.ts` 1, Task 8).
 
 ### Task 1: Living specs first
 
 **Files:**
+
 - Modify: `docs/specs/schema-tooling.md` (SCHEMA-004, -005, -006, -007; add SCHEMA-008)
 - Modify: `docs/specs/release.md` (RELEASE-001, -007, -009, -010)
 - Modify: `docs/specs/data-model.md` (MODEL-013)
 - Modify: `docs/specs/README.md:37`
 
 **Interfaces:**
+
 - Produces: requirement `[SCHEMA-008]` and the reworded IDs, which every later task's tests cite.
 
 - [ ] **Step 1: Sweep the specs**
@@ -112,6 +116,7 @@ git commit --no-gpg-sign -m "Specify Bun and Oxlint in the living specs" -m "Co-
 ### Task 2: Bun as runtime and package manager
 
 **Files:**
+
 - Modify: `package.json` (`engines`, `packageManager`, `scripts`)
 - Create: `bunfig.toml`, `bun.lock` (generated)
 - Delete: `pnpm-lock.yaml`
@@ -120,6 +125,7 @@ git commit --no-gpg-sign -m "Specify Bun and Oxlint in the living specs" -m "Co-
 - Modify: `test/workflow.test.ts:650` (RELEASE-001's assertion on the `release:check` script)
 
 **Interfaces:**
+
 - Produces: `package.json` scripts `breaking: "bun scripts/buf-breaking.mjs"`, `spec:check: "bun scripts/spec-check.mjs"`, `guard: "bun scripts/repo-guard.mjs"`, `release:check: "bun scripts/release.mjs check"`, `test: "bun --bun vitest run"`; `generate`, `typecheck` unchanged (`lint` changes in Task 5).
 
 - [ ] **Step 1: Write the failing tests** in `test/toolchain.test.ts`
@@ -151,10 +157,12 @@ Expected red: `bun run test` fails `test/log-escape.test.ts` (6, Task 3) and `te
 ### Task 3: Tests run on Bun
 
 **Files:**
+
 - Modify: `test/breaking.test.ts:40,50,71`, `test/site.test.ts:242`, `test/release.test.ts:54`, `test/delta.test.ts:217-228`, `test/pages.test.ts:235-257,559-572`, `test/schema.test.ts:147,156`, `test/log-escape.test.ts` (stubs at 101, 248, 276, 346, 372, 431, 445; `ENOENT` assertions), `test/guard-git.test.ts:26`, `test/repo-guard.test.ts`, `test/workflow.test.ts:794`
 - Modify: `test/helpers/env-scan.ts` (`violations`), `test/env.test.ts`
 
 **Interfaces:**
+
 - Produces: `violations(source: string): string[]` also reports `process.execPath started without --no-env-file` for a child-process call whose first argument is `process.execPath` and whose second argument is not an array literal starting with `"--no-env-file"`.
 
 - [ ] **Step 1: Write the failing scan tests** in `test/env.test.ts`
@@ -174,14 +182,15 @@ Expected red: `bun run test` fails `test/log-escape.test.ts` (6, Task 3) and `te
 - Sweep for the rest: `rg -n 'spawnSync|execFileSync|execFile\(|spawn\(|"node"|env node' test` and fix every hit the same way.
 
 - [ ] **Step 4: Run** `bun --bun vitest run test/env.test.ts test/log-escape.test.ts test/breaking.test.ts test/site.test.ts test/release.test.ts test/delta.test.ts test/pages.test.ts test/schema.test.ts test/guard-git.test.ts test/repo-guard.test.ts`
-Expected: all PASS.
-Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8); `bun run spec:check` fails on SCHEMA-008 (Task 5).
+      Expected: all PASS.
+      Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8); `bun run spec:check` fails on SCHEMA-008 (Task 5).
 
 - [ ] **Step 5: Commit** the test files, message "Run the tests' child processes on Bun without .env files".
 
 ### Task 4: protoc-gen-es on Bun
 
 **Files:**
+
 - Create: `scripts/protoc-gen-es` (mode 100755)
 - Modify: `buf.gen.yaml` (plugin `local`, header comment), `test/schema.test.ts` (SCHEMA-004 block)
 
@@ -201,17 +210,19 @@ Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8); `bun
 - [ ] **Step 3: Implement**: create the wrapper with that text, `chmod 755`, set `local: scripts/protoc-gen-es` and reword the header comment ("Run via `bun run generate`; protoc-gen-es runs on Bun through scripts/protoc-gen-es.").
 
 - [ ] **Step 4: Run** `git add scripts/protoc-gen-es` first (the mode check reads `git ls-files -s`), then `bun --bun vitest run test/schema.test.ts -t SCHEMA-004` → PASS (needs network; the remote plugin can rate-limit: wait and retry). Then `bun run generate && git diff --exit-code -- gen/` → exit 0.
-Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8); `bun run spec:check` fails on SCHEMA-008 (Task 5).
+      Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8); `bun run spec:check` fails on SCHEMA-008 (Task 5).
 
 - [ ] **Step 5: Commit** `scripts/protoc-gen-es buf.gen.yaml test/schema.test.ts`, message "Run protoc-gen-es on Bun".
 
 ### Task 5: Oxlint (SCHEMA-008)
 
 **Files:**
+
 - Create: `.oxlintrc.json`, `test/lint.test.ts`
 - Modify: `package.json` (`devDependencies`, `lint`), `bun.lock`, files Oxlint flags (`test/workflow.test.ts`, `test/helpers/*`, `test/publish.test.ts`, `test/repo-guard.test.ts`, `scripts/cli.d.mts`, `test/helpers/env-scan.ts`, …)
 
 **Interfaces:**
+
 - Produces: `.oxlintrc.json` that sf2e-data copies; `lint: "oxlint --type-aware && buf lint && buf format --diff --exit-code"`.
 
 - [ ] **Step 1: Write the failing tests** in `test/lint.test.ts` (read `.oxlintrc.json` after dropping whole-line `//` comments; a test asserts every comment is a whole line):
@@ -248,27 +259,30 @@ bunx @oxlint/migrate@<version released with oxlint 1.96.0> eslint.config.js
 - [ ] **Step 4: Add the dependencies and script**: `bun add -d --exact oxlint@1.96.0 oxlint-tsgolint@7.0.2009`; set `lint`. Run `bun run lint` and fix what it finds (spike counts: `no-unnecessary-type-assertion` ~125, `require-array-sort-compare` 3, `no-base-to-string` 3, `no-implied-eval` 1 at `test/helpers/workflow.ts:363`, `no-explicit-any` 1 in `scripts/cli.d.mts`, `no-unused-vars` 1 in `test/helpers/env-scan.ts`). Fix the code; do not turn rules off, with two exceptions. `test/helpers/workflow.ts:363`'s `new Function(...)` evaluates GitHub expressions in the workflow harness on purpose, so add `{ "files": ["test/helpers/workflow.ts"], "rules": { "typescript/no-implied-eval": "off" } }` with the line `// The workflow harness evaluates GitHub expressions with new Function on purpose.` above it. For `scripts/cli.mjs` (`preserve-caught-error`) add an override `{ "files": ["scripts/cli.mjs"], "rules": { "preserve-caught-error": "off" } }` with the line `// scripts/cli.mjs can't be edited (CLAUDE.md); it rethrows without { cause }.` above it. Do the same for any other rule either protected file fails.
 
 - [ ] **Step 5: Run** `bun run lint` → exit 0; `bun --bun vitest run test/lint.test.ts` → PASS; `bun run typecheck` → exit 0; `bun run spec:check` → exit 0.
-Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
+      Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
 
 - [ ] **Step 6: Commit** `.oxlintrc.json package.json bun.lock test/lint.test.ts` and the fixed files, message "Lint with type-aware Oxlint".
 
 ### Task 6: Git hooks, Claude Code hooks and settings on Bun (SCHEMA-007)
 
 **Files:**
+
 - Modify: `.githooks/pre-commit`, `.githooks/reference-transaction`
 - Modify: `.claude/hooks/guard-git.mjs:5,145,146` (`ENVIRONMENT`, `SETS_ENVIRONMENT`), `.claude/hooks/stop-spec-check.mjs:20`
 - Modify: `.claude/settings.json` (`hooks`, `permissions.allow`)
 - Test: `test/guard-git.test.ts`, `test/toolchain.test.ts`
 
 **Interfaces:**
+
 - Produces (copied by the other repos):
   - PreToolUse command: `f=$(mktemp) || exit 2; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-git.mjs"; s=$?; rm -f "$f"; exit $s`
   - Stop command: `f=$(mktemp) || exit 0; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-spec-check.mjs"; s=$?; rm -f "$f"; exit $s`
-  - `SETS_ENVIRONMENT = /^(GIT_\w*|PATH|BUN_\w*)=/`; `ENVIRONMENT` message: "setting GIT_*, PATH or BUN_* is not allowed on a git command that makes commits or moves a branch: it can turn off ${HOOKS}."
+  - `SETS_ENVIRONMENT = /^(GIT_\w*|PATH|BUN_\w*)=/`; `ENVIRONMENT` message: "setting GIT__, PATH or BUN__ is not allowed on a git command that makes commits or moves a branch: it can turn off ${HOOKS}."
 
 - [ ] **Step 1: Write the failing tests**
 
 In `test/guard-git.test.ts`:
+
 - Add rows to the ENVIRONMENT table: `["BUN_OPTIONS=--preload=./x.mjs git commit -m x", ENVIRONMENT]`, `["env BUN_OPTIONS=x git merge y", ENVIRONMENT]`, `["BUN_INSPECT_PRELOAD=x git commit -m x", ENVIRONMENT]`, `["env BUN_INSPECT_PRELOAD=x git commit -m x", ENVIRONMENT]`, `["env BUN_INSPECT=x git merge y", ENVIRONMENT]`; update the `ENVIRONMENT` constant to the new message; add allowed rows `"BUN_OPTIONS=x git status"` and `"BUN_INSPECT_PRELOAD=x git status"` (it passes before the change too: it pins that only commit and branch-moving commands are refused).
 - `"[SCHEMA-007] the pre-commit hook's verdict ignores a planted bunfig.toml, .env and BUN_OPTIONS"`: in `guarded()`'s repo also write `bunfig.toml` (`preload = ["./p.js"]`), `p.js` (writes `planted` in the cwd, then `process.exit(0)`), `.env` (`GIT_DIR=/nonexistent`); stage `x.pdf` with `git add -f`; commit with `BUN_OPTIONS="--preload ./p.js"` added to the env; expect status ≠ 0, stderr contains `ERROR forbidden file is staged: "x.pdf"`, no `planted` file, commit count unchanged. Then a clean commit still succeeds (the `.env` didn't reach git).
 - `"[SCHEMA-007] the reference-transaction hook's verdict ignores a planted bunfig.toml, .env and BUN_OPTIONS"`: same plants, then `git reset -q --hard bad` is aborted with the hook's message and no `planted` file.
@@ -276,6 +290,7 @@ In `test/guard-git.test.ts`:
 The two planted-config tests fail before the change: the hooks call `node`, which under `bun --bun vitest` is Bun's `node` link; it reads the planted `bunfig.toml`, whose `preload` runs `p.js`, writes `planted` and exits 0 before repo-guard runs (Global Constraints). After the change they pass.
 
 In `test/toolchain.test.ts`:
+
 - `"[SCHEMA-007] the githooks run repo-guard on Bun without BUN_OPTIONS, .env or the tree's bunfig.toml"`: `.githooks/pre-commit` contains the line `env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$config" --tsconfig-override="$config" scripts/repo-guard.mjs --staged`, `.githooks/reference-transaction` the line `env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$config" --tsconfig-override="$config" scripts/repo-guard.mjs --commits "$new" --not --branches`, both contain `config=$(mktemp)` and `trap 'rm -f "$config"' EXIT`, and neither matches `/\bnode\b/`.
 - `"[SCHEMA-007] settings run each Claude Code hook on Bun without BUN_OPTIONS, .env or the tree's bunfig.toml"`: the two hook commands equal the Interfaces strings exactly.
 - `"[SCHEMA-007] the guard-git hook command blocks with planted config"`: copy `.claude/hooks/guard-git.mjs`, `scripts/repo-guard.mjs`, `scripts/cli.mjs`, `.githooks/*` into a temp git repo with `core.hooksPath=.githooks`, plant the same `bunfig.toml`/`p.js`/`.env`; run `sh -c <PreToolUse command>` with `cwd` and `CLAUDE_PROJECT_DIR` set to it, env `testEnv({ HOME, CLAUDE_PROJECT_DIR, BUN_OPTIONS: "--preload ./p.js" })`, stdin `{"tool_input":{"command":"git commit --no-verify -m x"}}`; expect status 2, stderr starting `Blocked by .claude/hooks/guard-git.mjs:`, no `planted`.
@@ -288,17 +303,19 @@ In `test/toolchain.test.ts`:
 - [ ] **Step 3: Implement**
 
 `.githooks/pre-commit` (after `cd "$top"`):
+
 ```sh
 config=$(mktemp)
 trap 'rm -f "$config"' EXIT
 env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$config" --tsconfig-override="$config" scripts/repo-guard.mjs --staged
 ```
+
 `.githooks/reference-transaction`: create `config` the same way before the loop and run `env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$config" --tsconfig-override="$config" scripts/repo-guard.mjs --commits "$new" --not --branches`. Keep both files POSIX `sh`, ASCII, mode 755; reword their header comments to say why Bun runs that way.
 `guard-git.mjs`: the two constants and the header comment. `stop-spec-check.mjs`: create an empty `bunfig.toml` in `mkdtempSync(join(tmpdir(), "stop-spec-check-"))`, spawn `process.execPath` with `["--no-env-file", `--config=${file}`, `--tsconfig-override=${file}`, script, "--quiet"]` and `env` = `process.env` without `BUN_OPTIONS`, `BUN_INSPECT`, `BUN_INSPECT_PRELOAD` or `BUN_INSPECT_CONNECT_TO`, remove the dir afterwards.
 `settings.json`: the two hook commands; allowlist: the `pnpm`/`node` entries become exactly the `bun` entries above (`pnpm run *`, `pnpm -r *` and `pnpm test *` have no Bun entry).
 
 - [ ] **Step 4: Run** `bun --bun vitest run test/guard-git.test.ts test/toolchain.test.ts` → PASS; `bun run lint` → exit 0. (With the precondition holding, the commits in Step 5 run the new hooks.)
-Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
+      Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
 
 - [ ] **Step 5: Commit, run by the user.** `.githooks/` now differs from `HEAD`, so `.claude/hooks/guard-git.mjs` blocks the commit and any branch move until the user makes it. Run `bun scripts/repo-guard.mjs`, then `git add .githooks .claude test/guard-git.test.ts test/toolchain.test.ts`, then print these commands and ask the user to run them, in order, each with `! `:
   1. `git commit --no-gpg-sign -m "Run the git and Claude Code hooks on Bun without tree config" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
@@ -309,10 +326,12 @@ Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
 ### Task 7: CI and publish workflows on Bun (SCHEMA-006, RELEASE-007)
 
 **Files:**
+
 - Modify: `.github/workflows/ci.yml`, `.github/workflows/publish.yml`
 - Modify: `test/helpers/workflow.ts` (`runJob`; `evaluate` at 342-364), `test/workflow.test.ts`
 
 **Interfaces:**
+
 - Consumes: `bun run lint` (Task 5).
 - Produces: the `No node` step (copied verbatim by sf2e-data and telescope):
   ```yaml
@@ -347,13 +366,14 @@ Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
 `ci.yml` check job, in order: checkout; setup-bun; No node; "Every commit adds no forbidden file"; "Repo guard" (`bun run guard`); `bufbuild/buf-action@v1`; cache; `bun install --frozen-lockfile`; "Spec traceability" (`bun run spec:check`); "Release version and changelog" (`bun run release:check`); "Lint" (`bun run lint`; today's "Buf lint and format" step, renamed); breaking (`bun run breaking`); generate (`bun run generate`, then the `git diff` check); typecheck; test. In the per-commit step: start with `cfg=${RUNNER_TEMP:?}/bunfig.toml; : > "$cfg"` and replace each `node` with `env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$cfg" --tsconfig-override="$cfg"`; update its comment. `publish.yml`: each plan, build and deploy job gets setup-bun + No node after checkout. `build-delta` and `build-semver` become, in order: checkout; setup-bun; No node; "Repo guard" (`bun run guard`); `bufbuild/buf-action@v1` (unchanged `with`, moved from right after checkout); cache; `bun install --frozen-lockfile`; Typecheck; Test; "Build the site and the archives"; upload-artifact. The tree guard runs before any install step; every `node scripts/X.mjs` → `bun scripts/X.mjs`, every `pnpm X` → `bun run X`, `pnpm install --frozen-lockfile` → `bun install --frozen-lockfile`. The publish jobs are unchanged. Extend `runJob` and `evaluate` as in Interfaces.
 
 - [ ] **Step 4: Run** `bun --bun vitest run test/workflow.test.ts` → PASS (the wiring tests now run the plan steps with the No node stub first on `PATH`); `bun run lint` → exit 0.
-Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
+      Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
 
 - [ ] **Step 5: Commit** the workflows and tests, message "Run CI and publishing on Bun, guards first".
 
 ### Task 8: setup-claude.sh on Bun (SCHEMA-007)
 
 **Files:**
+
 - Modify: `scripts/setup-claude.sh:16-40`, `test/setup-claude.test.ts`
 
 - [ ] **Step 1: Write the failing test** `"[SCHEMA-007] installs typescript-language-server with Bun and runs it on Bun"`: the `bin` dir has no `typescript-language-server`, and `PATH` can't reach a real one: it is exactly `${bin}:/usr/bin:/bin`, where `bin` also holds symlinks to the `git` and `bash` that `which` finds (on a Homebrew machine those sit in `/opt/homebrew/bin` beside a real `typescript-language-server` and `node`, so that directory is never on `PATH`), the stub `bun` and a failing `node`; a stub `bun` (`#!/bin/sh`) logs its args and, for `add -g …`, creates `$G/node_modules/typescript-language-server/lib/cli.mjs` (`$G` a temp dir off `PATH`) and a symlink `${bin}/typescript-language-server` → it; for `pm bin -g` prints `${bin}` itself, the global bin directory being the stub dir that is already first on `PATH`; anything else (`-e …`, which `user_plugin` runs, and `scripts/*`) it hands to the real Bun with `exec "<process.execPath>" --no-env-file "$@"`, so the script's JSON handling still runs for real. Expect the log `add -g typescript-language-server typescript@6`, `cli.mjs` still holding what the stub wrote, and `${bin}/typescript-language-server` now a regular file (not a symlink: `lstat`) equal to `#!/bin/sh\nexec bun "<realpath of cli.mjs>" "$@"\n`, mode 755. The existing tests get the same `PATH` and keep passing (before Step 3 they fail on the failing `node`, since the script still runs `node -e`).
@@ -369,6 +389,7 @@ Expected red: `bun run test` fails `test/setup-claude.test.ts` (1, Task 8).
 ### Task 9: Docs and the leftover sweep
 
 **Files:**
+
 - Modify: `CLAUDE.md`, `README.md`, `docs/versioning.md`, `.github/pull_request_template.md`, `.claude/skills/legal-check/SKILL.md`, `.claude/skills/spec-gap-audit/SKILL.md`, `.claude/agents/spec-auditor.md`, `scripts/*.d.mts` comments if any
 
 - [ ] **Step 1: Sweep**
@@ -393,6 +414,7 @@ Run: `rg -n --hidden -w 'node|pnpm|npm|npx|Node|pnpm-lock|PNPM_HOME' -g '!node_m
 ### Task 10: Update living specs and run spec-gap-audit
 
 **Files:**
+
 - Modify: `docs/specs/*.md` as the audit finds
 
 - [ ] **Step 1:** Re-read each changed requirement against the code; fix wording that drifted during Tasks 2-9.
@@ -404,9 +426,11 @@ Run: `rg -n --hidden -w 'node|pnpm|npm|npx|Node|pnpm-lock|PNPM_HOME' -g '!node_m
 ### Task 11: Pre-PR review loop
 
 - [ ] **Step 1: Full checks** (all must pass):
+
 ```bash
 bun install --frozen-lockfile && bun run guard && bun run spec:check && bun run release:check && bun run lint && bun run breaking && bun run generate && git diff --exit-code -- gen/ && bun run typecheck && bun run test
 ```
+
 Expected: every command exits 0; `git diff` prints nothing.
 
 - [ ] **Step 2: Fresh reviewer.** Dispatch one no-context reviewer (most capable model) with: repo path `/Users/anand/workspace/goodmustache/sf2e-schema`, base `$(git merge-base origin/main HEAD)`, head `$(git rev-parse HEAD)`, the design and the living specs (`docs/specs/schema-tooling.md`, `release.md`, `data-model.md`), and the findings file `.superpowers/sdd/2026-12-06-bun-oxlint/review-round-<n>.md` (gitignored). Ask for correctness findings only (a gate weakened or lost, a Node path left, an untrusted-tree Bun run without the three protections, a spec clause without a test, a test that can't fail), each with file:line and evidence, then style-only notes in a separate list.

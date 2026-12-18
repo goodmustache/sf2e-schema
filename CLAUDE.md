@@ -4,20 +4,20 @@ sf2e-schema is the versioned, tool-neutral data model for Starfinder Second Edit
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `proto/sf2e/v1/` | Protobuf sources, package `sf2e.v1` (the buf module root is `proto/`) |
-| `gen/ts/` | Generated protobuf-es v2 code: ESM `*_pb.js` with `*_pb.d.ts` types. Do not edit. |
+| Path              | What                                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `proto/sf2e/v1/`  | Protobuf sources, package `sf2e.v1` (the buf module root is `proto/`)                                                                                                                            |
+| `gen/ts/`         | Generated protobuf-es v2 code: ESM `*_pb.js` with `*_pb.d.ts` types. Do not edit.                                                                                                                |
 | `gen/jsonschema/` | Generated JSON Schema (draft 2020-12): `sf2e.v1.<Message>.jsonschema.json` (lenient) and `sf2e.v1.<Message>.jsonschema.strict.json` (canonical proto3 JSON, use for authored data). Do not edit. |
-| `test/` | Vitest tests citing `docs/specs/` requirement IDs |
-| `docs/specs/` | Living specs; `docs/versioning.md` is the semver policy |
+| `test/`           | Vitest tests citing `docs/specs/` requirement IDs                                                                                                                                                |
+| `docs/specs/`     | Living specs; `docs/versioning.md` is the semver policy                                                                                                                                          |
 
 ## Commands
 
 ```sh
 bun install
 bun run generate     # buf generate -> gen/ (commit the result)
-bun run lint         # type-aware oxlint (.oxlintrc.json), then buf lint + buf format --diff --exit-code (fix with: buf format -w)
+bun run lint         # type-aware oxlint (.oxlintrc.json), then buf lint, buf format --diff --exit-code and bun fmt --check (fix with: bun run format, which runs bun fmt, oxlint --fix and bun fmt again, and buf format -w)
 bun run breaking     # buf breaking against the latest v* tag (skips if none)
 bun run typecheck    # tsrs --noEmit (Rust port of the TypeScript 7 checker)
 bun run test         # vitest; SKIP_BUF_GENERATE=1 skips only the rate-limited SCHEMA-004 regeneration test (CI always runs it)
@@ -58,7 +58,7 @@ The three repos (telescope, sf2e-schema, sf2e-data), the roadmap project and the
 
 - **Never commit source PDFs** or raw extraction output (`*.pdf`, `raw/`). The user's books live outside the repos, in the `Starfinder PDFs/` folder beside the repo checkouts. The enforcement is [SCHEMA-006 and SCHEMA-007](docs/specs/schema-tooling.md) (githooks and Claude Code hook: [guard-git spec](guard-git/docs/spec.md)).
 - **Read rules from the corpus, not the PDFs.** The corpus is `raw/corpus/` in the sf2e-data checkout beside this repo (built there with `bun run extract`; query it by running `bun run corpus find|grep|show|page|cite|check-citations|errata` in that checkout). The PDFs are the fallback for tables, icons and `needsReview` blocks. Never paste corpus text into repos, issues or PRs; a block's `class` is a heuristic, not legal clearance. `extract` skips the PDF folder's `Supplement/` subfolder (never read those PDFs), and Society scenario PDFs contribute only their Chronicle Sheet pages (never read the other scenario pages). A scenario's ORC attribution may be read from any page of its PDF (the page carrying the "ORC Notice"; some are page images); nothing else is read from that page.
-- **Legal.** Keep the CUP and ORC notices in `LEGAL.md` verbatim. Game *mechanics* text may be reproduced verbatim under ORC with attribution; Reserved Material (proper nouns beyond names and descriptive references, lore, flavor, story, dialogue, art, trade dress) can't be copied; don't use Paizo art, logos or trade dress.
+- **Legal.** Keep the CUP and ORC notices in `LEGAL.md` verbatim. Game _mechanics_ text may be reproduced verbatim under ORC with attribution; Reserved Material (proper nouns beyond names and descriptive references, lore, flavor, story, dialogue, art, trade dress) can't be copied; don't use Paizo art, logos or trade dress.
 - **Free, with no tracking.** No analytics, telemetry, ads, accounts, gates, third-party fonts or CDNs; no network origins beyond `'self'` and `goodmustache.github.io`.
 - **Companion, not a game engine** (calculates and shows breakdowns; never adjudicates): see telescope's CLAUDE.md.
 - **Never edit `guard-git/`** (a subtree holding the githooks, the Claude Code hook that guards them, `forbidden`, the log helpers, the spec check (`spec-check.mjs`) and its Stop hook (`stop-spec-check.mjs`), and the `spec-gap-audit` skill and `spec-auditor` agent, which `.claude/` links to; Claude asks first, CI's `bun scripts/guard-git-drift.mjs` fails on a local edit or an untagged pull). Change guard-git itself, tag it, then `git subtree pull --prefix guard-git --squash https://github.com/goodmustache/guard-git vX.Y.Z` by hand in its own pull request ([SCHEMA-009](docs/specs/schema-tooling.md)).
