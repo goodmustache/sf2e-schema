@@ -28,7 +28,7 @@ bun run release:check  # package.json version vs. tags and CHANGELOG.md (CI runs
 
 Release scripts ([docs/specs/release.md](docs/specs/release.md)): `bun scripts/release.mjs plan ...` (versions), `bun scripts/delta.mjs plan ...` (when delta rebuilds; `--event schedule` needs `GH_REPO` and `GH_TOKEN`), `bun scripts/build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>` (a channel's site), `bun scripts/pages.mjs --out <dir>` (assembles Pages from release assets; needs `GH_REPO` and `GH_TOKEN` too). The site scripts need an absent or empty output directory.
 
-`bun run generate` uses the remote Buf plugin `buf.build/bufbuild/protoschema-jsonschema` (needs network) and the local `protoc-gen-es` from `node_modules`; protoc-gen-es runs on Bun through `scripts/protoc-gen-es`.
+`bun run generate` uses the remote Buf plugin `buf.build/bufbuild/protoschema-jsonschema` (needs network, and is rate-limited: if it refuses, wait and retry) and the local `protoc-gen-es` from `node_modules`; protoc-gen-es runs on Bun through `scripts/protoc-gen-es`.
 
 ## Releases
 
@@ -50,7 +50,7 @@ Channels and rules: [docs/specs/release.md](docs/specs/release.md); how to cut a
 
 ## Project family and workflow
 
-The three repos (telescope, sf2e-schema, sf2e-data), the roadmap project and the Spec-Driven Development loop (mandatory for every feature and bug fix) are described in [telescope's CLAUDE.md](https://github.com/goodmustache/telescope/blob/main/CLAUDE.md); the loop's steps and bug triage are in [docs/specs/README.md](docs/specs/README.md). Verify with `bun run spec:check`, the `spec-gap-audit` skill (or the `spec-auditor` agent) and `bun scripts/repo-guard.mjs`.
+The three repos (telescope, sf2e-schema, sf2e-data), the roadmap project and the Spec-Driven Development loop (mandatory for every feature and bug fix) are described in [telescope's CLAUDE.md](https://github.com/goodmustache/telescope/blob/main/CLAUDE.md); the loop's steps and bug triage are in [docs/specs/README.md](docs/specs/README.md). [telescope's workflow doc](https://github.com/goodmustache/telescope/blob/main/docs/workflow.md) covers the board, plans, reviews, subagents, commits and pull requests. Verify with `bun run spec:check`, the `spec-gap-audit` skill (or the `spec-auditor` agent) and `bun scripts/repo-guard.mjs`.
 
 **Cross-repo changes.** A schema change starts as an sf2e-schema spec and gets a semver tag. Consumers pin schema versions, and each consumer treats a version bump as its own spec.
 
@@ -61,8 +61,8 @@ The three repos (telescope, sf2e-schema, sf2e-data), the roadmap project and the
 - **Legal.** Keep the CUP and ORC notices in `LEGAL.md` verbatim. Game _mechanics_ text may be reproduced verbatim under ORC with attribution; Reserved Material (proper nouns beyond names and descriptive references, lore, flavor, story, dialogue, art, trade dress) can't be copied; don't use Paizo art, logos or trade dress.
 - **Free, with no tracking.** No analytics, telemetry, ads, accounts, gates, third-party fonts or CDNs; no network origins beyond `'self'` and `goodmustache.github.io`.
 - **Companion, not a game engine** (calculates and shows breakdowns; never adjudicates): see telescope's CLAUDE.md.
-- **Never edit `guard-git/`** (a subtree holding the githooks, the Claude Code hook that guards them, `forbidden`, the log helpers, the spec check (`spec-check.mjs`) and its Stop hook (`stop-spec-check.mjs`), and the `spec-gap-audit` skill and `spec-auditor` agent, which `.claude/` links to; Claude asks first, CI's `bun scripts/guard-git-drift.mjs` fails on a local edit or an untagged pull). Change guard-git itself, tag it, then `git subtree pull --prefix guard-git --squash https://github.com/goodmustache/guard-git vX.Y.Z` by hand in its own pull request ([SCHEMA-009](docs/specs/schema-tooling.md)).
-- **No force-pushes**, and only push when the user asks you to.
+- **Never edit `guard-git/`** (a subtree holding the githooks, the Claude Code hook that guards them, `forbidden`, the log helpers, the spec check (`spec-check.mjs`) and its Stop hook (`stop-spec-check.mjs`), and the `spec-gap-audit` skill and `spec-auditor` agent, which `.claude/` links to; Claude asks first, CI's `bun scripts/guard-git-drift.mjs` fails on a local edit or an untagged pull). Change guard-git itself, tag it, then `git subtree pull -S --prefix guard-git --squash https://github.com/goodmustache/guard-git vX.Y.Z` by hand in its own pull request ([SCHEMA-009](docs/specs/schema-tooling.md)).
+- **Never force-push `main`.** On a pull request branch, `git push --force-with-lease` may replace commits already pushed, never plain `--force`. Push only when the user asks you to.
 - `docs/superpowers/**` are dated cycle records, not current behavior; `docs/specs` wins on conflict.
 
 ## Tooling

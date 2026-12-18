@@ -35,7 +35,7 @@ owner: <github handle or team>
 
 1. Brainstorm with `superpowers:brainstorming`. The design doc lists the requirement IDs it adds, changes or removes.
 2. Update the living spec **first**, before writing code.
-3. Plan with `superpowers:writing-plans`; its last task is "update living specs and run spec-gap-audit". Write tests that cite the IDs, then implement (TDD, `superpowers:test-driven-development`).
+3. Plan with `superpowers:writing-plans`; its last task is "update living specs and run spec-gap-audit", followed only by spec compaction and the pre-PR review. Write tests that cite the IDs, then implement (TDD, `superpowers:test-driven-development`).
 4. Finish by running `bun run spec:check`, the `spec-gap-audit` skill (or the `spec-auditor` agent) and `bun scripts/repo-guard.mjs`; run `legal-check` when game data, UI text, branding, network calls or dependencies change.
 
 ### Bug fixes
