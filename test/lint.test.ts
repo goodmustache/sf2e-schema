@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testEnv } from "./helpers/env.js";
+import { forbiddenDependencies } from "./helpers/manifest.js";
 
 const root = join(import.meta.dirname, "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
@@ -193,7 +194,7 @@ const optionRules = (rules: Record<string, unknown>): string[] =>
 /** Rules configured with options. Each needs a behavioural test below. */
 const WITH_OPTIONS = ["no-irregular-whitespace", "no-unused-vars"];
 
-/** Oxlint through `bun run`, so the `tsgolint` launcher (`#!/usr/bin/env node`) gets Bun's node link. */
+/** Oxlint through `bun run`, so the `tsrs-lint` launcher (`#!/usr/bin/env node`) gets Bun's node link. */
 function oxlint(cwd: string, args: string[]) {
   return spawnSync(process.execPath, ["--no-env-file", "run", "--bun", "oxlint", ...args], {
     cwd,
@@ -224,9 +225,52 @@ describe("Oxlint", () => {
     expect(pkg.scripts["lint"]).toBe("oxlint --type-aware && buf lint && buf format --diff --exit-code");
   });
 
-  it("[SCHEMA-008] oxlint and oxlint-tsgolint are exact devDependencies", () => {
+  it("[SCHEMA-008] oxlint and tsrs are exact devDependencies, and type-aware rules run on tsrs-lint, not oxlint-tsgolint", () => {
     expect(pkg.devDependencies["oxlint"]).toBe("1.97.0");
-    expect(pkg.devDependencies["oxlint-tsgolint"]).toBe("7.0.2009");
+    expect(pkg.devDependencies["tsrs"]).toBe("7.1.0-rc.5");
+    expect(pkg.devDependencies["oxlint-tsgolint"]).toBeUndefined();
+  });
+
+  it("[SCHEMA-008] typecheck runs tsrs in default mode", () => {
+    expect(pkg.scripts["typecheck"]).toBe("tsrs --noEmit -p tsconfig.json");
+  });
+
+  it("[SCHEMA-008] no tracked package.json outside guard-git names typescript or oxlint-tsgolint", () => {
+    const ls = spawnSync("git", ["ls-files", "-z", "--", "*package.json"], { cwd: root, encoding: "utf8", env: testEnv({ HOME: process.env["HOME"] }) });
+    expect(ls.status).toBe(0);
+    const manifests = ls.stdout.split("\0").filter((f) => f !== "" && !f.startsWith("guard-git/"));
+    expect(manifests).toContain("package.json");
+    for (const file of manifests) {
+      const m = JSON.parse(readFileSync(join(root, file), "utf8")) as Record<string, unknown>;
+      expect(forbiddenDependencies(m), file).toEqual([]);
+    }
+  });
+
+  it.each([
+    ["a typescript dependency", { devDependencies: { typescript: "^6" } }],
+    ["a typescript range", { dependencies: { typescript: ">=6" } }],
+    ["a wildcard typescript", { peerDependencies: { typescript: "*" } }],
+    ["an optional typescript", { optionalDependencies: { typescript: "7.0.2" } }],
+    ["oxlint-tsgolint", { devDependencies: { "oxlint-tsgolint": "1.0.0" } }],
+    ["a typescript override", { overrides: { typescript: "7.0.2" } }],
+    ["a nested typescript override", { overrides: { foo: { typescript: "7.0.2" } } }],
+    ["a typescript resolution", { resolutions: { "**/typescript": "7.0.2" } }],
+    ["a catalog entry", { catalog: { typescript: "7.0.2" } }],
+    ["a named catalog entry", { catalogs: { x: { typescript: "7.0.2" } } }],
+    ["a workspaces catalog entry", { workspaces: { catalog: { typescript: "7.0.2" } } }],
+    ["a workspaces named catalog entry", { workspaces: { catalogs: { x: { "oxlint-tsgolint": "1" } } } }],
+    ["an npm: typescript alias value", { devDependencies: { ts: "npm:typescript@7.0.2" } }],
+    ["an npm: alias in a catalog", { catalog: { ts: "npm:typescript@7" } }],
+    ["an object value under a typescript key", { overrides: { typescript: { ".": "7.0.2" } } }],
+    ["an npm: typescript alias with no version", { devDependencies: { foo: "npm:typescript" } }],
+    ["an npm: oxlint-tsgolint alias with no version", { devDependencies: { foo: "npm:oxlint-tsgolint" } }],
+    ["a typescript key scoped by a parent", { overrides: { "foo>typescript": "7.0.2" } }],
+  ])("[SCHEMA-008] the manifest rule rejects %s", (_name, manifest) => {
+    expect(forbiddenDependencies(manifest)).not.toEqual([]);
+  });
+
+  it("[SCHEMA-008] the manifest rule accepts a manifest that names neither", () => {
+    expect(forbiddenDependencies({ devDependencies: { tsrs: "7.1.0-rc.5" }, overrides: { foo: "1" }, catalog: { bar: "2" } })).toEqual([]);
   });
 
   it("[SCHEMA-008] the config turns on correctness, the TypeScript plugin and the type-aware rules", () => {
@@ -369,7 +413,7 @@ describe("Oxlint", () => {
       );
       writeFileSync(join(dir, "floating.ts"), "async function f(): Promise<void> {}\nf();\n");
       symlinkSync(join(root, "node_modules"), join(dir, "node_modules"));
-      // Oxlint starts the `tsgolint` launcher (`#!/usr/bin/env node`) as a child; only `bun run` puts Bun's `node` link first on its PATH.
+      // Oxlint starts the `tsrs-lint` launcher (`#!/usr/bin/env node`) as a child; only `bun run` puts Bun's `node` link first on its PATH.
       const res = spawnSync(process.execPath, ["--no-env-file", "run", "--bun", "oxlint", "--type-aware", "floating.ts"], {
         cwd: dir,
         encoding: "utf8",
