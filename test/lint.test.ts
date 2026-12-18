@@ -5,11 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testEnv } from "./helpers/env.js";
-import { forbiddenDependencies } from "./helpers/manifest.js";
+import { forbiddenDependencies, formatterConfigFiles, formatterSettings } from "./helpers/manifest.js";
 
 const root = join(import.meta.dirname, "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
   scripts: Record<string, string>;
+  dependencies?: Record<string, string>;
   devDependencies: Record<string, string>;
 };
 const rawConfig = readFileSync(join(root, ".oxlintrc.json"), "utf8");
@@ -221,8 +222,64 @@ afterAll(() => {
 });
 
 describe("Oxlint", () => {
-  it("[SCHEMA-008] lint runs type-aware Oxlint, then buf lint and buf format", () => {
-    expect(pkg.scripts["lint"]).toBe("oxlint --type-aware && buf lint && buf format --diff --exit-code");
+  it("[SCHEMA-008] lint runs type-aware Oxlint, buf lint, buf format and bun fmt --check; format fixes with bun fmt, and no fmt script shadows bun fmt", () => {
+    expect(pkg.scripts["lint"]).toBe("oxlint --type-aware && buf lint && buf format --diff --exit-code && bun fmt --check");
+    expect(pkg.scripts["format"]).toBe("bun fmt && oxlint --type-aware --fix && bun fmt");
+    expect(pkg.scripts["fmt"]).toBeUndefined();
+  });
+
+  it("[SCHEMA-008] bunfig.toml's [fmt] ignores only the subtree, generated code and LEGAL.md, and no oxfmt config or formatter dependency changes bun fmt", () => {
+    const run = spawnSync(process.execPath, ["--no-env-file", "-e", 'console.log(JSON.stringify(Bun.TOML.parse(require("node:fs").readFileSync("bunfig.toml", "utf8"))))'], { cwd: root, encoding: "utf8", env: testEnv({ HOME: process.env["HOME"] }) });
+    expect(run.status, run.stderr).toBe(0);
+    const parsed = JSON.parse(run.stdout) as { fmt: unknown };
+    expect(parsed.fmt).toEqual({ ignorePatterns: ["guard-git/", "gen/", "LEGAL.md"] });
+  });
+
+  const tracked = (): string[] => {
+    const ls = spawnSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", env: testEnv({ HOME: process.env["HOME"] }) });
+    expect(ls.status, ls.stderr).toBe(0);
+    return ls.stdout.split("\0").filter((f) => f !== "");
+  };
+
+  it("[SCHEMA-008] no tracked file at any depth, and no package.json key or dependency, configures a formatter that bun fmt would read", () => {
+    const files = tracked();
+    expect(files).toContain("package.json");
+    expect(formatterConfigFiles(files)).toEqual([]);
+    for (const file of files.filter((f) => !f.startsWith("guard-git/") && /(^|\/)package\.json$/.test(f))) {
+      expect(formatterSettings(JSON.parse(readFileSync(join(root, file), "utf8")) as Record<string, unknown>), file).toEqual([]);
+    }
+  });
+
+  it.each([".editorconfig", "a/.prettierrc", "a/b/.prettierrc.json", "prettier.config.mjs", ".prettierignore", ".oxfmtrc.jsonc", "x/oxfmt.config.ts"])("[SCHEMA-008] the formatter-config rule rejects %s", (file) => {
+    expect(formatterConfigFiles(["README.md", file])).toEqual([file]);
+  });
+
+  it("[SCHEMA-008] the formatter-config rule skips guard-git/ and accepts look-alikes", () => {
+    expect(formatterConfigFiles(["guard-git/.editorconfig", "docs/editorconfig.md", "src/prettier.ts", "bunfig.toml"])).toEqual([]);
+  });
+
+  it.each([
+    ["a prettier key", { prettier: {} }],
+    ["prettier", { devDependencies: { prettier: "3" } }],
+    ["a prettier plugin", { dependencies: { "prettier-plugin-x": "1" } }],
+    ["a scoped prettier package", { peerDependencies: { "@prettier/plugin-x": "1" } }],
+    ["oxfmt", { optionalDependencies: { oxfmt: "1" } }],
+  ])("[SCHEMA-008] the formatter-setting rule rejects %s", (_name, manifest) => {
+    expect(formatterSettings(manifest)).not.toEqual([]);
+  });
+
+  it("[SCHEMA-008] the formatter-setting rule accepts other packages", () => {
+    expect(formatterSettings({ devDependencies: { prettify: "1", oxlint: "1" } })).toEqual([]);
+  });
+
+  it("[SCHEMA-008] bun fmt lists no file under an ignored path and does list README.md", () => {
+    const listed = spawnSync(process.execPath, ["--no-env-file", "fmt", "--list-files", "."], { cwd: root, encoding: "utf8", env: testEnv({ HOME: process.env["HOME"] }) });
+    expect(listed.status, listed.stderr).toBe(0);
+    const files = listed.stdout
+      .split("\n")
+      .filter((f) => f !== "");
+    expect(files.filter((f) => f.startsWith("guard-git/") || f.startsWith("gen/") || f === "LEGAL.md")).toEqual([]);
+    expect(files).toContain("README.md");
   });
 
   it("[SCHEMA-008] oxlint and tsrs are exact devDependencies, and type-aware rules run on tsrs-lint, not oxlint-tsgolint", () => {

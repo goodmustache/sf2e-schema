@@ -1292,7 +1292,7 @@ describe("fork independence [RELEASE-006]", () => {
       const [from, to] = binding.scope;
       for (const m of masked.slice(from, to).matchAll(new RegExp(`(?<![\\w$.])${escapeRegExp(name)}\\s*=(?![=>])`, "g"))) {
         const start = from + m.index + m[0].length;
-        out.push({ text: stripped.slice(start, expressionEnd(masked, start)), at: start });
+        out.push({ text: stripped.slice(start, expressionEnd(masked, start - 1)), at: start });
       }
       return out;
     };
@@ -1307,7 +1307,7 @@ describe("fork independence [RELEASE-006]", () => {
       // The key of a computed member is a string literal, which only the stripped text keeps.
       for (const m of stripped.slice(from, to).matchAll(new RegExp(`(?<![\\w$.])${escapeRegExp(name)}\\s*(?:(?:\\?\\.|\\.)\\s*env\\b|\\[\\s*(["'])env\\1\\s*\\])\\s*=(?![=>])`, "g"))) {
         const start = from + m.index + m[0].length;
-        if (masked.startsWith(name, from + m.index) && reaches(stripped.slice(start, expressionEnd(masked, start)), start, seen)) return true;
+        if (masked.startsWith(name, from + m.index) && reaches(stripped.slice(start, expressionEnd(masked, start - 1)), start, seen)) return true;
       }
       return valuesOf(name, binding).some(({ text, at: where }) => {
         const value = text.trim();
@@ -1481,6 +1481,18 @@ describe("fork independence [RELEASE-006]", () => {
     ['const o = { e() { return process.env; } };\nspawnSync("gh", [], { env: o.e?.() });'],
     ['const o = { run(env) { return spawnSync("gh", [], { env }); } };\no.run?.(process.env);'],
     ['const run = (env) => spawnSync("gh", [], { env });\nrun?.(process.env);'],
+    ['let e = {};\ne =\n  process.env;\nspawnSync("gh", args, { env: e });'],
+    ['const o = { env: {} };\no.env =\n  process.env;\nspawnSync("gh", args, { env: o.env });'],
+    ['const e =\n  longName ??\n  process.env;\nspawnSync("gh", args, { env: e });'],
+    ['const e =\n  process.env;\nspawnSync("gh", args, { env: e });'],
+    ['const e = longName\n  // a comment line longer than any fixed look-ahead window could cover, so that nothing but the next code character decides\n  ? process.env\n  : {};\nspawnSync("gh", args, { env: e });'],
+    ['const e =\n  longName ?? // fall back\n  process.env;\nspawnSync("gh", args, { env: e });'],
+    ['const e =\n  longName ?? /* fall back */\n  process.env;\nspawnSync("gh", args, { env: e });'],
+    ['const e = longName // pick\n  ? process.env /* yes */\n  : {};\nspawnSync("gh", args, { env: e });'],
+    ['const e = longName\n  ? process.env\n  : {};\nspawnSync("gh", args, { env: e });'],
+    ['const e = () =>\n  process.env;\nspawnSync("gh", args, { env: e() });'],
+    ['function e() {\n  return (\n    longName ??\n    process.env\n  );\n}\nspawnSync("gh", args, { env: e() });'],
+    ['const e = longName\n  .a()\n  .b(process.env);\nspawnSync("gh", args, { env: e });'],
     ['spawnSync?.("gh", []);'],
   ])("[RELEASE-006] the child environment check finds %j", (source) => {
     expect(childEnvProblems(source)).not.toEqual([]);
@@ -1516,6 +1528,10 @@ describe("fork independence [RELEASE-006]", () => {
     ['function e() { return { PATH: "x" }; }\nspawnSync("gh", [], { env: e?.() });'],
     ['const o = { run(env) { return spawnSync("gh", [], { env }); } };\no.run?.({ PATH: "x" });'],
     ['import { spawnSync as run } from "node:child_process";\nrun("gh", [], { env: { PATH: "x" } });'],
+    ['const e =\n  longName ??\n  { PATH: process.env.PATH };\nspawnSync("gh", args, { env: e });'],
+    ['let e = {};\ne =\n  { PATH: process.env.PATH };\nspawnSync("gh", args, { env: e });'],
+    ['const o = { env: {} };\no.env =\n  { PATH: process.env.PATH };\nspawnSync("gh", args, { env: o.env });'],
+    ['const e =\n  { PATH: "x" };\nconst f = process.env.PATH;\nspawnSync("gh", args, { env: e });'],
     ['import { exec as run } from "node:child_process";\nRE.exec(text); o.run(); run("gh", { env: { PATH: "x" } });'],
   ])("[RELEASE-006] the child environment check accepts %j", (source) => {
     expect(childEnvProblems(source)).toEqual([]);

@@ -26,3 +26,23 @@ export function forbiddenDependencies(manifest: Record<string, unknown>): string
   }
   return out;
 }
+
+const FORMATTER_CONFIG = /(^|\/)(\.prettierrc[^/]*|prettier\.config\.[^/]*|\.prettierignore|\.editorconfig|\.oxfmtrc[^/]*|oxfmt\.config\.[^/]*)$/;
+const FORMATTER_PACKAGE = /^(prettier($|-)|@prettier\/|oxfmt$)/;
+
+/** The tracked paths, outside `guard-git/`, that `bun fmt` reads as configuration at any depth. */
+export function formatterConfigFiles(files: string[]): string[] {
+  return files.filter((f) => !f.startsWith("guard-git/") && FORMATTER_CONFIG.test(f));
+}
+
+/** Every `prettier` key, and every formatter package in the four dependency sections, of a package manifest: `bun fmt` reads the key, and the packages would be a second formatter beside Bun's. */
+export function formatterSettings(manifest: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  if ("prettier" in manifest) out.push("prettier");
+  for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+    const deps = manifest[section];
+    if (deps === null || typeof deps !== "object") continue;
+    for (const name of Object.keys(deps)) if (FORMATTER_PACKAGE.test(name)) out.push(`${section}.${name}`);
+  }
+  return out;
+}

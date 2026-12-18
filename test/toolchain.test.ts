@@ -16,7 +16,7 @@ const pkg = JSON.parse(read("package.json")) as {
 
 describe("Bun as runtime and package manager", () => {
   it("[RELEASE-007] bunfig.toml turns off .env loading and crash reports, links in isolation and runs tools on Bun", () => {
-    expect(read("bunfig.toml")).toBe('env = false\ntelemetry = false\n\n[install]\nlinker = "isolated"\n\n[run]\nbun = true\n');
+    expect(read("bunfig.toml")).toBe('env = false\ntelemetry = false\n\n[install]\nlinker = "isolated"\n\n[run]\nbun = true\n\n[fmt]\nignorePatterns = ["guard-git/", "gen/", "LEGAL.md"]\n');
   });
 
   it("[RELEASE-007] package.json names Bun 1.4.5 and no Node engine", () => {
@@ -152,6 +152,7 @@ describe("hooks on Bun without tree config", () => {
       "Bash(bun install --frozen-lockfile)",
       "Bash(bun run generate)",
       "Bash(bun run lint)",
+      "Bash(bun run format)",
       "Bash(bun run breaking)",
       "Bash(bun run typecheck)",
       "Bash(bun run test)",

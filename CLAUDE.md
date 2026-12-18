@@ -17,7 +17,7 @@ sf2e-schema is the versioned, tool-neutral data model for Starfinder Second Edit
 ```sh
 bun install
 bun run generate     # buf generate -> gen/ (commit the result)
-bun run lint         # type-aware oxlint (.oxlintrc.json), then buf lint + buf format --diff --exit-code (fix with: buf format -w)
+bun run lint         # type-aware oxlint (.oxlintrc.json), then buf lint, buf format --diff --exit-code and bun fmt --check (fix with: bun run format, which runs bun fmt, oxlint --fix and bun fmt again, and buf format -w)
 bun run breaking     # buf breaking against the latest v* tag (skips if none)
 bun run typecheck    # tsrs --noEmit (Rust port of the TypeScript 7 checker)
 bun run test         # vitest; SKIP_BUF_GENERATE=1 skips only the rate-limited SCHEMA-004 regeneration test (CI always runs it)

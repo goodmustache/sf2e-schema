@@ -33,6 +33,11 @@ describe("child process environments in test/ [RELEASE-010]", () => {
       "const p = process;",
       "f(process);",
       "const p = globalThis.process;",
+      "const e =\n  process.env;",
+      "const p =\n  process;",
+      "spawnSync(\n  \"a\",\n  [],\n  { env: process.env },\n);",
+      "const { env } =\n  process;",
+      "const e = a\n  ? process.env\n  : b;",
     ])("[RELEASE-010] the scan flags the whole environment, however it is spelled (%j)", (source) => {
     expect(violations(source), source).not.toEqual([]);
   });

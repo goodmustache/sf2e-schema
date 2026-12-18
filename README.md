@@ -66,7 +66,8 @@ You need Bun 1.4.5+ and [buf](https://buf.build/docs/cli/installation/). Set `DO
 ```sh
 bun install
 bun run generate     # regenerate gen/ from proto/ (commit the result)
-bun run lint         # type-aware oxlint, then buf lint + format check
+bun run lint         # type-aware oxlint, then buf lint, buf format and bun fmt checks
+bun run format       # bun fmt, oxlint --type-aware --fix, bun fmt again (protos: buf format -w)
 bun run breaking     # buf breaking against the latest v* tag
 bun run typecheck
 bun run test
