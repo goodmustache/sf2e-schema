@@ -20,7 +20,12 @@ updates:
         patterns: [oxlint, tsrs]
         update-types: [major, minor, patch]
       protobuf-es:
-        patterns: ["@bufbuild/protobuf", "@bufbuild/protoc-gen-es", "@bufbuild/protovalidate"]
+        patterns:
+          [
+            "@bufbuild/protobuf",
+            "@bufbuild/protoc-gen-es",
+            "@bufbuild/protovalidate",
+          ]
         update-types: [major, minor, patch]
       bun-minor-and-patch:
         update-types: [minor, patch]

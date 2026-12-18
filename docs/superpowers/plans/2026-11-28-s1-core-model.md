@@ -5,6 +5,7 @@
 **Goal:** Replace the Phase-0 `sf2e.v1` skeleton with a typed content model that can describe and compute a full level-1 PC, casters included, with no Telescope code.
 
 **Architecture:**
+
 - **Entities:** every piece of content is an `Entity` envelope with a typed `oneof body`.
 - **Mechanics:** a structured `Effect` / `Predicate` / `Expr` tree, with no string expressions.
 - **Errata:** dated `Override`s (REPLACE / PATCH via FieldMask / REMOVE).
@@ -12,6 +13,7 @@
 - **Validation** has two layers: the strict JSON Schema, including protovalidate rules, plus protobuf-es `fromJson`, which enforces oneofs.
 
 **Tech Stack:**
+
 - Protobuf Editions 2023 and buf 1.75 (with the `buf.build/bufbuild/protovalidate` dep)
 - protoc-gen-es v2.17 and protoschema-jsonschema v0.6.0
 - TypeScript 7, vitest, ajv 2020 and `yaml` for the fixtures
@@ -42,30 +44,31 @@
 
 ## File structure
 
-| File | Responsibility |
-|---|---|
-| `proto/sf2e/v1/common.proto` | Shared enums plus `Trait`, `Provenance`, `ActionCost`, `Price`, `Bulk` |
-| `proto/sf2e/v1/expr.proto` | `Expr` and its parts |
-| `proto/sf2e/v1/predicate.proto` | `Predicate` and its parts |
-| `proto/sf2e/v1/selector.proto` | `Selector` |
-| `proto/sf2e/v1/effect.proto` | `Effect` and every effect kind |
-| `proto/sf2e/v1/item.proto` | Weapon, armor and shield stats, `ItemVariant` |
-| `proto/sf2e/v1/bodies.proto` | Every `*Body` message |
-| `proto/sf2e/v1/entity.proto` | The `Entity` envelope (rewritten) |
-| `proto/sf2e/v1/override.proto` | `Override` |
-| `proto/sf2e/v1/bundle.proto` | `ReleaseBundle`, `Manifest`, `ManifestSource`, `ManifestRelease` |
-| `test/helpers/model.ts` | Fixture loading and the two-layer validation helpers |
-| `test/fixtures/valid/**.yaml`, `test/fixtures/invalid/**.yaml` | Fixtures |
-| `test/model.test.ts` | MODEL-* tests |
-| `docs/specs/data-model.md` | Living spec |
-| `docs/model.md` | Author and consumer reference, including the normative semantics |
-| `docs/migration/s2-sf2e-data.md` | Migration note for sf2e-data |
+| File                                                           | Responsibility                                                         |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `proto/sf2e/v1/common.proto`                                   | Shared enums plus `Trait`, `Provenance`, `ActionCost`, `Price`, `Bulk` |
+| `proto/sf2e/v1/expr.proto`                                     | `Expr` and its parts                                                   |
+| `proto/sf2e/v1/predicate.proto`                                | `Predicate` and its parts                                              |
+| `proto/sf2e/v1/selector.proto`                                 | `Selector`                                                             |
+| `proto/sf2e/v1/effect.proto`                                   | `Effect` and every effect kind                                         |
+| `proto/sf2e/v1/item.proto`                                     | Weapon, armor and shield stats, `ItemVariant`                          |
+| `proto/sf2e/v1/bodies.proto`                                   | Every `*Body` message                                                  |
+| `proto/sf2e/v1/entity.proto`                                   | The `Entity` envelope (rewritten)                                      |
+| `proto/sf2e/v1/override.proto`                                 | `Override`                                                             |
+| `proto/sf2e/v1/bundle.proto`                                   | `ReleaseBundle`, `Manifest`, `ManifestSource`, `ManifestRelease`       |
+| `test/helpers/model.ts`                                        | Fixture loading and the two-layer validation helpers                   |
+| `test/fixtures/valid/**.yaml`, `test/fixtures/invalid/**.yaml` | Fixtures                                                               |
+| `test/model.test.ts`                                           | MODEL-* tests                                                          |
+| `docs/specs/data-model.md`                                     | Living spec                                                            |
+| `docs/model.md`                                                | Author and consumer reference, including the normative semantics       |
+| `docs/migration/s2-sf2e-data.md`                               | Migration note for sf2e-data                                           |
 
 ---
 
 ### Task 1: Living spec, tooling, and the tag-based breaking check
 
 **Files:**
+
 - Create: `docs/specs/data-model.md`, `test/helpers/model.ts`, `test/breaking.test.ts`
 - Modify:
   - `buf.yaml`: add `deps: [buf.build/bufbuild/protovalidate]`
@@ -76,6 +79,7 @@
 - Create: `buf.lock` (via `buf dep update`)
 
 **Interfaces — Produces:**
+
 - `loadYaml(relPath: string): unknown` reads a file under `test/fixtures/`.
 - `strictValidator(message: string): ValidateFunction` uses ajv 2020, loaded with every file in `gen/jsonschema/`, for the schema `sf2e.v1.<message>.jsonschema.strict.json`.
 - `checkBoth(schema: DescMessage, message: string, json: unknown): { schemaOk: boolean; schemaErrors: string; fromJsonOk: boolean; roundTripOk: boolean }`.
@@ -98,10 +102,12 @@
 ### Task 2: `common.proto`, plus the first fixture checks
 
 **Files:**
+
 - Create: `proto/sf2e/v1/common.proto`, `test/model.test.ts`, `test/fixtures/valid/common/*.yaml`, `test/fixtures/invalid/common/*.yaml`
 - Modify: `proto/sf2e/v1/entity.proto`. Remove `Trait` and `Provenance` (they move to `common.proto`) and import `common.proto`.
 
 **Interfaces — Produces (proto JSON names in parentheses where they differ):**
+
 - `Attribute`: STRENGTH, DEXTERITY, CONSTITUTION, INTELLIGENCE, WISDOM, CHARISMA.
 - `ProficiencyRank`: UNTRAINED, TRAINED, EXPERT, MASTER, LEGENDARY.
 - `BonusType`: CIRCUMSTANCE, ITEM, STATUS, UNTYPED.
@@ -128,6 +134,7 @@ The fixture file shape `{ message, value }` is used by every later task. `test/m
 ### Task 3: `expr.proto`, `predicate.proto`, `selector.proto`
 
 **Interfaces — Produces:**
+
 - `Expr` is a oneof `value` of:
   - `constant int32`
   - `ref Ref`
@@ -163,6 +170,7 @@ The fixture file shape `{ message, value }` is used by every later task. `test/m
 ### Task 4: `effect.proto`
 
 **Interfaces — Consumes:** Task 2 and Task 3 types. **Produces:**
+
 - `Effect{id string, when Predicate, activation Activation, label string, toggle_id string, oneof kind {...}}`.
   - `Activation`: PASSIVE, TOGGLED, WHILE_EQUIPPED, WHILE_INVESTED, WHILE_WIELDED. `toggle_id` and `label` are used when the activation is TOGGLED.
   - `Effect.id` is a local slug, not an entity id, so it uses the pattern `^[a-z][a-z0-9-]*$`.
@@ -195,11 +203,13 @@ The fixture file shape `{ message, value }` is used by every later task. `test/m
 ### Task 5: Items, bodies and the `Entity` envelope
 
 **Files:**
+
 - Create: `proto/sf2e/v1/item.proto`, `proto/sf2e/v1/bodies.proto`
 - Rewrite: `proto/sf2e/v1/entity.proto`
 - Modify: the SCHEMA-003 `$ref` test in `test/schema.test.ts`. It moves to the new envelope: a `feat` body replaces `type`/`level`.
 
 **Interfaces — Produces:**
+
 - `Entity{id, name, rarity, traits, text repeated TextBlock, effects repeated Effect, provenance, automation Automation(FULL, PARTIAL, NONE), oneof body {...}}`.
   - Add `reserved 2, 4; reserved "type", "level";`. Keep 1/3/5/6/7 as `id`, `name`, `traits`, `text`, `provenance`.
 - Body oneof member names, which are also id prefixes: `ancestry`, `heritage`, `background`, `class`, `subclass`, `class_feature`, `feat`, `skill`, `condition`, `trait`, `progression`, `variant`, `spell`, `language`, `sense`, `movement`, `damage_type`, `weapon_group`, `tradition`, `item`.
@@ -234,6 +244,7 @@ The fixture file shape `{ message, value }` is used by every later task. `test/m
 ### Task 6: `Override` and bundles
 
 **Interfaces — Produces:**
+
 - `Override{target_id, op OverrideOp(REPLACE, PATCH, REMOVE), entity Entity, field_mask google.protobuf.FieldMask, reason string, errata_ref string}`.
 - `ReleaseBundle{schema_version, source Source, release SourceRelease, entities repeated Entity, overrides repeated Override}`.
 - `Manifest{schema_version, sources repeated ManifestSource}`.
@@ -257,6 +268,7 @@ The fixture file shape `{ message, value }` is used by every later task. `test/m
 ### Task 7: Level-1 caster fixture set, invalid fixtures, docs and migration note
 
 **Files:**
+
 - Create:
   - `test/fixtures/valid/l1-caster/bundle.yaml`, one `ReleaseBundle`
   - `test/fixtures/invalid/*.yaml`
@@ -270,6 +282,7 @@ The fixture file shape `{ message, value }` is used by every later task. `test/m
 - Test: `test/model.test.ts`
 
 The l1-caster bundle contains:
+
 - the vocabulary entities it references;
 - `progression.standard` with the full 1–20 schedule;
 - `variant.free-archetype`, with a `grant_feat_slot` at every even level 2–20 (category ARCHETYPE);
@@ -310,6 +323,7 @@ The l1-caster bundle contains:
   - the manifest `kind`/`license` values use prefixed enum names.
 
   Then update `docs/versioning.md`, `CLAUDE.md` and `README.md`.
+
 - [ ] **Step 5:** Run `pnpm generate && pnpm lint && pnpm typecheck && pnpm test && pnpm spec:check && pnpm guard && pnpm breaking`. Expected: all pass. Set `docs/specs/data-model.md` to `status: implemented` and rerun `pnpm spec:check`.
 - [ ] **Step 6: Commit** with the message `test: level-1 caster fixture set, model docs, S2 migration note (MODEL-004, -011, -012, -014)`.
 

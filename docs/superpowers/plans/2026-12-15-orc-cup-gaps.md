@@ -33,12 +33,14 @@
 ### Task 1: Retype book-text fields to TextBlock (the breaking commit)
 
 **Files:**
+
 - Modify: `proto/sf2e/v1/effect.proto` (`Note`), `proto/sf2e/v1/bodies.proto` (`FeatBody`), `proto/sf2e/v1/source.proto:31-33` (`LICENSE_CUP_REFERENCE` comment)
 - Regenerate: `gen/` (`bun run generate`, needs network)
 - Modify: `test/required.test.ts:35,118`, `test/fixtures/valid/entity/feat.yaml:18-21`, `test/fixtures/valid/l1-caster/bundle.yaml:817`, `test/model.test.ts` (new tests)
 - Modify: `docs/specs/data-model.md` (MODEL-031; new MODEL-050), `docs/model.md:735,751,803`, `CHANGELOG.md`, `package.json` (`version` 0.9.0), `.github/workflows/ci.yml:117-118`
 
 **Interfaces:**
+
 - Produces:
   - `Note { Selector selector = 1; TextBlock text = 3 (required); reserved 2; reserved "markdown"; }`. JSON name `text`.
   - `FeatBody { TextBlock prerequisites_text = 10; TextBlock frequency = 11; TextBlock trigger = 12; TextBlock requirements = 13; reserved 5, 6, 7, 8; }`. The names stay, so only the numbers are reserved. JSON names are unchanged (`prerequisitesText`, …).
@@ -91,6 +93,7 @@
 ### Task 2: LEGAL.md attribution and contact; repo-guard notice list; package metadata
 
 **Files:**
+
 - Modify: `LEGAL.md:9,24,38`, `scripts/repo-guard.mjs:106-115`, `test/repo-guard.test.ts`, `package.json` (`bugs`, `homepage`), `CLAUDE.md:60`, `docs/specs/schema-tooling.md` (new **[SCHEMA-013]**: "Per [T REPO-002](https://github.com/goodmustache/telescope/blob/main/docs/specs/repo-hygiene.md)": repo-guard fails when LEGAL.md lacks any of the notice texts T REPO-002 lists, the trade-dress sentence and the Free bullet included)
 
 - [ ] **Step 1: Write a failing test.** In `test/repo-guard.test.ts`, add `[SCHEMA-013] repo-guard fails when LEGAL.md lacks each required notice line`. It uses `it.each` over the required strings, including the two new ones:
@@ -98,6 +101,7 @@
   - `"**Free.** Access to this project is and will remain free of charge"`
 
   For each string, remove it from a copy of LEGAL.md in the temp repository. Expect exit 1, and stderr containing `LEGAL.md is missing required notice text`.
+
 - [ ] **Step 2: Run it.** Expected: FAIL for the two new strings.
 - [ ] **Step 3: Update `scripts/repo-guard.mjs` and LEGAL.md.**
   - Add the two strings to the `required` list in `repo-guard.mjs`.
@@ -119,9 +123,11 @@
 ### Task 3: CUP notice in release notes
 
 **Files:**
+
 - Modify: `.github/workflows/publish.yml` (top-level `env`, delta `release create` :283, semver notes :517-589), `test/helpers/workflow.ts:241-250` (the gh stub stores the release body), `test/publish.test.ts`, `test/workflow.test.ts`, `docs/specs/release.md` (RELEASE-003 cross-reference)
 
 **Interfaces:**
+
 - Produces: a workflow `env.CUP_NOTICE`: the LEGAL.md paragraph under `## Paizo Community Use Policy` that starts "sf2e-schema uses trademarks", verbatim.
 - The release body:
   - delta: `<existing text>\n\n$CUP_NOTICE\n\nLegal notices: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/LEGAL.md`;

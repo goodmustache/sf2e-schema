@@ -20,17 +20,29 @@ export interface Build {
  * `sf2e-schema-<sha>-<run>-<attempt>.tar.gz`, and a semver rebuild's `site-<run>-<attempt>.tar.gz` (no sha).
  * Run and attempt are decimal integers without leading zeros. Anything else is undefined.
  */
-export function parseAssetName(
-  name: string,
-): { kind: "site" | "version" | "bundle"; sha: string | undefined; run: number; attempt: number } | undefined;
+export function parseAssetName(name: string):
+  | {
+      kind: "site" | "version" | "bundle";
+      sha: string | undefined;
+      run: number;
+      attempt: number;
+    }
+  | undefined;
 /** Orders two build asset names by run, then attempt (negative when `a` is older). Both must parse. */
 export function compareAssetNames(a: string, b: string): number;
 /** Names of the assets that are uploaded; an asset with a null or no `state` counts as uploaded. */
-export function uploadedNames(assets: { name: string; state?: string | null }[]): string[];
+export function uploadedNames(
+  assets: { name: string; state?: string | null }[],
+): string[];
 /** The commit's current build: its complete build with the highest run, then attempt. Undefined when it has none. */
-export function latestBuild(assetNames: string[], commit: string): Build | undefined;
+export function latestBuild(
+  assetNames: string[],
+  commit: string,
+): Build | undefined;
 /** The parsed `version.json`, or undefined when it is missing or malformed. */
-export function parseVersionInfo(text: string | undefined): VersionInfo | undefined;
+export function parseVersionInfo(
+  text: string | undefined,
+): VersionInfo | undefined;
 /** Whether delta must be rebuilt. `upstreams` maps each upstream name to its current commit. Throws on an unknown event. */
 export function needsDelta(i: {
   event: string;
@@ -46,4 +58,7 @@ export function api(args: string[], env: NodeJS.ProcessEnv): string | undefined;
  * absent. An answer without a commit or tag object, a missing tag object or a deeper nest throws, as it
  * does in the workflow. `gh` runs with `env`.
  */
-export function deltaCommit(repo: string, env: NodeJS.ProcessEnv): string | undefined;
+export function deltaCommit(
+  repo: string,
+  env: NodeJS.ProcessEnv,
+): string | undefined;

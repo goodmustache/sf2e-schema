@@ -12,51 +12,51 @@ The fix is to say in the schema which fields are semantically required, so every
 
 The required fields (JSON names). sf2e-data's `REQUIRED_FIELDS` in `tools/presence.ts` uses the same list:
 
-| Message | Required |
-|---|---|
-| `Source` | `id`, `title`, `kind`, `publisher`, `license`, `attribution` |
-| `SourceRelease` | `sourceId`, `releaseDate` |
-| `ReleaseRef` | `sourceId`, `releaseDate` |
-| `Override` | `targetId`, `op` |
-| `Entity` | `id` (field rule) |
+| Message               | Required                                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Source`              | `id`, `title`, `kind`, `publisher`, `license`, `attribution`                                                            |
+| `SourceRelease`       | `sourceId`, `releaseDate`                                                                                               |
+| `ReleaseRef`          | `sourceId`, `releaseDate`                                                                                               |
+| `Override`            | `targetId`, `op`                                                                                                        |
+| `Entity`              | `id` (field rule)                                                                                                       |
 | `Entity` (whole only) | `name`, `text`, `provenance`, `body` (oneof): container rules on `ReleaseBundle.entities` and REPLACE `Override.entity` |
-| `Provenance` | `sourceId`, `releaseDate` |
-| `TextBlock` | `origin`, `markdown` |
-| `Trait` | `name` |
-| `Effect` | `activation` |
-| `Modifier` | `selector`, `bonusType`, `value` |
-| `Note` | `selector`, `markdown` |
-| `GrantProficiency` | `selector`, `rank` |
-| `EntityIdList` | `ids` |
-| `SetSpeed` | `value` |
-| `GrantSense` | `senseId` |
-| `DamageAdjustment` | `damageTypeId`, `value` |
-| `Resource` | `max`, `recharge` |
-| `GrantSpellcasting` | `kind` |
-| `GrantFeatSlot` | `category` |
-| `AncestryBody` | `size` |
-| `ClassBody` | `keyAttributes` |
-| `SubclassBody` | `classId`, `subclassKind` |
-| `SubclassSlot` | `subclassKind` |
-| `FeatBody` | `category` |
-| `SkillBody` | `attribute` |
-| `FeatSlot` | `category` |
-| `MaxRankAtLevel` | `rank` |
-| `ActionCost` | `kind` |
-| `Bulk` | `kind` |
-| `WeaponStats` | `category` |
-| `ArmorStats` | `category` |
-| `ItemVariant` | `grade` |
-| `Selector` | `target` |
-| `Term` | `kind` |
-| `Compare` | `lhs`, `op`, `rhs` |
-| `Ref` | `kind` |
-| `Op` | `operator` |
-| `LevelTableEntry` | `value` |
-| `ReleaseBundle` | `schemaVersion`, `source`, `release` |
-| `Manifest` | `schemaVersion` |
-| `ManifestSource` | `id`, `title`, `kind`, `license` |
-| `ManifestRelease` | `releaseDate`, `path`, `sha256` |
+| `Provenance`          | `sourceId`, `releaseDate`                                                                                               |
+| `TextBlock`           | `origin`, `markdown`                                                                                                    |
+| `Trait`               | `name`                                                                                                                  |
+| `Effect`              | `activation`                                                                                                            |
+| `Modifier`            | `selector`, `bonusType`, `value`                                                                                        |
+| `Note`                | `selector`, `markdown`                                                                                                  |
+| `GrantProficiency`    | `selector`, `rank`                                                                                                      |
+| `EntityIdList`        | `ids`                                                                                                                   |
+| `SetSpeed`            | `value`                                                                                                                 |
+| `GrantSense`          | `senseId`                                                                                                               |
+| `DamageAdjustment`    | `damageTypeId`, `value`                                                                                                 |
+| `Resource`            | `max`, `recharge`                                                                                                       |
+| `GrantSpellcasting`   | `kind`                                                                                                                  |
+| `GrantFeatSlot`       | `category`                                                                                                              |
+| `AncestryBody`        | `size`                                                                                                                  |
+| `ClassBody`           | `keyAttributes`                                                                                                         |
+| `SubclassBody`        | `classId`, `subclassKind`                                                                                               |
+| `SubclassSlot`        | `subclassKind`                                                                                                          |
+| `FeatBody`            | `category`                                                                                                              |
+| `SkillBody`           | `attribute`                                                                                                             |
+| `FeatSlot`            | `category`                                                                                                              |
+| `MaxRankAtLevel`      | `rank`                                                                                                                  |
+| `ActionCost`          | `kind`                                                                                                                  |
+| `Bulk`                | `kind`                                                                                                                  |
+| `WeaponStats`         | `category`                                                                                                              |
+| `ArmorStats`          | `category`                                                                                                              |
+| `ItemVariant`         | `grade`                                                                                                                 |
+| `Selector`            | `target`                                                                                                                |
+| `Term`                | `kind`                                                                                                                  |
+| `Compare`             | `lhs`, `op`, `rhs`                                                                                                      |
+| `Ref`                 | `kind`                                                                                                                  |
+| `Op`                  | `operator`                                                                                                              |
+| `LevelTableEntry`     | `value`                                                                                                                 |
+| `ReleaseBundle`       | `schemaVersion`, `source`, `release`                                                                                    |
+| `Manifest`            | `schemaVersion`                                                                                                         |
+| `ManifestSource`      | `id`, `title`, `kind`, `license`                                                                                        |
+| `ManifestRelease`     | `releaseDate`, `path`, `sha256`                                                                                         |
 
 Deliberately not required: fields whose unset value has a documented meaning, kind-dependent fields (DATA-015 in sf2e-data), optional metadata and filters, integers, and the oneofs that are already `oneof.required`. `GrantProficiency.onRedundant` stays optional; MODEL-031 documents unset as `ON_REDUNDANT_NONE`.
 
@@ -81,19 +81,19 @@ This includes the deep messages a PATCH can reach through a body (`ActionCost`, 
 
 These fields are required only on a whole entity: on every item of `ReleaseBundle.entities` and on `Override.entity` when `op` is `OVERRIDE_OP_REPLACE`. They are protovalidate CEL rules, one per field, next to the existing body rule. They have no field rule, so a PATCH partial stays minimal and the l1-caster fixture is unchanged.
 
-| Field | CEL (on the entity `e`) | Rule id suffix |
-|---|---|---|
-| `name` | `size(e.name) > 0` | `name` |
-| `text` | `size(e.text) > 0` | `text` |
-| `provenance` | `has(e.provenance)` | `provenance` |
-| `Provenance.sourceId` | `!has(e.provenance) \|\| size(e.provenance.source_id) > 0` | `provenance_source_id` |
-| `Provenance.releaseDate` | `!has(e.provenance) \|\| size(e.provenance.release_date) > 0` | `provenance_release_date` |
-| `AncestryBody.size` | `!has(e.ancestry) \|\| e.ancestry.size != 0` | `ancestry_size` |
-| `ClassBody.keyAttributes` | `!has(e.class) \|\| size(e.class.key_attributes) > 0` | `class_key_attributes` |
-| `SubclassBody.classId` | `!has(e.subclass) \|\| size(e.subclass.class_id) > 0` | `subclass_class_id` |
-| `SubclassBody.subclassKind` | `!has(e.subclass) \|\| size(e.subclass.subclass_kind) > 0` | `subclass_subclass_kind` |
-| `FeatBody.category` | `!has(e.feat) \|\| e.feat.category != 0` | `feat_category` |
-| `SkillBody.attribute` | `!has(e.skill) \|\| e.skill.attribute != 0` | `skill_attribute` |
+| Field                       | CEL (on the entity `e`)                                       | Rule id suffix            |
+| --------------------------- | ------------------------------------------------------------- | ------------------------- |
+| `name`                      | `size(e.name) > 0`                                            | `name`                    |
+| `text`                      | `size(e.text) > 0`                                            | `text`                    |
+| `provenance`                | `has(e.provenance)`                                           | `provenance`              |
+| `Provenance.sourceId`       | `!has(e.provenance) \|\| size(e.provenance.source_id) > 0`    | `provenance_source_id`    |
+| `Provenance.releaseDate`    | `!has(e.provenance) \|\| size(e.provenance.release_date) > 0` | `provenance_release_date` |
+| `AncestryBody.size`         | `!has(e.ancestry) \|\| e.ancestry.size != 0`                  | `ancestry_size`           |
+| `ClassBody.keyAttributes`   | `!has(e.class) \|\| size(e.class.key_attributes) > 0`         | `class_key_attributes`    |
+| `SubclassBody.classId`      | `!has(e.subclass) \|\| size(e.subclass.class_id) > 0`         | `subclass_class_id`       |
+| `SubclassBody.subclassKind` | `!has(e.subclass) \|\| size(e.subclass.subclass_kind) > 0`    | `subclass_subclass_kind`  |
+| `FeatBody.category`         | `!has(e.feat) \|\| e.feat.category != 0`                      | `feat_category`           |
+| `SkillBody.attribute`       | `!has(e.skill) \|\| e.skill.attribute != 0`                   | `skill_attribute`         |
 
 The rule ids are `release_bundle.entity_<suffix>` and `override.replace_entity_<suffix>`. The override rules are guarded by `this.op != 1 || !has(this.entity) || …`, so a REPLACE without an entity is reported once, by the body rule. Patterns and `min_len` on these fields stay as field rules: they apply only when the field is set, so they don't affect a partial. CEL rules are not reflected in the JSON Schema, so these fields are protovalidate-only.
 

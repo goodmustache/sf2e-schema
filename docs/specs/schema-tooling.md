@@ -2,6 +2,7 @@
 status: implemented
 owner: goodmustache
 ---
+
 # Schema tooling
 
 The Protobuf definitions in `proto/sf2e/v1/` are the source of truth for the sf2e data model. Buf lints them and generates TypeScript (protobuf-es v2) into `gen/ts/` and JSON Schema (draft 2020-12, for the proto3 JSON mapping) into `gen/jsonschema/`. Generated output is committed so consumers can depend on a git tag without running codegen, which means the committed output must always match the protos. Tests live in `test/schema.test.ts`; the forbidden-file guard's in `test/repo-guard.test.ts`, `test/guard-git.test.ts` and `test/workflow.test.ts`; the Dependabot configuration's in `test/dependabot.test.ts`.

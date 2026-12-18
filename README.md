@@ -36,9 +36,15 @@ The generated [protobuf-es v2](https://github.com/bufbuild/protobuf-es) code is 
 
 ```ts
 import { create, fromJson, toJson } from "@bufbuild/protobuf";
-import { SourceSchema, SourceKind } from "@goodmustache/sf2e-schema/ts/sf2e/v1/source_pb.js";
+import {
+  SourceSchema,
+  SourceKind,
+} from "@goodmustache/sf2e-schema/ts/sf2e/v1/source_pb.js";
 
-const source = create(SourceSchema, { id: "example", kind: SourceKind.RULEBOOK });
+const source = create(SourceSchema, {
+  id: "example",
+  kind: SourceKind.RULEBOOK,
+});
 const json = toJson(SourceSchema, source); // proto3 JSON: lowerCamelCase fields, enum names
 ```
 

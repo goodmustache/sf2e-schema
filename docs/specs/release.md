@@ -2,6 +2,7 @@
 status: implemented
 owner: goodmustache
 ---
+
 # Releases and publishing
 
 Every push to `main` publishes the **delta** channel, and a push that changes `version` in `package.json`, never to below the highest merged release tag, publishes the **semver** channel. Both are published by `.github/workflows/publish.yml` with no manual step. Each channel has a GitHub Release and a place on the repository's one Pages site: semver at the root, delta under `/delta/`. Forks publish the same way under their own name. The logic is in `scripts/release.mjs` (versions), `scripts/delta.mjs` (when to rebuild delta), `scripts/build-site.mjs` (a channel's site) and `scripts/pages.mjs` (assembling the two sites).
@@ -17,12 +18,12 @@ Every push to `main` publishes the **delta** channel, and a push that changes `v
   - **Script env reads.** A script under `scripts/` reads only `GITHUB_REPOSITORY`, `GH_REPO`, `BUF_BREAKING_AGAINST`, `PATH`, `HOME` and `GH_TOKEN`; `repo-guard.mjs` also `GIT_DIR`, `GIT_INDEX_FILE` and `GIT_WORK_TREE`; `network-env.mjs` the network variables below; `setup-claude.sh` only `PATH`, `HOME`, `BUN_INSTALL_GLOBAL_DIR` and `BUN_INSTALL`. What counts as a read or an assignment in a `scripts/*.sh` file follows [T RELEASE-016](https://github.com/goodmustache/telescope/blob/main/docs/specs/release.md).
   - **Child env.** A `gh`, `git` or `tar` child gets an env built from names, never the whole of `process.env`, and only the names its tool needs (an unset name is left out):
 
-    | Child | Env |
-    |---|---|
-    | `gh` (`pages.mjs`, `delta.mjs`) | `PATH`, `HOME`, `GH_REPO`, `GH_TOKEN` + network variables |
-    | `git` (`release.mjs`, `buf-breaking.mjs`), `tar` (`pages.mjs`) | `PATH`, `HOME` |
-    | `git` of `guard-git-drift.mjs` | `PATH`, `GIT_NO_REPLACE_OBJECTS=1`, `GIT_TERMINAL_PROMPT=0` + network variables; no `HOME`, so no user git configuration and no credential prompt |
-    | `git` of `repo-guard.mjs` | `PATH`, `HOME`, `GIT_DIR`, `GIT_INDEX_FILE`, `GIT_WORK_TREE` when set, `GIT_NO_REPLACE_OBJECTS=1` |
+    | Child                                                          | Env                                                                                                                                               |
+    | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `gh` (`pages.mjs`, `delta.mjs`)                                | `PATH`, `HOME`, `GH_REPO`, `GH_TOKEN` + network variables                                                                                         |
+    | `git` (`release.mjs`, `buf-breaking.mjs`), `tar` (`pages.mjs`) | `PATH`, `HOME`                                                                                                                                    |
+    | `git` of `guard-git-drift.mjs`                                 | `PATH`, `GIT_NO_REPLACE_OBJECTS=1`, `GIT_TERMINAL_PROMPT=0` + network variables; no `HOME`, so no user git configuration and no credential prompt |
+    | `git` of `repo-guard.mjs`                                      | `PATH`, `HOME`, `GIT_DIR`, `GIT_INDEX_FILE`, `GIT_WORK_TREE` when set, `GIT_NO_REPLACE_OBJECTS=1`                                                 |
 
   - **Network variables.** A child that reaches the network also gets, when set, `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, `http_proxy`, `https_proxy` and `no_proxy`, and its tool's CA and host variables: `gh` gets `SSL_CERT_FILE`, `SSL_CERT_DIR`, `GH_HOST` and `GH_ENTERPRISE_TOKEN` (read instead of `GH_TOKEN` for a GitHub Enterprise Server host); the `git` of `guard-git-drift.mjs`, which fetches, gets `ALL_PROXY`, `all_proxy`, `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` (git ignores `SSL_CERT_FILE` and `SSL_CERT_DIR`). `scripts/network-env.mjs` names them once per tool, is the only script that reads them, and no other child gets them.
   - **Scan.** A scan test over `scripts/` checks every child-process call, including a child-process function imported under another name: its `env` option must be present and must not be the whole of `process.env`, whether directly, spread, copied with `Object.assign`, bound through a declaration or an assignment, or (for a parameter of a function or method) passed it by a call; nor a call of a function or method of the file that returns it, nor the `env` property of an object literal that holds it.

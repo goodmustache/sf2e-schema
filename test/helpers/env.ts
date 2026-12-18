@@ -4,7 +4,9 @@
  * `PATH`, `DO_NOT_TRACK` when set (a Bun child run with an empty `--config` skips `telemetry = false`), and no user git
  * configuration: no signing, hooks or templates. Add what a test needs through `extra`.
  */
-export function testEnv(extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
+export function testEnv(
+  extra: Record<string, string | undefined> = {},
+): Record<string, string | undefined> {
   const doNotTrack = process.env["DO_NOT_TRACK"];
   return {
     PATH: process.env["PATH"],
@@ -16,12 +18,25 @@ export function testEnv(extra: Record<string, string | undefined> = {}): Record<
 }
 
 /** `testEnv` plus what `buf` needs: `HOME` for its cache and `BUF_TOKEN` when set. */
-export function bufEnv(extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
+export function bufEnv(
+  extra: Record<string, string | undefined> = {},
+): Record<string, string | undefined> {
   const token = process.env["BUF_TOKEN"];
-  return testEnv({ HOME: process.env["HOME"], ...(token === undefined ? {} : { BUF_TOKEN: token }), ...extra });
+  return testEnv({
+    HOME: process.env["HOME"],
+    ...(token === undefined ? {} : { BUF_TOKEN: token }),
+    ...extra,
+  });
 }
 
-const PROXY = ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"];
+const PROXY = [
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+];
 
 /**
  * Every name a network child may get, each with its own value, and an unrelated `SECRET`, to give a script whose network
@@ -48,6 +63,9 @@ export const NETWORK_TEST_ENV = {
 
 /** The names of `NETWORK_TEST_ENV` that `tool`'s child gets besides its own, as RELEASE-006 lists them. */
 export function networkNames(tool: "gh" | "git"): string[] {
-  const own = { gh: ["SSL_CERT_FILE", "SSL_CERT_DIR", "GH_HOST", "GH_ENTERPRISE_TOKEN"], git: ["ALL_PROXY", "all_proxy", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH"] };
+  const own = {
+    gh: ["SSL_CERT_FILE", "SSL_CERT_DIR", "GH_HOST", "GH_ENTERPRISE_TOKEN"],
+    git: ["ALL_PROXY", "all_proxy", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH"],
+  };
   return [...PROXY, ...own[tool]];
 }
