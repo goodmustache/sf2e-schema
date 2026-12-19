@@ -7,6 +7,7 @@ import "buf/validate/validate.proto";
 import "sf2e/v1/annotation.proto";
 import "sf2e/v1/common.proto";
 import "sf2e/v1/expr.proto";
+import "sf2e/v1/match.proto";
 import "sf2e/v1/predicate.proto";
 import "sf2e/v1/selector.proto";
 import "sf2e/v1/text.proto";
@@ -61,15 +62,18 @@ enum Activation {
     }
   };
   ACTIVATION_UNSPECIFIED = 0;
-  ACTIVATION_PASSIVE = 1 [(enum_value_annotations) = {
-    rules: {
-      book: "Starfinder Player Core"
-      headings: [
-        "Equipment",
-        "Magic Items"
-      ]
-    }
-  }];
+  ACTIVATION_PASSIVE = 1 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "a passive effect of a granted item can meet a prerequisite, except one that depends on the character's gear or whose own text says it can't (RULING-057)."}
+  ];
   ACTIVATION_TOGGLED = 2 [(enum_value_annotations) = {modelling_choice: "the core books have no stance or toggle rule."}];
   ACTIVATION_WHILE_EQUIPPED = 3 [
     (enum_value_annotations) = {
@@ -91,7 +95,7 @@ enum Activation {
         ]
       }
     },
-    (enum_value_annotations) = {modelling_choice: "this value merges the ways the book distinguishes carrying an item (held, worn and stowed), so the effect applies when the item is worn, held, carried, invested or wielded; an effect that needs a narrower state uses `ACTIVATION_WHILE_INVESTED` or `ACTIVATION_WHILE_WIELDED` (RULING-021)."}
+    (enum_value_annotations) = {modelling_choice: "this value merges the ways the book distinguishes carrying an item (held, worn and stowed), so the effect applies when the item is worn, held, wielded, carried or implanted; an effect that needs a narrower state uses `ACTIVATION_WHILE_INVESTED`, `ACTIVATION_WHILE_WIELDED` or `ACTIVATION_WHILE_HELD` (RULING-021)."}
   ];
   ACTIVATION_WHILE_INVESTED = 4 [(enum_value_annotations) = {
     rules: {
@@ -123,6 +127,31 @@ enum Activation {
         ]
       }
     }
+  ];
+  // The item is held or wielded.
+  ACTIVATION_WHILE_HELD = 6 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Brenneri",
+          "Brenneri Ancestry Feats",
+          "1st Level",
+          "Personal Trinket"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "an item that is wielded is also held, so this value covers both (RULING-021)."}
   ];
 }
 
@@ -299,7 +328,9 @@ message Effect {
       not_in: [0]
     }
   ];
-  // Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.
+  // The display label of a toggle (ACTIVATION_TOGGLED), or the name of the area
+  // attack a `ModifyItem` with `area` adds, which is the entity's name when this
+  // is unset. Unused for other effects.
   string label = 4;
   // Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).
   // A local slug.
@@ -325,6 +356,14 @@ message Effect {
     GrantFeatSlot grant_feat_slot = 24;
     GrantSanctification grant_sanctification = 25;
     GrantFeatPool grant_feat_pool = 26;
+    GrantSlot grant_slot = 27;
+    ModifyItem modify_item = 28;
+    WeaponFamiliarity weapon_familiarity = 29;
+    ArmorFamiliarity armor_familiarity = 30;
+    MirrorProficiency mirror_proficiency = 31;
+    GrantHands grant_hands = 32;
+    SetSize set_size = 33;
+    ArmorStrength armor_strength = 34;
   }
 }
 
@@ -419,6 +458,236 @@ message GrantEntity {
       ]
     }
   }];
+  // The fields below apply only to a granted item.
+
+  // How the character has the item. Unset, an item with `place` takes its state
+  // from that place, and any other is implanted for an augmentation, worn for
+  // armor, wielded for an unarmed attack (which takes no hand) and carried for
+  // anything else. docs/model.md gives the state for each place. With `place`,
+  // it can only be ITEM_STATE_WIELDED or ITEM_STATE_CARRIED, which say whether an
+  // item in a slot with `wield_hands` is deployed.
+  ItemState state = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Solarian",
+          "Class Features",
+          "Solar Manifestations",
+          "Solar Weapon"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // The item's grade. Unset means the item's default grade (`ItemBody.variants`).
+  ItemGrade grade = 6 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Ancestries",
+          "Gnarefuroid (Rare)",
+          "Gnarefuroid Ancestry Feats",
+          "5th Level",
+          "Sturdy Scrap"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Improving Equipment",
+          "Grades of Equipment"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  bool invested = 7 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Magic Items",
+        "Investing Magic Items"
+      ]
+    }
+  }];
+  // Where the item sits. Unset means in no slot.
+  GrantPlace place = 8;
+  // This copy is an item of its own. Without it, granted copies with the same
+  // item, grade and configured choices are one item.
+  bool separate = 9 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Solarian Feats",
+        "1st Level",
+        "Twin Weapons"
+      ]
+    }
+  }];
+  // The item doesn't count against the implant limit.
+  bool implant_exempt = 10 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Ancestries",
+          "Kalo",
+          "Kalo Ancestry Feats",
+          "1st Level",
+          "Body Art"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Feats",
+          "Augmented Body"
+        ]
+      }
+    }
+  ];
+  // What the item costs. Unset means ITEM_CHARGE_FREE.
+  ItemCharge charge = 11 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Feats",
+          "Augmented Body"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a granted item costs nothing unless its rule says otherwise, because no page gives a general rule (RULING-056)."},
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // The choices that configure a granted weapon.
+  WeaponConfig weapon_config = 12 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  }];
+
+  // 3 is ITEM_STATE_WIELDED and 4 is ITEM_STATE_CARRIED.
+  option (buf.validate.message).cel = {
+    id: "grant_entity.state_in_place"
+    message: "with place, state can only be ITEM_STATE_WIELDED or ITEM_STATE_CARRIED"
+    expression: "!has(this.state) || !has(this.place) || this.state in [3, 4]"
+  };
+}
+
+// What a granted item costs the character.
+enum ItemCharge {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Feats",
+        "Augmented Body"
+      ]
+    }
+  };
+  ITEM_CHARGE_UNSPECIFIED = 0;
+  ITEM_CHARGE_FREE = 1;
+  // Only the first instance of a repeatable feat gives the item for free, and
+  // only an item of level 1 or lower. The character pays for the others.
+  ITEM_CHARGE_FREE_FIRST_INSTANCE = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Feats",
+        "Augmented Body"
+      ]
+    }
+  }];
+}
+
+// Where a granted item sits.
+message GrantPlace {
+  option (message_annotations) = {modelling_choice: "a feat or item says where its item is in prose; this names the host and, when several of the host's slots fit, the slot."};
+  oneof host {
+    option (buf.validate.oneof).required = true;
+
+    bool body = 1 [(buf.validate.field).bool.const = true];
+    // An item the character is granted, by this entity or any other. When several
+    // granted items have this id, it is the first one in application order.
+    string item_id = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  }
+
+  // The `Slot.id` in the host, needed only when several of its slots fit.
+  string slot = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+}
+
+// The choices of the granting entity that configure a weapon it grants. Each is
+// the id of a `ChoiceSet` of that entity (a local slug). Unset keeps the
+// weapon's own value.
+message WeaponConfig {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Re-Forge Solar Weapon"
+      ]
+    }
+  };
+  // Picks the damage type.
+  string damage_type_choice = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // Picks the weapon group.
+  string group_choice = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // Picks from an `OptionList`; each picked option's `trait` is added to the
+  // weapon.
+  string traits_choice = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
 }
 
 // A fixed pick for one choice of the entity a `GrantEntity` grants. Exactly one
@@ -683,7 +952,7 @@ message OptionList {
 
 // One option of an OptionList.
 message ChoiceOption {
-  option (message_annotations) = {modelling_choice: "an option is a slug, a label and an optional cost; its effects are carried by predicates that test the pick (TERM_KIND_CHOICE_OPTION)."};
+  option (message_annotations) = {modelling_choice: "an option is a slug, a label and an optional cost; its effects are carried by predicates that test the pick (TERM_KIND_CHOICE_OPTION), or by the `trait` it adds to a weapon."};
   option (message_annotations) = {
     rules: {
       book: "Starfinder Player Core"
@@ -726,6 +995,20 @@ message ChoiceOption {
   // point, not on the state of the entity that grants the choice, so a feat
   // (Twin Weapons) can gate options of a class feature's choice.
   Predicate when = 4 [(field_annotations) = {modelling_choice: "an option's `when` is evaluated on the final level-1 state, as a feat's prerequisites are, because the feat that adds an option (Twin Weapons) applies after the class feature whose choice it extends (RULING-007)."}];
+  // The trait this option adds to a weapon, for `WeaponConfig.traits_choice` and
+  // `ModifyItem.traits_choice`.
+  Trait trait = 5 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  }];
 }
 
 // Selects the entities a choice may pick from.
@@ -843,6 +1126,79 @@ message ChoiceFilter {
     },
     (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
   ];
+  // The fields below are valid only when `kind` is ENTITY_KIND_ITEM.
+
+  // The items the choice offers.
+  ItemMatch item = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Legacy Ancestries",
+          "Dwarf",
+          "Heritages",
+          "Salvation’s End Dwarf"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Factions in the Galaxy",
+          "Hellknights",
+          "Orders",
+          "Hellknight",
+          "Hellknight",
+          "Hellknight Dedication"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "an uncommon or rare item can be picked and is flagged as unverified, because access is the GM's decision (RULING-012)."}
+  ];
+  // The pick is one of the items the character owns, not an entry of the rules.
+  bool owned = 10 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galaxy Guide"
+      headings: [
+        "Ancestries",
+        "Kalo",
+        "Kalo Ancestry Feats",
+        "1st Level",
+        "Check It Out!"
+      ]
+    }
+  }];
+  // Offers only weapons and armor in which the character already has this rank
+  // or a higher one.
+  ProficiencyRank min_rank = 11 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Factions",
+          "Stewards",
+          "Peacekeeper",
+          "Peacekeeper’s Armory"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "choice_filter.item_fields_need_item_kind"
+    message: "item, owned and min_rank are valid only when kind is ENTITY_KIND_ITEM"
+    expression: "!(has(this.item) || this.owned || has(this.min_rank)) || this.kind == 20"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_filter.item_from_choice"
+    message: "a weapon match inside item has no from_choice"
+    expression: "!this.item.weapon.exists(w, has(w.from_choice))"
+  };
 }
 
 // Grants a proficiency rank in a statistic.
@@ -1440,4 +1796,970 @@ message GrantFeatPool {
     message: "exactly one of traits and from_choice is set"
     expression: "(size(this.traits) > 0) != has(this.from_choice)"
   };
+}
+
+// Adds a slot to one target. A granted slot replaces an earlier slot of the same
+// target with the same `Slot.id`.
+message GrantSlot {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder GM Core"
+      headings: [
+        "Building Games",
+        "Variant Rules",
+        "Automatic Bonus Progression",
+        "Special Class Features",
+        "Upgrade Slots"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galaxy Guide"
+      headings: [
+        "Factions in the Galaxy",
+        "Hellknights",
+        "Orders",
+        "Hellknight",
+        "Hellknight",
+        "Hellknight Dedication"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Ysoki",
+        "Ysoki Ancestry Feats",
+        "9th Level",
+        "Big Mouth"
+      ]
+    }
+  };
+  Slot slot = 1 [(buf.validate.field).required = true];
+  oneof target {
+    option (buf.validate.oneof).required = true;
+
+    bool body = 2 [
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Player Core"
+          headings: [
+            "Ancestries & Backgrounds",
+            "Ysoki",
+            "Ysoki Ancestry Feats",
+            "9th Level",
+            "Big Mouth"
+          ]
+        }
+      },
+      (buf.validate.field).bool.const = true
+    ];
+    // The armor that counts for the character's AC, a flight suit included when
+    // it is that armor.
+    bool worn_armor = 3 [
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Galaxy Guide"
+          headings: [
+            "Factions in the Galaxy",
+            "Hellknights",
+            "Orders",
+            "Hellknight",
+            "Hellknight",
+            "Hellknight Dedication"
+          ]
+        }
+      },
+      (buf.validate.field).bool.const = true
+    ];
+    // Every item that matches.
+    ItemMatch items = 4 [(field_annotations) = {
+      rules: {
+        book: "Starfinder GM Core"
+        headings: [
+          "Building Games",
+          "Variant Rules",
+          "Automatic Bonus Progression",
+          "Special Class Features",
+          "Upgrade Slots"
+        ]
+      }
+    }];
+  }
+}
+
+// Changes every item that `items` matches. An unset field changes nothing, and
+// the effects that match an item apply one after another. docs/model.md gives
+// the order.
+message ModifyItem {
+  option (message_annotations) = {modelling_choice: "a feat, upgrade or other item changes an item's statistics in prose; these fields are the changes the books make."};
+  ItemMatch items = 1 [(buf.validate.field).required = true];
+  // Applied before `add_traits`. A trait matches by name, and by value too when
+  // the value is set.
+  repeated Trait remove_traits = 2 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Ancestries",
+          "Vlaka",
+          "Ancestry Feats",
+          "1st Level",
+          "Natural Hunter"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Operative",
+          "Class Features",
+          "Operative’s Specialization",
+          "Sniper"
+        ]
+      }
+    }
+  ];
+  // A trait the item already has keeps its value.
+  repeated Trait add_traits = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Vesk",
+          "Vesk Ancestry Feats",
+          "1st Level",
+          "Armor Ace"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Factions in the Galaxy",
+          "Hellknights",
+          "Orders",
+          "Hellknight",
+          "Hellknight",
+          "Infernal Bulwark"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "armor that can't be removed isn't donned, so Armor Ace gives it no bulwark trait: its match asks for removable armor (RULING-041)."},
+    (field_annotations) = {modelling_choice: "Armor Ace needs light, medium or heavy armor, so its matches list those categories; a flight suit is none of these, worn alone or over scales (RULING-042)."}
+  ];
+  // The id of a `ChoiceSet` of the same entity (a local slug) with an
+  // `OptionList`: each picked option's `trait` is added.
+  string traits_choice = 4 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Ancestries",
+          "Contemplative",
+          "Ancestry Feats",
+          "9th Level",
+          "Intensified Psychic Shock"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  // Replaces the number of sides of the weapon's damage dice.
+  int32 die = 5 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Core Ancestries",
+          "Ysoki",
+          "Ysoki Heritages",
+          "Fierce Ysoki"
+        ]
+      }
+    }
+  ];
+  // How many steps the damage die goes up. However many steps apply, it goes up
+  // one step at most, and never past d12.
+  int32 die_steps = 6 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Classes",
+          "Archetype",
+          "Pharmacologist",
+          "Medical Weapon Familiarity"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Damage Dice",
+          "Increasing Die Size"
+        ]
+      }
+    }
+  ];
+  // Replaces the number of weapon damage dice.
+  int32 dice = 7 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder GM Core"
+        headings: [
+          "Building Games",
+          "Variant Rules",
+          "Automatic Bonus Progression",
+          "Special Class Features",
+          "Devastating Attacks"
+        ]
+      }
+    }
+  ];
+  // Replaces the damage type.
+  string damage_type_id = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Ancestries",
+          "Contemplative",
+          "Ancestry Feats",
+          "9th Level",
+          "Intensified Psychic Shock"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  // Replaces the weapon group.
+  string group_id = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Core Ancestries",
+          "Ysoki",
+          "Ysoki Heritages",
+          "Fierce Ysoki"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  // Added to the range increment, in feet.
+  int32 range_bonus = 10 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Novian",
+        "Novian Ancestry Feats",
+        "9th Level",
+        "Fire Fighter"
+      ]
+    }
+  }];
+  // Added to the weapon's attacks.
+  repeated ExtraDamage extra_damage = 11;
+  ArmorChange armor = 12;
+  ShieldChange shield = 13;
+  // Replaces the item's Bulk.
+  Bulk bulk = 14 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Carrying and Using Items",
+        "Bulk",
+        "Bulk Values"
+      ]
+    }
+  }];
+  // Replaces the item's grade. It is settled before items are placed in each
+  // other. On a granted item it changes the statistics, never which `effects`,
+  // `slots`, `built_in` or `traits` the item has: those come from the grade its
+  // grant gives, or the one the character file records. A bought item takes
+  // everything from the new grade.
+  ItemGrade grade = 15 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Ancestries",
+          "Gnarefuroid (Rare)",
+          "Gnarefuroid Ancestry Feats",
+          "5th Level",
+          "Sturdy Scrap"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // No penalty for firing a kickback weapon with too little Strength.
+  bool ignore_kickback_penalty = 16 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades",
+          "Weapon Upgrades",
+          "Bipod"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Ancestries",
+          "Nuar (Uncommon)",
+          "Nuar Ancestry Feats",
+          "5th Level",
+          "Broad Shoulders"
+        ]
+      }
+    }
+  ];
+  // The wielder can make a Strike with an area or automatic weapon.
+  bool allow_area_strike = 17 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Soldier",
+        "Class Features",
+        "Primary Target"
+      ]
+    }
+  }];
+  // Auto-Fire covers the weapon's whole range increment, not half of it.
+  bool full_range_auto_fire = 18 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Soldier",
+        "Class Features",
+        "Soldier Fighting Style",
+        "Action Hero"
+      ]
+    }
+  }];
+  // Adds one area attack, named by `Effect.label`, beside the Strike of each
+  // matched mode. On a launcher only its shape and size are read: each grenade
+  // gets a second attack with them and with the rest of the grenade's and
+  // launcher's statistics. A cone or line starts from the character, and its
+  // size replaces the launcher's range; a burst is placed within that range.
+  AreaStats area = 19 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Soldier",
+          "Soldier Feats",
+          "1st Level",
+          "Whirling Swipe"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades",
+          "Weapon Upgrades",
+          "Fireburst Chamber"
+        ]
+      }
+    }
+  ];
+  // The matched attack can be made only while this holds.
+  Predicate strike_when = 20 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galaxy Guide"
+      headings: [
+        "Ancestries",
+        "Astrazoan",
+        "Astrazoan Ancestry Feats",
+        "1st Level",
+        "Ancestral Physiology"
+      ]
+    }
+  }];
+
+  option (buf.validate.message).cel = {
+    id: "modify_item.die_or_steps"
+    message: "die and die_steps are not both set"
+    expression: "!(has(this.die) && has(this.die_steps))"
+  };
+  option (buf.validate.message).cel = {
+    id: "modify_item.grade_match"
+    message: "a change of grade can't match by the host or by installed items"
+    expression: "!has(this.grade) || !(this.items.host || this.items.level_at_most_host || this.items.grade_at_most_host || size(this.items.has_installed_ids) > 0 || this.items.weapon.exists(w, w.host))"
+  };
+}
+
+// Damage added to a weapon's attacks: dice of one size, a value, or both.
+message ExtraDamage {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapon Upgrades",
+        "Weapon Upgrades",
+        "Shock Module"
+      ]
+    }
+  };
+  // The number of dice, set together with `die`.
+  int32 dice = 1 [(buf.validate.field).int32.gte = 1];
+  // The number of sides of each die.
+  int32 die = 2 [(buf.validate.field).int32.gte = 1];
+  Expr value = 3 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Weapon"
+      ]
+    }
+  }];
+  // Unset means the weapon's own damage type.
+  string damage_type_id = 4 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  bool persistent = 5 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Formian",
+        "Formian Ancestry Feats",
+        "5th Level",
+        "Formian Biotoxin"
+      ]
+    }
+  }];
+
+  option (buf.validate.message).cel = {
+    id: "extra_damage.amount"
+    message: "dice and die are set together, and at least the dice or value is set"
+    expression: "has(this.dice) == has(this.die) && (has(this.dice) || has(this.value))"
+  };
+}
+
+// Changes to armor statistics. `ac_bonus_increase` is added; every other field
+// replaces the armor's own value. Penalties are positive, as in `ArmorStats`.
+message ArmorChange {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "Core Ancestries",
+        "Android",
+        "Android Ancestry Feats",
+        "1st Level",
+        "Hardened Plates"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Trox",
+        "Trox Ancestry Feats",
+        "9th Level",
+        "Heavy Exoskeleton"
+      ]
+    }
+  };
+  // Replaces the category.
+  ArmorCategory category = 1 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Trox",
+          "Trox Ancestry Feats",
+          "9th Level",
+          "Heavy Exoskeleton"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Added to the armor's item bonus to AC, after the increase its grade gives.
+  // Several increases add up.
+  int32 ac_bonus_increase = 2 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Core Ancestries",
+          "Android",
+          "Android Ancestry Feats",
+          "1st Level",
+          "Hardened Plates"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Vesk",
+          "Vesk Heritages",
+          "Plated Vesk"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Statistics",
+          "AC Bonus"
+        ]
+      }
+    }
+  ];
+  // Replaces the Dexterity cap.
+  int32 dex_cap = 3 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Statistics",
+          "Dexterity Modifier Cap (Dex Cap)"
+        ]
+      }
+    }
+  ];
+  // Replaces the check penalty.
+  int32 check_penalty = 4 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Statistics",
+          "Check Penalty"
+        ]
+      }
+    }
+  ];
+  // Replaces the Speed penalty, in feet.
+  int32 speed_penalty = 5 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Statistics",
+          "Speed Penalty"
+        ]
+      }
+    }
+  ];
+  // Replaces the Strength modifier needed to avoid the check and speed penalties.
+  int32 strength_requirement = 6 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Armor",
+        "Armor Statistics",
+        "Strength"
+      ]
+    }
+  }];
+}
+
+// New shield statistics.
+message ShieldChange {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Osharu",
+        "Osharu Ancestry Feats",
+        "5th Level",
+        "Bulky Armplates"
+      ]
+    }
+  };
+  // Replaces `ShieldStats.cover_ac_bonus`.
+  int32 cover_ac_bonus = 1 [(buf.validate.field).int32.gte = 0];
+}
+
+// Weapons that count one category lower, for proficiency only.
+message WeaponFamiliarity {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Shirren",
+        "Shirren Ancestry Feats",
+        "1st Level",
+        "Unconventional Weaponry"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Absalom Station: Center of the Galaxy"
+      headings: [
+        "Factions",
+        "Stewards",
+        "Peacekeeper",
+        "Peacekeeper Dedication"
+      ]
+    }
+  };
+  option (message_annotations) = {modelling_choice: "a weapon moves one category at most: its rank is the best of its own category's, the one familiarity gives and the one the professional trait gives (RULING-032)."};
+  // One match is enough.
+  repeated WeaponMatch weapon = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.min_items = 1
+  ];
+}
+
+// Armor that counts one category lower, for proficiency only.
+message ArmorFamiliarity {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Absalom Station: Center of the Galaxy"
+      headings: [
+        "Factions",
+        "Stewards",
+        "Peacekeeper",
+        "Peacekeeper Adornments"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galaxy Guide"
+      headings: [
+        "Factions in the Galaxy",
+        "Hellknights",
+        "Orders",
+        "Hellknight",
+        "Hellknight",
+        "Hellknight Dedication"
+      ]
+    }
+  };
+  // One match is enough.
+  repeated ArmorMatch armor = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.min_items = 1
+  ];
+}
+
+// Gives the statistic `to` at least the rank of `from`. It reads no rank that
+// another mirror gave.
+message MirrorProficiency {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Worlanisi",
+        "Worlanisi Ancestry Feats",
+        "5th Level",
+        "Vault Guard"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Trox",
+        "Trox Ancestry Feats",
+        "9th Level",
+        "Heavy Exoskeleton"
+      ]
+    }
+  };
+  Selector from = 1 [(buf.validate.field).required = true];
+  Selector to = 2 [(buf.validate.field).required = true];
+  // Nothing is given until `from` has this rank. Unset means any rank.
+  ProficiencyRank min_rank = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Worlanisi",
+          "Worlanisi Ancestry Feats",
+          "5th Level",
+          "Vault Guard"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Only ranks of `from` that class features gave count.
+  bool class_features_only = 4 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Worlanisi",
+        "Worlanisi Ancestry Feats",
+        "5th Level",
+        "Vault Guard"
+      ]
+    }
+  }];
+}
+
+// Changes how many hands the character has.
+message GrantHands {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Skittermander",
+        "Six-Armed"
+      ]
+    }
+  };
+  oneof amount {
+    option (buf.validate.oneof).required = true;
+
+    // Negative takes hands away.
+    int32 add = 1 [(field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Barathu",
+          "Barathu Ancestry Feats",
+          "1st Level",
+          "Grasping Tendrils"
+        ]
+      }
+    }];
+    // Replaces the number of hands.
+    int32 set = 2 [
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Galaxy Guide"
+          headings: [
+            "Ancestries",
+            "Astrazoan",
+            "Astrazoan Ancestry Feats",
+            "5th Level",
+            "Ambidextrous Shifter"
+          ]
+        }
+      },
+      (buf.validate.field).int32.gte = 0
+    ];
+  }
+
+  // The most Bulk each of these hands takes. Unset means no limit.
+  Bulk max_bulk = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Ancestries",
+          "Contemplative",
+          "Ancestry Feats",
+          "5th Level",
+          "Mind Over Matter"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "compared with the item's printed Bulk, not with what it counts for after other rules change it (RULING-047)."}
+  ];
+  // These hands hold, draw and stow items but don't wield them.
+  bool hold_only = 4 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Trox",
+        "Traits"
+      ]
+    }
+  }];
+}
+
+// Changes the character's size. The last one applied counts.
+message SetSize {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "Core Ancestries",
+        "Pahtra",
+        "Heritages",
+        "Proudhome Pahtra"
+      ]
+    }
+  };
+  oneof to {
+    option (buf.validate.oneof).required = true;
+
+    Size size = 1 [(buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }];
+    // Sizes up, or down when negative, counted from the ancestry's size.
+    int32 steps = 2 [(field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Versatile Heritages",
+          "Xenometric Android",
+          "Xenometric Android Feats",
+          "Lineages",
+          "Homebrewed Core"
+        ]
+      }
+    }];
+  }
+
+  // The size `steps` can't go past. Set exactly with `steps`.
+  Size limit = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Versatile Heritages",
+          "Xenometric Android",
+          "Xenometric Android Feats",
+          "Lineages",
+          "Homebrewed Core"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a character already past the limit keeps their size, so a Tiny character stays Tiny (RULING-052)."},
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "set_size.steps_need_limit"
+    message: "limit is set exactly when steps is set"
+    expression: "has(this.steps) == has(this.limit)"
+  };
+}
+
+// Changes how the character meets the Strength threshold of their armor.
+message ArmorStrength {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Soldier",
+        "Class Features",
+        "Walking Armory"
+      ]
+    }
+  };
+  // Attributes that can also meet the threshold.
+  repeated Attribute penalty_alternatives = 1 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Soldier",
+          "Class Features",
+          "Walking Armory"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "another attribute meets the threshold for the check penalty, the Speed penalty and the ponderous trait, and for nothing else (RULING-038)."},
+    (buf.validate.field).repeated.items.enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Added to the Strength modifier when it is compared with the threshold.
+  int32 bonus = 2 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Ancestries",
+        "Cyborg",
+        "Cyborg Feats",
+        "Lineages",
+        "Thresher Ko-1 Frame"
+      ]
+    }
+  }];
+  // How much less Bulk worn armor has, to a minimum of 1, when the Strength
+  // modifier, with `bonus`, meets the threshold.
+  int32 reduce_worn_bulk = 3 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Soldier",
+          "Class Features",
+          "Walking Armory"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the Strength modifier has to meet the threshold; another attribute that meets it for the penalties doesn't count (RULING-038)."},
+    (field_annotations) = {modelling_choice: "the minimum of 1 never raises armor of light Bulk (RULING-053)."}
+  ];
 }

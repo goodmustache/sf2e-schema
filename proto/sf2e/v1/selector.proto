@@ -318,17 +318,21 @@ enum SelectorTarget {
       }
     }
   ];
-  SELECTOR_TARGET_UNARMORED = 20 [(enum_value_annotations) = {
-    rules: {
-      book: "Starfinder Player Core"
-      headings: [
-        "Equipment",
-        "Armor",
-        "Armor Statistics",
-        "Category"
-      ]
-    }
-  }];
+  // AC while the character is unarmored.
+  SELECTOR_TARGET_UNARMORED = 20 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Statistics",
+          "Category"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "a character is unarmored when no armor counts for AC, or when the armor that counts for AC is in the unarmored category, such as a flight suit (RULING-042)."}
+  ];
   // Everything `SELECTOR_TARGET_ALL_CHECKS` reaches, plus class DC, AC and spell DC.
   SELECTOR_TARGET_ALL_CHECKS_AND_DCS = 21 [
     (enum_value_annotations) = {

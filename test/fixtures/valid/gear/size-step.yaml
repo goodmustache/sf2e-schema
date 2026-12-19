@@ -1,0 +1,7 @@
+# One size smaller than the ancestry, but not below Small.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  setSize:
+    steps: -1
+    limit: SIZE_SMALL

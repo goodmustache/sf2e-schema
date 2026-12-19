@@ -43,6 +43,13 @@ export declare type AncestryBody = Message<"sf2e.v1.AncestryBody"> & {
    * @generated from field: repeated string feat_traits = 6;
    */
   featTraits: string[];
+
+  /**
+   * How many hands the ancestry has. Unset means 2.
+   *
+   * @generated from field: int32 hands = 7;
+   */
+  hands: number;
 };
 
 /**
@@ -492,6 +499,27 @@ export declare type ProgressionBody = Message<"sf2e.v1.ProgressionBody"> & {
    * @generated from field: string lineage_trait = 9;
    */
   lineageTrait: string;
+
+  /**
+   * How many implants a character can have, before `SELECTOR_TARGET_AUGMENTATION_LIMIT` modifiers.
+   *
+   * @generated from field: int32 implant_limit = 10;
+   */
+  implantLimit: number;
+
+  /**
+   * How many magic items a character can have invested.
+   *
+   * @generated from field: int32 invested_limit = 11;
+   */
+  investedLimit: number;
+
+  /**
+   * The unarmed attacks every character has, such as a fist.
+   *
+   * @generated from field: repeated string unarmed_attack_ids = 12;
+   */
+  unarmedAttackIds: string[];
 };
 
 /**
@@ -507,6 +535,13 @@ export declare const ProgressionBodySchema: GenMessage<ProgressionBody>;
  * @generated from message sf2e.v1.VariantBody
  */
 export declare type VariantBody = Message<"sf2e.v1.VariantBody"> & {
+  /**
+   * Under this variant, items give no item bonus to a statistic or to damage dice, other than armor's
+   * item bonus to AC.
+   *
+   * @generated from field: bool removes_item_bonuses = 1;
+   */
+  removesItemBonuses: boolean;
 };
 
 /**

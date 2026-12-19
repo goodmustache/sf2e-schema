@@ -1,0 +1,36 @@
+# A repeatable feat: an implant that doesn't count against the limit, free only the first time.
+message: Entity
+value:
+  id: feat.example-implant
+  name: Example Implant
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: You have an implant.
+  feat:
+    level: 1
+    category: FEAT_CATEGORY_GENERAL
+    repeatable: true
+  effects:
+    - id: pick
+      activation: ACTIVATION_PASSIVE
+      choiceSet:
+        id: example-implant
+        prompt: Pick an implant.
+        count:
+          constant: 1
+        filter:
+          kind: ENTITY_KIND_ITEM
+          item:
+            kinds:
+              - ITEM_KIND_AUGMENTATION
+            levelAtMostCharacter: true
+    - id: implant
+      activation: ACTIVATION_PASSIVE
+      grantEntity:
+        choiceId: example-implant
+        place:
+          body: true
+        implantExempt: true
+        charge: ITEM_CHARGE_FREE_FIRST_INSTANCE

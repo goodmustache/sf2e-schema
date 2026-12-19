@@ -24,3 +24,7 @@ value:
     startingWealth:
       credits: 150
     lineageTrait: example-lineage
+    implantLimit: 4
+    investedLimit: 10
+    unarmedAttackIds:
+      - item.example-fist

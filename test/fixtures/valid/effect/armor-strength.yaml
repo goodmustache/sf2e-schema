@@ -1,0 +1,9 @@
+# Constitution also meets the armor's Strength threshold, and armor is lighter once Strength does.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  armorStrength:
+    penaltyAlternatives:
+      - ATTRIBUTE_CONSTITUTION
+    bonus: 2
+    reduceWornBulk: 1

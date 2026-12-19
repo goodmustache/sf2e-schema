@@ -1,0 +1,13 @@
+# Once a class feature makes the character expert in simple weapons, the rank applies to martial ones.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  mirrorProficiency:
+    from:
+      target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+      key: WEAPON_CATEGORY_SIMPLE
+    to:
+      target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+      key: WEAPON_CATEGORY_MARTIAL
+    minRank: PROFICIENCY_RANK_EXPERT
+    classFeaturesOnly: true

@@ -70,9 +70,9 @@ An `Override` changes an entity defined in an earlier release (or earlier in the
 
 ## Choice scope
 
-Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `GrantProficiency.choiceId`, `ChoiceFilter.matchesChoice`, `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity, or, inside an `ItemVariant`, in that variant's own `effects`.
+Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `GrantProficiency.choiceId`, `ChoiceFilter.matchesChoice`, `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `WeaponMatch.fromChoice`, `WeaponConfig.damageTypeChoice`, `WeaponConfig.groupChoice`, `WeaponConfig.traitsChoice`, `ModifyItem.traitsChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity, or, inside an `ItemVariant`, in that variant's own `effects`.
 
-A `ChoiceSet` picks from one of three sources: `explicit` entity ids, a `filter` over entities, or an `optionList` of non-entity options (`ChoiceOption`: a slug `id`, a `label`, an optional `cost` of at least 1, an optional `when`). A pick of an option list is the option's slug, tested with `TERM_KIND_CHOICE_OPTION`.
+A `ChoiceSet` picks from one of three sources: `explicit` entity ids, a `filter` over entities, or an `optionList` of non-entity options (`ChoiceOption`: a slug `id`, a `label`, an optional `cost` of at least 1, an optional `when`, and an optional `trait` that the option adds to a weapon). A pick of an option list is the option's slug, tested with `TERM_KIND_CHOICE_OPTION`.
 
 - **Count and budget.** `count` keeps its meaning. `budget` replaces it on an option list: each pick costs its option's `cost` (1 when unset; `cost` is used only under `budget`), a sum over the budget is illegal, and the choice is complete when the sum equals the budget, or, when `optional`, at any sum up to it (including no picks). A choice sets at most one of `count` and `budget`, and a `budget` needs an `optionList`. Solarian's "up to two traits, Reach counts as two" is a budget of 2 with Reach at cost 2 and `optional: true`.
 - **Option `when`.** An option's `when` is evaluated on the character's final level-1 state, inside the consumer's prerequisite fixed point, not on the state of the entity that grants the choice; so a feat can gate options of a class feature's choice (Twin Weapons adds the agile and twin traits to Solar Weapon's list), and `when` can read picks (`TERM_KIND_CHOICE_OPTION`, `TERM_KIND_CHOICE_EQUALS`) of that entity. An option whose `when` is false is not offered, and a pick of it is illegal. A `when` with `HAS_ENTITY` or another positive term is monotone, like a prerequisite ([RULING-007](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-007)).
@@ -180,43 +180,72 @@ An operative is expert in martial guns, but a Striker is only trained in them an
 
 `SELECTOR_TARGET_UNARMED` and `SELECTOR_TARGET_UNARMORED` select unarmed attacks and AC while unarmored, for modifiers. A modifier on `SELECTOR_TARGET_UNARMED` applies to both the attack and the damage of unarmed Strikes. Proficiency in them is granted with `WEAPON_PROFICIENCY` / `WEAPON_CATEGORY_UNARMED` and `ARMOR_PROFICIENCY` / `ARMOR_CATEGORY_UNARMORED`.
 
+A character is unarmored when no armor counts for AC, or when the armor that counts for AC is in the unarmored category, such as a flight suit. `SELECTOR_TARGET_UNARMORED` modifiers apply in both cases. A flight suit worn over armor that counts for AC, such as a Plated Vesk's scales, leaves the character armored ([RULING-042](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-042)).
+
+Wearing armor means light, medium or heavy armor. That meaning decides only whether other effects and rules that ask for it apply. A worn armor item's own statistics (check penalty, Speed penalty), traits and installed upgrades always apply while it is worn, whatever its category. So a character in a rescue suit is unarmored and still takes the suit's penalties ([RULING-042](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-042)).
+
 `SELECTOR_TARGET_ALL_CHECKS_AND_DCS` reaches everything `SELECTOR_TARGET_ALL_CHECKS` reaches and also class DC, AC and spell DC ("all your checks and DCs", as Frightened and Sickened read); `SELECTOR_TARGET_ALL_CHECKS` reaches none of those three.
 
 ### `Term.value`
 
-| `kind`                                                                                                                       | `value`                                                                                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TERM_KIND_SELF_CONDITION`                                                                                                   | A condition entity id, `condition.<x>`.                                                                                                                                                                          |
-| `TERM_KIND_HAS_ENTITY`                                                                                                       | Any entity id.                                                                                                                                                                                                   |
-| `TERM_KIND_SELF_TRAIT`, `TERM_KIND_EFFECT_TRAIT`, `TERM_KIND_ACTION_TRAIT`, `TERM_KIND_ITEM_TRAIT`, `TERM_KIND_TARGET_TRAIT` | A trait name. `trait.<name>` must be a trait entity.                                                                                                                                                             |
-| `TERM_KIND_WEAPON_GROUP`                                                                                                     | A weapon-group entity id, `weapon-group.<x>`.                                                                                                                                                                    |
-| `TERM_KIND_WEAPON_CATEGORY`                                                                                                  | A `WeaponCategory` enum name.                                                                                                                                                                                    |
-| `TERM_KIND_ARMOR_CATEGORY`                                                                                                   | An `ArmorCategory` enum name.                                                                                                                                                                                    |
-| `TERM_KIND_CHOICE_EQUALS`                                                                                                    | The picked entity id. The term's `choiceId` (a local slug) names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet` picked this entity.                                                  |
-| `TERM_KIND_CHOICE_OPTION`                                                                                                    | The picked option's slug (`ChoiceOption.id`), not an entity id. The term's `choiceId` names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet`'s `optionList` pick includes this option. |
-| `TERM_KIND_HAS_KIND`                                                                                                         | Unused. The term uses its `entityKind` (an `EntityKind`, set only with this kind) instead: true when the character has any granted entity of that kind, such as `ENTITY_KIND_DEITY` for "you worship a deity".   |
-| `TERM_KIND_TOGGLE_ACTIVE`                                                                                                    | A `toggleId` (local slug) in the same entity.                                                                                                                                                                    |
-| `TERM_KIND_PROFICIENCY_AT_LEAST`                                                                                             | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`.                                                                      |
+| `kind`                                                                                                                       | `value`                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TERM_KIND_SELF_CONDITION`                                                                                                   | A condition entity id, `condition.<x>`.                                                                                                                                                                                           |
+| `TERM_KIND_HAS_ENTITY`                                                                                                       | Any entity id.                                                                                                                                                                                                                    |
+| `TERM_KIND_SELF_TRAIT`, `TERM_KIND_EFFECT_TRAIT`, `TERM_KIND_ACTION_TRAIT`, `TERM_KIND_ITEM_TRAIT`, `TERM_KIND_TARGET_TRAIT` | A trait name. `trait.<name>` must be a trait entity.                                                                                                                                                                              |
+| `TERM_KIND_WEAPON_GROUP`                                                                                                     | A weapon-group entity id, `weapon-group.<x>`.                                                                                                                                                                                     |
+| `TERM_KIND_WEAPON_CATEGORY`                                                                                                  | A `WeaponCategory` enum name.                                                                                                                                                                                                     |
+| `TERM_KIND_ARMOR_CATEGORY`                                                                                                   | An `ArmorCategory` enum name. Outside an attack the term reads the category of the armor that counts for AC, and `ARMOR_CATEGORY_UNARMORED` when none does. In a prerequisite it can't be checked: see [Gear terms](#gear-terms). |
+| `TERM_KIND_CHOICE_EQUALS`                                                                                                    | The picked entity id. The term's `choiceId` (a local slug) names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet` picked this entity.                                                                   |
+| `TERM_KIND_CHOICE_OPTION`                                                                                                    | The picked option's slug (`ChoiceOption.id`), not an entity id. The term's `choiceId` names the `ChoiceSet` in the same entity; the term is true when that `ChoiceSet`'s `optionList` pick includes this option.                  |
+| `TERM_KIND_HAS_KIND`                                                                                                         | Unused. The term uses its `entityKind` (an `EntityKind`, set only with this kind) instead: true when the character has any granted entity of that kind, such as `ENTITY_KIND_DEITY` for "you worship a deity".                    |
+| `TERM_KIND_GEAR`                                                                                                             | Unused. The term uses its `items`, `states` and `choiceId` instead: see [Gear terms](#gear-terms).                                                                                                                                |
+| `TERM_KIND_SIZE`                                                                                                             | Unused. The term uses its `size` instead: true when the character has that size.                                                                                                                                                  |
+| `TERM_KIND_TOGGLE_ACTIVE`                                                                                                    | A `toggleId` (local slug) in the same entity.                                                                                                                                                                                     |
+| `TERM_KIND_PROFICIENCY_AT_LEAST`                                                                                             | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`.                                                                                       |
 
-Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`) follow the same rule: `trait.<name>` must be a trait entity.
+Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`, `ModifyItem.removeTraits`, `ModifyItem.addTraits`, `ChoiceOption.trait`) follow the same rule: `trait.<name>` must be a trait entity.
 
 ### `Ref`
 
-| `kind`                            | Reads                                                                                                                                                                        |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REF_KIND_LEVEL`                  | The character's level.                                                                                                                                                       |
-| `REF_KIND_ATTRIBUTE_MODIFIER`     | The modifier of `attribute`.                                                                                                                                                 |
-| `REF_KIND_KEY_ATTRIBUTE_MODIFIER` | The modifier of the class key attribute.                                                                                                                                     |
-| `REF_KIND_CHOICE`                 | The number of entities currently picked for the `ChoiceSet` named by `choiceId` (0 when none). S1 has no numeric choice values, so this is the only integer a choice yields. |
-| `REF_KIND_ITEM_GRADE`             | The grade of the item carrying the effect, as its `ItemGrade` number (commercial 1 … paragon 7).                                                                             |
-| `REF_KIND_ITEM_LEVEL`             | The level of the item carrying the effect.                                                                                                                                   |
-| `REF_KIND_CONDITION_VALUE`        | The value of the condition named by `entityId` (0 when the character does not have it).                                                                                      |
+| `kind`                            | Reads                                                                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REF_KIND_LEVEL`                  | The character's level.                                                                                                                                                                            |
+| `REF_KIND_ATTRIBUTE_MODIFIER`     | The modifier of `attribute`.                                                                                                                                                                      |
+| `REF_KIND_KEY_ATTRIBUTE_MODIFIER` | The modifier of the class key attribute.                                                                                                                                                          |
+| `REF_KIND_CHOICE`                 | The number of entities currently picked for the `ChoiceSet` named by `choiceId` (0 when none). S1 has no numeric choice values, so this is the only integer a choice yields.                      |
+| `REF_KIND_ITEM_GRADE`             | The grade of the item carrying the effect, as its `ItemGrade` number (commercial 1 … paragon 7).                                                                                                  |
+| `REF_KIND_ITEM_LEVEL`             | The level of the item carrying the effect.                                                                                                                                                        |
+| `REF_KIND_CONDITION_VALUE`        | The value of the condition named by `entityId` (0 when the character does not have it).                                                                                                           |
+| `REF_KIND_HANDS`                  | How many hands the character has.                                                                                                                                                                 |
+| `REF_KIND_FREE_HANDS`             | How many of those hands hold nothing.                                                                                                                                                             |
+| `REF_KIND_WEAPON_DICE`            | The attack's number of weapon damage dice.                                                                                                                                                        |
+| `REF_KIND_TRACKING`               | The value of a weapon's tracking trait; 0 at the lowest grade. `choiceId` names a `ChoiceSet` of the same entity, and the ref reads the weapon picked there. Unset, it reads the attack's weapon. |
+| `REF_KIND_RESILIENCE`             | The value of the resilient trait of the armor that counts for AC; 0 at the lowest grade.                                                                                                          |
 
 `Ref.entityId` names the entity a ref reads. It is required for `REF_KIND_CONDITION_VALUE` and unused by the other kinds for now.
 
 ### Toggles
 
-`Effect.label` and `Effect.toggleId` apply only when `activation` is `ACTIVATION_TOGGLED`. `toggleId` is set exactly when the activation is `ACTIVATION_TOGGLED` (an S2 validator check), and `label` is the toggle's display text.
+`toggleId` is set exactly when `activation` is `ACTIVATION_TOGGLED` (an S2 validator check), and `Effect.label` is then the toggle's display text. `label` has one other use: it names the area attack that a `ModifyItem` with `area` adds.
+
+### Activations
+
+| `activation`                | The effect applies                                                                                                     |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `ACTIVATION_PASSIVE`        | Always, while the character has the entity. An item's passive effects apply in every state but `ITEM_STATE_ELSEWHERE`. |
+| `ACTIVATION_TOGGLED`        | While the player has the toggle on.                                                                                    |
+| `ACTIVATION_WHILE_EQUIPPED` | While the item is worn, held, wielded, carried or implanted.                                                           |
+| `ACTIVATION_WHILE_INVESTED` | While the item is invested.                                                                                            |
+| `ACTIVATION_WHILE_WIELDED`  | While the item is wielded.                                                                                             |
+| `ACTIVATION_WHILE_HELD`     | While the item is held or wielded.                                                                                     |
+
+`ACTIVATION_WHILE_EQUIPPED` is the widest of the states: an implanted item counts too, and only an item at `ITEM_STATE_ELSEWHERE` doesn't, because it isn't on the character ([RULING-021](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-021)). `invested` is a flag, not a state.
+
+What a bought or found item gives counts as temporary, so it meets no prerequisite. What a granted item always gives can meet one, so only a passive effect can meet a prerequisite, with two exceptions ([RULING-057](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-057)):
+
+- one that depends on the character's gear, which is worked out after prerequisites are checked: an effect of an item the character file replaces, of a grade variant with its own effects, or of an item that is `ITEM_STATE_ELSEWHERE` or on a companion, and an effect behind a gear term, `TERM_KIND_ARMOR_CATEGORY` or `REF_KIND_FREE_HANDS`;
+- one whose own text says it can't be used to meet a prerequisite, which is entered with `ACTIVATION_WHILE_EQUIPPED`, not `ACTIVATION_PASSIVE`. No `ACTIVATION_WHILE_*` effect meets a prerequisite.
 
 ### Choices and spellcasting
 
@@ -269,10 +298,10 @@ Where an item as a whole is matched, as by a slot, no Strike is being made. `ran
 
 ### `ArmorMatch`
 
-| Field        | Matches                                                                                                                                                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `categories` | Armor of these categories.                                                                                                                                                                                                                                                                             |
-| `removable`  | When true, only armor that can be taken off. Armor that is part of the body, such as a Plated Vesk's scales, never is. A flight suit can be taken off, so it matches unless `categories` leaves it out ([RULING-041](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-041)). |
+| Field        | Matches                                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `categories` | Armor of these categories. Empty matches armor of every category, a flight suit included, so an effect that needs armor worn lists light, medium and heavy, and its term [names the worn state](#gear-terms) ([RULING-042](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-042)). |
+| `removable`  | When true, only armor that can be taken off. Armor that is part of the body, such as a Plated Vesk's scales, never is. A flight suit can be taken off, so it matches unless `categories` leaves it out ([RULING-041](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-041)).       |
 
 ### `ItemMatch`
 
@@ -465,6 +494,149 @@ The builder reads `Trait.value` of these traits, so it takes exactly this form:
 
 Anything else a trait prints is display text.
 
+## Gear effects
+
+These effects give the character items and change what items do.
+
+### Item grants
+
+A `GrantEntity` that grants an item can also say how the character has it:
+
+| Field           | Meaning                                                                                                                                                                                                                                                                                                                                             |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state`         | How the item is held, worn or carried (below). Unset, an item with `place` takes its state from that place, and any other is implanted for an augmentation, worn for armor, wielded for an unarmed attack, which takes no hand, and carried for anything else.                                                                                      |
+| `grade`         | The item's grade. Unset means the item's default grade ("Variants").                                                                                                                                                                                                                                                                                |
+| `invested`      | The item is invested.                                                                                                                                                                                                                                                                                                                               |
+| `place`         | Where it sits, a `GrantPlace`: the `body`, or the item `itemId`, which this entity or any other grants the character. When several granted items have that id, it is the first one in application order. `slot` is the host's `Slot.id`, needed only when several of its slots fit.                                                                 |
+| `separate`      | This copy is an item of its own, such as a second solar weapon. Otherwise granted copies with the same item, grade and configured choices are one item.                                                                                                                                                                                             |
+| `implantExempt` | The item doesn't count against the implant limit.                                                                                                                                                                                                                                                                                                   |
+| `charge`        | What the item costs. `ITEM_CHARGE_FREE`, also when unset: nothing ([RULING-056](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-056)). `ITEM_CHARGE_FREE_FIRST_INSTANCE`: only the first instance of a repeatable feat gives its item for free, and only an item of level 1 or lower; the character pays for the others. |
+| `weaponConfig`  | The choices of the granting entity that configure the weapon (below).                                                                                                                                                                                                                                                                               |
+
+| `ItemState`            | The item is                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `ITEM_STATE_WORN`      | On the body, such as armor or a garment.                                                                       |
+| `ITEM_STATE_HELD`      | In hand, but not ready to use.                                                                                 |
+| `ITEM_STATE_WIELDED`   | Held in the hands it needs, ready to use. An unarmed attack takes no hand.                                     |
+| `ITEM_STATE_CARRIED`   | Stowed on the character, or a granted weapon that isn't manifested. It takes no hand and makes no Strike.      |
+| `ITEM_STATE_IMPLANTED` | Implanted.                                                                                                     |
+| `ITEM_STATE_ELSEWHERE` | Owned, but not on the character. It has no Bulk, takes no hand or slot, makes no Strike and applies no effect. |
+
+In a storage slot, of the body or of another item, a placed item is carried. In any other slot of the body an augmentation is implanted (`ITEM_STATE_IMPLANTED`), a weapon is wielded (`ITEM_STATE_WIELDED`) and anything else is worn (`ITEM_STATE_WORN`). Such an augmentation counts against the implant limit unless it is exempt, and a `TERM_KIND_GEAR` term for `ITEM_STATE_IMPLANTED` sees it. In any other slot of another item it has the state of that host, except that in a slot with `wieldHands` it is wielded while it is deployed and the host is held or wielded, and carried otherwise. A weapon installed in an item can attack while that item is worn or wielded, but not while it is only held. One in a slot with `wieldHands` can attack only while it is deployed and so wielded itself, even when its host is only held.
+
+Beside `place`, `state` can only be `ITEM_STATE_WIELDED` or `ITEM_STATE_CARRIED`. It says whether an item in a slot with `wieldHands` is deployed: wielded is deployed; carried, or unset, isn't. Protovalidate rejects any other state there (`grant_entity.state_in_place`).
+
+A weapon mount in the body always wields its weapon and uses no hands, so its slot leaves `wieldHands` unset:
+
+```yaml
+- id: mount
+  activation: ACTIVATION_PASSIVE
+  grantSlot:
+    slot:
+      id: mount
+      kind: SLOT_KIND_WEAPON_MOUNT
+    body: true
+- id: weapon
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: item.example-blaster
+    place:
+      body: true
+      slot: mount
+```
+
+A granted weapon that is carried is dormant: it takes no hand and makes no Strike ([RULING-039](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-039)). The grant of a weapon that starts in hand, such as a solar weapon, therefore sets `ITEM_STATE_WIELDED`.
+
+`WeaponConfig` names `ChoiceSet`s of the granting entity. `damageTypeChoice` picks the damage type, `groupChoice` the weapon group, and `traitsChoice` picks from an option list, where each picked option adds its `ChoiceOption.trait` to the weapon. An unset field keeps the weapon's own value. A solar-style weapon is one item entity, one grant and up to three choices; its example is under [Authoring examples](#authoring-examples).
+
+A feat that makes an item of its own, such as a shield built from scrap, has its own item entity, with `baseItemId` when it counts as a printed item.
+
+### Item choices
+
+A `ChoiceFilter` with `kind` `ENTITY_KIND_ITEM` offers items:
+
+| Field     | Offers                                                                          |
+| --------- | ------------------------------------------------------------------------------- |
+| `item`    | Items this `ItemMatch` matches. A weapon match in it has no `fromChoice`.       |
+| `owned`   | The items the character owns, not entries of the rules.                         |
+| `minRank` | Weapons and armor in which the character already has this rank or a higher one. |
+
+Access to uncommon and rare items isn't checked: a pick of one stands and is flagged as unverified. A filter that names a `rarity` still limits the picks to it ([RULING-012](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-012)).
+
+### Granted slots
+
+A `GrantSlot` adds its `slot` to one target: the `body`, the `wornArmor` (the armor that counts for AC, a flight suit included when it is that armor) or every item `items` matches. A granted slot replaces an earlier slot of the same target with the same `Slot.id`, and what is in that slot stays there. So a feat that enlarges a cheek pouch grants the larger slot under the pouch's id. An item that fits only one slot kind goes into a granted slot of that kind as into any other.
+
+### Changes to items
+
+A `ModifyItem` changes every item `items` matches, bought or granted, and an unset field changes nothing.
+
+The effect is matched for each Strike and each mode: a trait for guns reaches a thrown analog weapon only when it is thrown, and one for weapons that deal electricity changes only that mode. An effect whose `when` reads play state is situational: its damage and numbers show as situational lines that name the condition, and its traits as a note. A solar weapon's added fire damage, for example, applies only while the character is photon-attuned.
+
+| Field                     | Change                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `removeTraits`            | Takes traits away, by name, and by value too when the value is set.                                                                                                                                                                                                                                                                                                                                 |
+| `addTraits`               | Adds traits. A trait the item already has keeps its value, so an effect that sets a new value removes the trait and adds it again.                                                                                                                                                                                                                                                                  |
+| `traitsChoice`            | Adds the `trait` of each option picked in this choice of the same entity.                                                                                                                                                                                                                                                                                                                           |
+| `die`                     | Replaces the number of sides of the weapon's damage dice, with no limit. Not with `dieSteps`.                                                                                                                                                                                                                                                                                                       |
+| `dieSteps`                | Raises the damage die. However many steps apply, the die goes up one step at most and never past d12.                                                                                                                                                                                                                                                                                               |
+| `dice`                    | Replaces the number of weapon damage dice.                                                                                                                                                                                                                                                                                                                                                          |
+| `damageTypeId`, `groupId` | Replace the damage type and the weapon group.                                                                                                                                                                                                                                                                                                                                                       |
+| `rangeBonus`              | Added to the range increment, in feet.                                                                                                                                                                                                                                                                                                                                                              |
+| `extraDamage`             | Added to the weapon's attacks (below).                                                                                                                                                                                                                                                                                                                                                              |
+| `armor`                   | An `ArmorChange`. `acBonusIncrease` is added to the armor's item bonus to AC, after the increase its grade gives. `category`, `dexCap`, `checkPenalty`, `speedPenalty` and `strengthRequirement` replace the armor's own values; penalties are positive, as in `ArmorStats`.                                                                                                                        |
+| `shield`                  | A `ShieldChange`: `coverAcBonus` replaces the shield's own number.                                                                                                                                                                                                                                                                                                                                  |
+| `bulk`                    | Replaces the item's Bulk.                                                                                                                                                                                                                                                                                                                                                                           |
+| `grade`                   | Replaces the item's grade. On a granted item it changes the statistics, never which `effects`, `slots`, `builtIn` or `traits` the item has: those come from the grade its grant gives, or the one the character file records. A bought item takes everything from the new grade.                                                                                                                    |
+| `ignoreKickbackPenalty`   | No penalty for firing a kickback weapon with too little Strength.                                                                                                                                                                                                                                                                                                                                   |
+| `allowAreaStrike`         | An area or automatic weapon can also make a Strike.                                                                                                                                                                                                                                                                                                                                                 |
+| `fullRangeAutoFire`       | Auto-Fire covers the whole range increment, not half of it.                                                                                                                                                                                                                                                                                                                                         |
+| `area`                    | Adds one area attack beside the Strike of each matched mode. On a launcher, each grenade gets a second attack with this shape and size; only its `shape` and `size` are read on a launcher. A cone or line starts from the character, and its `size` replaces the launcher's range; a burst is placed within that range. Its name is the effect's `label`, or the entity's name when that is unset. |
+| `strikeWhen`              | The matched attack can be made only while this holds.                                                                                                                                                                                                                                                                                                                                               |
+
+Each `ExtraDamage` is `dice` with `die` (a number of sides), a `value`, or both. It has the weapon's own damage type unless it sets `damageTypeId`, and `persistent` marks persistent damage.
+
+An item is computed in this order:
+
+1. Its grade. `ModifyItem.grade` is settled before items are placed in each other, so its match can't read a host or installed items, and the effect's `when` can't read gear.
+2. Its printed statistics at that grade.
+3. The other fields of every `ModifyItem`, first those of the character's feats, features and other granted entities, then those of items. Each one matches and changes the item as the earlier ones left it: what they add is added up, and of several that replace the same value the last one wins. Within one, `removeTraits` applies first, then `addTraits`, then `traitsChoice`.
+4. The choices of its `WeaponConfig`.
+
+Armor Ace takes two effects: bulwark armor has its value raised by a removal and an addition, and other armor gains the trait. Armor Ace needs light, medium or heavy armor, so both matches list those categories. A flight suit is none of these, worn alone or over a Plated Vesk's scales, so it never gains bulwark ([RULING-042](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-042)). The second match also asks for `removable` armor, because armor that can't be removed is never donned ([RULING-041](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-041)).
+
+### What a character can do with gear
+
+| Effect              | Fields                                                                                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WeaponFamiliarity` | Weapons that one of the matches in `weapon` matches count one category lower, for proficiency only.                                                                                                            |
+| `ArmorFamiliarity`  | The same for armor, with the matches in `armor`.                                                                                                                                                               |
+| `MirrorProficiency` | The statistic `to` has at least the rank of `from`, once `from` reaches `minRank`. With `classFeaturesOnly` only ranks from class features count. It reads no rank another mirror gave.                        |
+| `GrantHands`        | Changes the number of hands by `add`, which can be negative, or replaces it with `set`. `holdOnly` hands hold, draw and stow items but don't wield them. `maxBulk` is the most Bulk each of these hands takes. |
+| `SetSize`           | Sets the character's `size`, or moves the ancestry's size by `steps` as far as `limit`. The last one applied counts.                                                                                           |
+| `ArmorStrength`     | Changes how the character meets their armor's Strength threshold: `penaltyAlternatives`, `bonus` and `reduceWornBulk` (below).                                                                                 |
+
+- **Familiarity.** A weapon moves one category at most. Its rank is the best of its own category's, the one familiarity gives and the one the professional trait gives, each from the printed category; the professional one is capped at the rank in the listed skill ([RULING-032](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-032)).
+- **A rank that only some subclasses get.** It sits on a class feature with a condition, not on the class. The Striker operative is expert in simple guns and trained in martial guns, so the expert `GrantProficiency` in martial guns is on a level-1 class feature whose condition leaves Striker out ([RULING-036](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-036)).
+- **Hands.** `maxBulk` is compared with an item's printed Bulk, not with what it counts for after other rules change it ([RULING-047](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-047)).
+- **Size.** A size already past the `limit` doesn't change, so a Tiny ancestry stays Tiny ([RULING-052](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-052)).
+- **Strength threshold.** `bonus` is added to the Strength modifier for the comparison. `penaltyAlternatives` are other attributes that meet the threshold for the check penalty, the Speed penalty and the ponderous trait, and for nothing else ([RULING-038](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-038)). `reduceWornBulk` is how much less Bulk worn armor has, to a minimum of 1, when the Strength modifier, with `bonus`, meets the threshold. Another attribute doesn't count for this. It never raises armor of light Bulk ([RULING-053](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-053)).
+
+Three bodies hold the numbers these effects start from:
+
+- `AncestryBody.hands` is how many hands the ancestry has; unset means 2, and 0 is a valid number.
+- `ProgressionBody.implantLimit` and `ProgressionBody.investedLimit` are how many implants and invested items a character can have, and `ProgressionBody.unarmedAttackIds` lists the unarmed attacks every character has, such as a fist. `SELECTOR_TARGET_AUGMENTATION_LIMIT` modifiers change the implant limit.
+- `VariantBody.removesItemBonuses` says that under the variant items give no item bonus to a statistic or to damage dice, other than armor's item bonus to AC.
+
+### Gear terms
+
+`TERM_KIND_GEAR` is true when an item the character has matches `items` and is in one of the `states`. With `states` empty, every state but `ITEM_STATE_ELSEWHERE` counts. `choiceId` narrows the term to the owned item picked there. `TERM_KIND_SIZE` is true when the character has the `size`.
+
+An effect that needs the character to be wearing armor lists `ARMOR_CATEGORY_LIGHT`, `ARMOR_CATEGORY_MEDIUM` and `ARMOR_CATEGORY_HEAVY` in the `ArmorMatch` of its term and names `states: [ITEM_STATE_WORN]`. Without `categories` a flight suit matches too, and without `states` so does armor that is only carried.
+A passive effect reads the size and hands (`REF_KIND_HANDS`) from before its own place in the order; prerequisites and later stages read the final ones.
+
+What an item is doing isn't known when prerequisites are checked, so a pick whose prerequisite has a gear term or `TERM_KIND_ARMOR_CATEGORY`, or reads `REF_KIND_FREE_HANDS`, stands and is flagged as unverified ([RULING-060](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-060)).
+
 ## Core formulas
 
 These are the rules a consumer uses to compute a character from the data. Each quote is followed by how it maps onto the model. Every sum of modifiers applies the Stacking rules above.
@@ -551,7 +723,7 @@ Class DC = 10 + key attribute modifier + proficiency bonus for `SELECTOR_TARGET_
 >
 > — _Starfinder Player Core_, p. 395 (ORC; text as on Archives of Nethys, which matches the book)
 
-AC = 10 + Dexterity modifier (capped by the worn armor's `dexCap`) + proficiency bonus for the armor's `category` (`ARMOR_CATEGORY_UNARMORED` when none) + the armor's `acBonus` + modifiers.
+AC = 10 + Dexterity modifier (capped by the `dexCap` of the armor that counts for AC) + proficiency bonus for that armor's `category` (`ARMOR_CATEGORY_UNARMORED` when no armor counts) + its `acBonus` + modifiers. `SELECTOR_TARGET_UNARMORED` modifiers count only while the character is unarmored (see [`Selector.key`](#selectorkey)).
 
 ## Validation layers
 
@@ -564,40 +736,70 @@ Validation has three layers; each catches things the others do not.
 Rules for consumers:
 
 - **Run both the strict JSON Schema and `fromJson`.** Oneof members render as ordinary optional properties, so a double-set oneof passes the schema and only `fromJson` rejects it.
-- **Required oneofs are enforced only by protovalidate.** `buf.validate.oneof.required` (on `Expr.value`, `Predicate.test`, `Effect.kind`, `GrantEntity.source`, `ChoicePreset.value`, `PresetPick.kind`, `ChoiceSet.options` and `Immunity.target`) is reflected in neither the strict JSON Schema nor `fromJson`, so both accept an empty oneof.
+- **Required oneofs are enforced only by protovalidate.** `buf.validate.oneof.required` (on `Expr.value`, `Predicate.test`, `Effect.kind`, `GrantEntity.source`, `ChoicePreset.value`, `PresetPick.kind`, `ChoiceSet.options`, `Immunity.target`, `GrantPlace.host`, `GrantSlot.target`, `GrantHands.amount` and `SetSize.to`) is reflected in neither the strict JSON Schema nor `fromJson`, so both accept an empty oneof.
 - **Required fields are enforced at one of two levels.** Under explicit presence an unset scalar or enum has no value, so pattern and enum rules never check presence ([MODEL-031 and MODEL-032](specs/data-model.md)).
   - **Field-level** (`buf.validate.field.required`): the fields listed in MODEL-031. protovalidate rejects them unset and the strict JSON Schema lists them under `required`; `fromJson` accepts them missing. Strings without a pattern also carry `min_len: 1`, so an explicit `""` fails.
   - **Container-only** (protovalidate CEL, not in the JSON Schema's `required`): a whole entity's `name`, `text`, `provenance` (with `sourceId` and `releaseDate`), body, and body fields `ancestry.size`, `class.keyAttributes`, `class.classTrait`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`, `deity.divineAttributes` and `deity.divineSkillIds`. One rule per field checks every item of `ReleaseBundle.entities` (`release_bundle.entity_<field>`) and `Override.entity` when `op` is `OVERRIDE_OP_REPLACE` (`override.replace_entity_<field>`, next to `override.replace_entity_body`). They are not field rules because a PATCH override carries a partial entity with only what its `fieldMask` names: `feat: {level: 2}` under `feat.level`, or `provenance: {page: 3}` under `provenance.page`, is valid.
   - **PATCH convention.** A PATCH partial needs only `id`. Deeper messages keep their field rules, so a PATCH that sets one (an `ActionCost`, `Bulk`, `WeaponStats`, `ArmorStats`, or a predicate, expr or selector message) carries it complete: under the mask `feat.actionCost.actions` the partial still sets `actionCost.kind`.
 - **`FieldMask` is a plain string** in JSON, with no path check.
 
-The sf2e-data validator (S2) must also check what no generated layer does; the checklist is [S2 validator duties](migration/s2-sf2e-data.md#s2-validator-duties). Three of the duties shape authored data:
+The sf2e-data validator (S2) must also check what no generated layer does; the checklist is [S2 validator duties](migration/s2-sf2e-data.md#s2-validator-duties). Seven of the duties shape authored data:
 
 - `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON; a PATCH `fieldMask` path that names a body member (such as `feat.level`) names the target's body member, the same oneof case as the target, otherwise the patch clears the target's body and switches its kind.
 - `Effect.id` and `ChoiceSet.id` are unique within an `effects` list, an entity's or an `ItemVariant`'s, so `Ref.choiceId`, `Term.choiceId` and the other choice references are unambiguous (`GrantSpellcasting.id` is scoped differently: see "Reference conventions").
-- The choice references no layer resolves are checked by the S2 validator: `ChoicePreset.choiceId` and `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `GrantProficiency.choiceId`, the option-list `Term.choiceId` and the option slug in `Term.value`, and `AttributeChoice.fromDeity` (see the checklist).
+- The choice references no layer resolves are checked by the S2 validator: `ChoicePreset.choiceId` and `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `GrantProficiency.choiceId`, `WeaponMatch.fromChoice`, the choices of `WeaponConfig` and `ModifyItem.traitsChoice`, the option-list `Term.choiceId` and the option slug in `Term.value`, and `AttributeChoice.fromDeity` (see the checklist).
+- An item that goes into any slot but a `SLOT_KIND_STORAGE` slot or a mount sets `installsInto`.
+- A `GrantSlot` adds no `SLOT_KIND_UPGRADE` slot to a shield (protovalidate checks only the shield's own slots).
+- `GrantPlace.itemId` names an item the character is granted.
+- `GrantPlace.slot` names a slot of that item.
 
 ### Reference closure
 
 The closure is every entity id an entity or override refers to. The level-1 caster test checks exactly this list, and every item must resolve to an entity:
 
-Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`
+Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`, `unarmedAttackIds`
 
 (`parent.key` means `key` directly inside `parent`; `overrides` is `ConditionBody.overrides`.) In addition:
 
 - `Selector.key` when `target` is `SELECTOR_TARGET_SKILL`, `SELECTOR_TARGET_SPEED`, `SELECTOR_TARGET_STRIKE_ATTACK` or `SELECTOR_TARGET_STRIKE_DAMAGE`;
 - `Term.value` when `kind` is `TERM_KIND_SELF_CONDITION`, `TERM_KIND_HAS_ENTITY`, `TERM_KIND_WEAPON_GROUP` or `TERM_KIND_CHOICE_EQUALS`;
 - the `entityId` of a `PresetPick` and of a `GrantProficiency.redundantGrant` (a `GrantEntity`, so its `entityId` is already a key above);
-- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits` and `Term.value` for the `*_TRAIT` kinds;
+- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`, `ModifyItem.removeTraits`, `ModifyItem.addTraits`, `ChoiceOption.trait` and `Term.value` for the `*_TRAIT` kinds;
 - `trait.holy` and `trait.unholy` whenever a `GrantSanctification` effect is present (convention ids, no field names them).
 
-`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool` and `WeaponMatch`), `toggleId`, `Slot.id`, `WeaponMode.id`, `BuiltIn.id` and `ItemBody.exclusiveGroups` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
+`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool` and `WeaponMatch`), `damageTypeChoice`, `groupChoice`, `traitsChoice` (also on `ModifyItem`), `toggleId`, `Slot.id`, `GrantPlace.slot`, `WeaponMode.id`, `BuiltIn.id` and `ItemBody.exclusiveGroups` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
 
 ## Authoring examples
 
 A full level-1 caster, with vocabulary, progression, a variant that grants extra archetype feat slots (`variant.example-extra-feats`), ancestry, heritage, background, class, subclass, spells, a feat, a weapon and a PATCH override, is in [`test/fixtures/valid/l1-caster/bundle.yaml`](../test/fixtures/valid/l1-caster/bundle.yaml). Every fixture's text is made up and marked `TEXT_ORIGIN_ORIGINAL`.
 
 Each `Effect` carries an `activation`, an optional `when` predicate and exactly one `kind`. One example per kind:
+
+### `armorFamiliarity` (armor-familiarity)
+
+From `test/fixtures/valid/effect/armor-familiarity.yaml`. Medium armor counts as light and heavy armor as medium for proficiency.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+armorFamiliarity:
+  armor:
+    - categories:
+        - ARMOR_CATEGORY_MEDIUM
+        - ARMOR_CATEGORY_HEAVY
+```
+
+### `armorStrength` (armor-strength)
+
+From `test/fixtures/valid/effect/armor-strength.yaml`. Constitution also meets the armor's Strength threshold, and armor is lighter once Strength does.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+armorStrength:
+  penaltyAlternatives:
+    - ATTRIBUTE_CONSTITUTION
+  bonus: 2
+  reduceWornBulk: 1
+```
 
 ### `attributeBoosts` (attribute-boosts)
 
@@ -626,6 +828,30 @@ activation: ACTIVATION_PASSIVE
 attributeBoosts:
   chooseOneOf:
     - fromDeity: true
+```
+
+### `choiceSet` (choice-set-item-filter)
+
+From `test/fixtures/valid/effect/choice-set-item-filter.yaml`. A pick from the simple ranged weapons the character is already trained in.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+choiceSet:
+  id: example-weapon
+  prompt: Pick a weapon.
+  count:
+    constant: 1
+  filter:
+    kind: ENTITY_KIND_ITEM
+    rarity: RARITY_UNCOMMON
+    item:
+      kinds:
+        - ITEM_KIND_WEAPON
+      weapon:
+        - categories:
+            - WEAPON_CATEGORY_SIMPLE
+          range: WEAPON_RANGE_RANGED
+    minRank: PROFICIENCY_RANK_TRAINED
 ```
 
 ### `choiceSet` (choice-set-option-list)
@@ -735,6 +961,22 @@ grantEntity:
   entityId: feat.example-feat
 ```
 
+### `grantEntity` (grant-entity-item)
+
+From `test/fixtures/valid/effect/grant-entity-item.yaml`. Grants an item with its grade and place; the place gives its state.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantEntity:
+  entityId: item.example-optic
+  grade: ITEM_GRADE_TACTICAL
+  invested: true
+  place:
+    itemId: item.example-rig
+    slot: mount
+  charge: ITEM_CHARGE_FREE
+```
+
 ### `grantEntity` (grant-entity-preset-lore)
 
 From `test/fixtures/valid/effect/grant-entity-preset-lore.yaml`. Assurance-style: `presets` fill the granted entity's `assured-skill` choice with a Lore topic, so the player picks nothing for it.
@@ -796,6 +1038,19 @@ activation: ACTIVATION_PASSIVE
 grantFeatSlot:
   level: 3
   category: FEAT_CATEGORY_SKILL
+```
+
+### `grantHands` (grant-hands)
+
+From `test/fixtures/valid/effect/grant-hands.yaml`. A pair of hands that can hold light items but not wield them.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantHands:
+  add: 2
+  maxBulk:
+    kind: BULK_KIND_LIGHT
+  holdOnly: true
 ```
 
 ### `grantLanguage` (grant-language)
@@ -897,6 +1152,22 @@ grantSense:
   range: 60
 ```
 
+### `grantSlot` (grant-slot)
+
+From `test/fixtures/valid/effect/grant-slot.yaml`. A compartment in the character's own body.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantSlot:
+  slot:
+    id: pouch
+    kind: SLOT_KIND_STORAGE
+    capacityBulk:
+      kind: BULK_KIND_VALUE
+      value: 1
+  body: true
+```
+
 ### `grantSpellcasting` (grant-spellcasting)
 
 From `test/fixtures/valid/effect/grant-spellcasting.yaml`.
@@ -926,6 +1197,23 @@ From `test/fixtures/valid/effect/immunity.yaml`.
 activation: ACTIVATION_WHILE_INVESTED
 immunity:
   damageTypeId: damage-type.example-fire
+```
+
+### `mirrorProficiency` (mirror-proficiency)
+
+From `test/fixtures/valid/effect/mirror-proficiency.yaml`. Once a class feature makes the character expert in simple weapons, the rank applies to martial ones.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+mirrorProficiency:
+  from:
+    target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+    key: WEAPON_CATEGORY_SIMPLE
+  to:
+    target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+    key: WEAPON_CATEGORY_MARTIAL
+  minRank: PROFICIENCY_RANK_EXPERT
+  classFeaturesOnly: true
 ```
 
 ### `modifier` (modifier)
@@ -959,6 +1247,185 @@ modifier:
   value:
     constant: -1
   label: Example penalty
+```
+
+### `modifyItem` (modify-item-area)
+
+From `test/fixtures/valid/effect/modify-item-area.yaml`. An area attack beside the Strike of each melee weapon.
+
+```yaml
+id: example-sweep
+activation: ACTIVATION_PASSIVE
+label: Example Sweep
+modifyItem:
+  items:
+    weapon:
+      - range: WEAPON_RANGE_MELEE
+  area:
+    shape: AREA_SHAPE_BURST
+    sizeFromReach: true
+    save: AREA_SAVE_REFLEX
+    actions: 2
+```
+
+### `modifyItem` (modify-item-armor)
+
+From `test/fixtures/valid/effect/modify-item-armor.yaml`. The character's plates become heavy armor: the item bonus to AC goes up by 1, and the other numbers are replaced.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifyItem:
+  items:
+    itemIds:
+      - item.example-plates
+  armor:
+    category: ARMOR_CATEGORY_HEAVY
+    acBonusIncrease: 1
+    dexCap: 1
+    checkPenalty: 2
+    speedPenalty: 10
+    strengthRequirement: 3
+```
+
+### `modifyItem` (modify-item-bulk-grade)
+
+From `test/fixtures/valid/effect/modify-item-bulk-grade.yaml`. The feat's own shield gets lighter and one grade better.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifyItem:
+  items:
+    itemIds:
+      - item.example-scrap-shield
+  bulk:
+    kind: BULK_KIND_LIGHT
+  grade: ITEM_GRADE_TACTICAL
+```
+
+### `modifyItem` (modify-item-damage)
+
+From `test/fixtures/valid/effect/modify-item-damage.yaml`. A stronger unarmed attack of another damage type and group, with more range.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifyItem:
+  items:
+    itemIds:
+      - item.example-jaws
+  die: 8
+  dice: 2
+  damageTypeId: damage-type.example
+  groupId: weapon-group.example
+  rangeBonus: 10
+```
+
+### `modifyItem` (modify-item-extra-damage)
+
+From `test/fixtures/valid/effect/modify-item-extra-damage.yaml`. An installed upgrade adds a die of another damage type, and persistent damage that grows with level.
+
+```yaml
+activation: ACTIVATION_WHILE_EQUIPPED
+modifyItem:
+  items:
+    host: true
+  extraDamage:
+    - dice: 1
+      die: 6
+      damageTypeId: damage-type.example
+    - value:
+        levelTable:
+          entries:
+            - minLevel: 1
+              value:
+                constant: 1
+            - minLevel: 11
+              value:
+                constant: 2
+      damageTypeId: damage-type.example-other
+      persistent: true
+```
+
+### `modifyItem` (modify-item-firing)
+
+From `test/fixtures/valid/effect/modify-item-firing.yaml`. Area and automatic weapons can also make a Strike, and Auto-Fire reaches the whole range increment.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifyItem:
+  items:
+    weapon:
+      - traits:
+          - name: area
+          - name: automatic
+        traitsMatch: TRAIT_MODE_ANY
+  allowAreaStrike: true
+  fullRangeAutoFire: true
+```
+
+### `modifyItem` (modify-item-kickback)
+
+From `test/fixtures/valid/effect/modify-item-kickback.yaml`. The weapon an upgrade is installed in has no kickback penalty.
+
+```yaml
+activation: ACTIVATION_WHILE_EQUIPPED
+modifyItem:
+  items:
+    weapon:
+      - host: true
+  ignoreKickbackPenalty: true
+```
+
+### `modifyItem` (modify-item-shield)
+
+From `test/fixtures/valid/effect/modify-item-shield.yaml`. A shield that gives more AC when its user takes cover behind it.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifyItem:
+  items:
+    itemIds:
+      - item.example-plates
+  shield:
+    coverAcBonus: 4
+```
+
+### `modifyItem` (modify-item-strike-when)
+
+From `test/fixtures/valid/effect/modify-item-strike-when.yaml`. An unarmed attack that only works in one form.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifyItem:
+  items:
+    itemIds:
+      - item.example-claw
+  strikeWhen:
+    term:
+      kind: TERM_KIND_TOGGLE_ACTIVE
+      value: example-form
+```
+
+### `modifyItem` (modify-item-traits)
+
+From `test/fixtures/valid/effect/modify-item-traits.yaml`. Sets the value of a trait the item may already have, and adds the traits picked in a choice.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifyItem:
+  items:
+    armor:
+      - categories:
+          - ARMOR_CATEGORY_LIGHT
+          - ARMOR_CATEGORY_MEDIUM
+          - ARMOR_CATEGORY_HEAVY
+        traits:
+          - name: bulwark
+  removeTraits:
+    - name: bulwark
+  addTraits:
+    - name: bulwark
+      value: "4"
+  traitsChoice: example-traits
 ```
 
 ### `note` (note)
@@ -1018,6 +1485,16 @@ resource:
   recharge: RECHARGE_DAILY
 ```
 
+### `setSize` (set-size)
+
+From `test/fixtures/valid/effect/set-size.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+setSize:
+  size: SIZE_SMALL
+```
+
 ### `setSpeed` (set-speed)
 
 From `test/fixtures/valid/effect/set-speed.yaml`.
@@ -1057,4 +1534,103 @@ weakness:
   damageTypeId: damage-type.example-fire
   value:
     constant: 5
+```
+
+### `weaponFamiliarity` (weapon-familiarity)
+
+From `test/fixtures/valid/effect/weapon-familiarity.yaml`. Weapons with a trait count one category lower for proficiency.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+weaponFamiliarity:
+  weapon:
+    - traits:
+        - name: example
+    - itemIds:
+        - item.example-blade
+```
+
+### A configured weapon
+
+From `test/fixtures/valid/gear/configured-weapon.yaml`: a class feature whose own weapon takes its damage type, group and traits from the player's picks.
+
+```yaml
+id: class-feature.example-forged-weapon
+name: Example Forged Weapon
+rarity: RARITY_COMMON
+automation: AUTOMATION_FULL
+text:
+  - origin: TEXT_ORIGIN_ORIGINAL
+    markdown: You shape a weapon of light.
+classFeature:
+  level: 1
+effects:
+  - id: type
+    activation: ACTIVATION_PASSIVE
+    choiceSet:
+      id: example-type
+      prompt: Pick a damage type.
+      count:
+        constant: 1
+      explicit:
+        ids:
+          - damage-type.example
+          - damage-type.example-other
+  - id: group
+    activation: ACTIVATION_PASSIVE
+    choiceSet:
+      id: example-group
+      prompt: Pick a weapon group.
+      count:
+        constant: 1
+      filter:
+        kind: ENTITY_KIND_WEAPON_GROUP
+  - id: traits
+    activation: ACTIVATION_PASSIVE
+    choiceSet:
+      id: example-traits
+      prompt: Pick traits.
+      budget:
+        constant: 2
+      optionList:
+        options:
+          - id: sweep
+            label: Sweep
+            trait:
+              name: sweep
+          - id: reach
+            label: Reach
+            cost: 2
+            trait:
+              name: reach
+          - id: two-hand
+            label: Two-hand d10
+            cost: 2
+            trait:
+              name: two-hand
+              value: d10
+  - id: weapon
+    activation: ACTIVATION_PASSIVE
+    grantEntity:
+      entityId: item.example-forged-weapon
+      state: ITEM_STATE_WIELDED
+      weaponConfig:
+        damageTypeChoice: example-type
+        groupChoice: example-group
+        traitsChoice: example-traits
+  - id: attuned
+    activation: ACTIVATION_PASSIVE
+    when:
+      term:
+        kind: TERM_KIND_TOGGLE_ACTIVE
+        value: example-attunement
+    modifyItem:
+      items:
+        itemIds:
+          - item.example-forged-weapon
+      extraDamage:
+        - value:
+            ref:
+              kind: REF_KIND_WEAPON_DICE
+          damageTypeId: damage-type.example-other
 ```

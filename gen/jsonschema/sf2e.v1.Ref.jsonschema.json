@@ -58,12 +58,17 @@
             "REF_KIND_ITEM_GRADE",
             "REF_KIND_ITEM_LEVEL",
             "REF_KIND_CONDITION_VALUE",
-            "REF_KIND_KEY_ATTRIBUTE_MODIFIER"
+            "REF_KIND_KEY_ATTRIBUTE_MODIFIER",
+            "REF_KIND_FREE_HANDS",
+            "REF_KIND_HANDS",
+            "REF_KIND_WEAPON_DICE",
+            "REF_KIND_TRACKING",
+            "REF_KIND_RESILIENCE"
           ],
           "type": "string"
         },
         {
-          "maximum": 7,
+          "maximum": 12,
           "minimum": 1,
           "type": "integer"
         }

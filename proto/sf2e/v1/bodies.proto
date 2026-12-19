@@ -58,6 +58,29 @@ message AncestryBody {
     },
     (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"
   ];
+  // How many hands the ancestry has. Unset means 2.
+  int32 hands = 7 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Skittermander",
+          "Six-Armed"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (buf.validate.field).int32.gte = 0
+  ];
 }
 
 // A heritage. Without an ancestry it is a versatile heritage.
@@ -601,6 +624,51 @@ message ProgressionBody {
     },
     (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
   ];
+  // How many implants a character can have, before `SELECTOR_TARGET_AUGMENTATION_LIMIT` modifiers.
+  int32 implant_limit = 10 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Augmentations",
+          "Implantation",
+          "Implant Limit"
+        ]
+      }
+    },
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How many magic items a character can have invested.
+  int32 invested_limit = 11 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Investing Magic Items"
+        ]
+      }
+    },
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The unarmed attacks every character has, such as a fist.
+  repeated string unarmed_attack_ids = 12 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Descriptions",
+          "Advanced Ranged Weapons",
+          "Unarmed Attacks"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
 }
 
 // A rules variant. Its changes are the entity's effects.
@@ -615,6 +683,32 @@ message VariantBody {
       ]
     }
   };
+
+  // Under this variant, items give no item bonus to a statistic or to damage dice, other than armor's
+  // item bonus to AC.
+  bool removes_item_bonuses = 1 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder GM Core"
+        headings: [
+          "Building Games",
+          "Variant Rules",
+          "Automatic Bonus Progression"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder GM Core"
+        headings: [
+          "Building Games",
+          "Variant Rules",
+          "Automatic Bonus Progression",
+          "Adjusting Items and Treasure"
+        ]
+      }
+    }
+  ];
 }
 
 // A spell.

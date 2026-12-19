@@ -1,0 +1,33 @@
+{
+  "$id": "sf2e.v1.ExtraDamage.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Damage added to a weapon's attacks: dice of one size, a value, or both.",
+  "properties": {
+    "damageTypeId": {
+      "description": "Unset means the weapon's own damage type.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "dice": {
+      "description": "The number of dice, set together with `die`.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "die": {
+      "description": "The number of sides of each die.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "persistent": {
+      "type": "boolean"
+    },
+    "value": {
+      "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    }
+  },
+  "title": "Extra Damage",
+  "type": "object"
+}

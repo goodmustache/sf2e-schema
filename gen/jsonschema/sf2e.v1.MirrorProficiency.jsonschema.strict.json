@@ -1,0 +1,36 @@
+{
+  "$id": "sf2e.v1.MirrorProficiency.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Gives the statistic `to` at least the rank of `from`. It reads no rank that\n another mirror gave.",
+  "properties": {
+    "classFeaturesOnly": {
+      "description": "Only ranks of `from` that class features gave count.",
+      "type": "boolean"
+    },
+    "from": {
+      "$ref": "sf2e.v1.Selector.jsonschema.strict.json"
+    },
+    "minRank": {
+      "description": "Nothing is given until `from` has this rank. Unset means any rank.",
+      "enum": [
+        "PROFICIENCY_RANK_UNTRAINED",
+        "PROFICIENCY_RANK_TRAINED",
+        "PROFICIENCY_RANK_EXPERT",
+        "PROFICIENCY_RANK_MASTER",
+        "PROFICIENCY_RANK_LEGENDARY"
+      ],
+      "title": "Proficiency Rank",
+      "type": "string"
+    },
+    "to": {
+      "$ref": "sf2e.v1.Selector.jsonschema.strict.json"
+    }
+  },
+  "required": [
+    "from",
+    "to"
+  ],
+  "title": "Mirror Proficiency",
+  "type": "object"
+}

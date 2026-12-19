@@ -4,6 +4,12 @@
   "additionalProperties": false,
   "description": "One rule applied by an entity.",
   "patternProperties": {
+    "^(armor_familiarity)$": {
+      "$ref": "sf2e.v1.ArmorFamiliarity.jsonschema.json"
+    },
+    "^(armor_strength)$": {
+      "$ref": "sf2e.v1.ArmorStrength.jsonschema.json"
+    },
     "^(attribute_boosts)$": {
       "$ref": "sf2e.v1.AttributeBoosts.jsonschema.json"
     },
@@ -19,6 +25,9 @@
     "^(grant_feat_slot)$": {
       "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.json"
     },
+    "^(grant_hands)$": {
+      "$ref": "sf2e.v1.GrantHands.jsonschema.json"
+    },
     "^(grant_language)$": {
       "$ref": "sf2e.v1.GrantLanguage.jsonschema.json"
     },
@@ -31,8 +40,20 @@
     "^(grant_sense)$": {
       "$ref": "sf2e.v1.GrantSense.jsonschema.json"
     },
+    "^(grant_slot)$": {
+      "$ref": "sf2e.v1.GrantSlot.jsonschema.json"
+    },
     "^(grant_spellcasting)$": {
       "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.json"
+    },
+    "^(mirror_proficiency)$": {
+      "$ref": "sf2e.v1.MirrorProficiency.jsonschema.json"
+    },
+    "^(modify_item)$": {
+      "$ref": "sf2e.v1.ModifyItem.jsonschema.json"
+    },
+    "^(set_size)$": {
+      "$ref": "sf2e.v1.SetSize.jsonschema.json"
     },
     "^(set_speed)$": {
       "$ref": "sf2e.v1.SetSpeed.jsonschema.json"
@@ -41,6 +62,9 @@
       "description": "Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).\n A local slug.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
+    },
+    "^(weapon_familiarity)$": {
+      "$ref": "sf2e.v1.WeaponFamiliarity.jsonschema.json"
     }
   },
   "properties": {
@@ -52,17 +76,24 @@
             "ACTIVATION_TOGGLED",
             "ACTIVATION_WHILE_EQUIPPED",
             "ACTIVATION_WHILE_INVESTED",
-            "ACTIVATION_WHILE_WIELDED"
+            "ACTIVATION_WHILE_WIELDED",
+            "ACTIVATION_WHILE_HELD"
           ],
           "type": "string"
         },
         {
-          "maximum": 5,
+          "maximum": 6,
           "minimum": 1,
           "type": "integer"
         }
       ],
       "title": "Activation"
+    },
+    "armorFamiliarity": {
+      "$ref": "sf2e.v1.ArmorFamiliarity.jsonschema.json"
+    },
+    "armorStrength": {
+      "$ref": "sf2e.v1.ArmorStrength.jsonschema.json"
     },
     "attributeBoosts": {
       "$ref": "sf2e.v1.AttributeBoosts.jsonschema.json"
@@ -79,6 +110,9 @@
     "grantFeatSlot": {
       "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.json"
     },
+    "grantHands": {
+      "$ref": "sf2e.v1.GrantHands.jsonschema.json"
+    },
     "grantLanguage": {
       "$ref": "sf2e.v1.GrantLanguage.jsonschema.json"
     },
@@ -90,6 +124,9 @@
     },
     "grantSense": {
       "$ref": "sf2e.v1.GrantSense.jsonschema.json"
+    },
+    "grantSlot": {
+      "$ref": "sf2e.v1.GrantSlot.jsonschema.json"
     },
     "grantSpellcasting": {
       "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.json"
@@ -103,11 +140,17 @@
       "$ref": "sf2e.v1.Immunity.jsonschema.json"
     },
     "label": {
-      "description": "Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.",
+      "description": "The display label of a toggle (ACTIVATION_TOGGLED), or the name of the area\n attack a `ModifyItem` with `area` adds, which is the entity's name when this\n is unset. Unused for other effects.",
       "type": "string"
+    },
+    "mirrorProficiency": {
+      "$ref": "sf2e.v1.MirrorProficiency.jsonschema.json"
     },
     "modifier": {
       "$ref": "sf2e.v1.Modifier.jsonschema.json"
+    },
+    "modifyItem": {
+      "$ref": "sf2e.v1.ModifyItem.jsonschema.json"
     },
     "note": {
       "$ref": "sf2e.v1.Note.jsonschema.json"
@@ -117,6 +160,9 @@
     },
     "resource": {
       "$ref": "sf2e.v1.Resource.jsonschema.json"
+    },
+    "setSize": {
+      "$ref": "sf2e.v1.SetSize.jsonschema.json"
     },
     "setSpeed": {
       "$ref": "sf2e.v1.SetSpeed.jsonschema.json"
@@ -128,6 +174,9 @@
     },
     "weakness": {
       "$ref": "sf2e.v1.DamageAdjustment.jsonschema.json"
+    },
+    "weaponFamiliarity": {
+      "$ref": "sf2e.v1.WeaponFamiliarity.jsonschema.json"
     },
     "when": {
       "$ref": "sf2e.v1.Predicate.jsonschema.json",

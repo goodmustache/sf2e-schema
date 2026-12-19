@@ -1,0 +1,12 @@
+# Grants an item with its grade and place; the place gives its state.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: item.example-optic
+    grade: ITEM_GRADE_TACTICAL
+    invested: true
+    place:
+      itemId: item.example-rig
+      slot: mount
+    charge: ITEM_CHARGE_FREE

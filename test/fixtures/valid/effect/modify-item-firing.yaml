@@ -1,0 +1,13 @@
+# Area and automatic weapons can also make a Strike, and Auto-Fire reaches the whole range increment.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifyItem:
+    items:
+      weapon:
+        - traits:
+            - name: area
+            - name: automatic
+          traitsMatch: TRAIT_MODE_ANY
+    allowAreaStrike: true
+    fullRangeAutoFire: true

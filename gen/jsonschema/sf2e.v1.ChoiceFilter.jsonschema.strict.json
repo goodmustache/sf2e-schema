@@ -4,6 +4,10 @@
   "additionalProperties": false,
   "description": "Selects the entities a choice may pick from.",
   "properties": {
+    "item": {
+      "$ref": "sf2e.v1.ItemMatch.jsonschema.strict.json",
+      "description": "The items the choice offers."
+    },
     "kind": {
       "description": "The kind of entity the choice picks.",
       "enum": [
@@ -40,6 +44,22 @@
     },
     "maxLevel": {
       "$ref": "sf2e.v1.Expr.jsonschema.strict.json"
+    },
+    "minRank": {
+      "description": "Offers only weapons and armor in which the character already has this rank\n or a higher one.",
+      "enum": [
+        "PROFICIENCY_RANK_UNTRAINED",
+        "PROFICIENCY_RANK_TRAINED",
+        "PROFICIENCY_RANK_EXPERT",
+        "PROFICIENCY_RANK_MASTER",
+        "PROFICIENCY_RANK_LEGENDARY"
+      ],
+      "title": "Proficiency Rank",
+      "type": "string"
+    },
+    "owned": {
+      "description": "The pick is one of the items the character owns, not an entry of the rules.",
+      "type": "boolean"
     },
     "rarity": {
       "enum": [

@@ -35,6 +35,88 @@ enum WeaponRange {
   WEAPON_RANGE_RANGED = 2;
 }
 
+// How a character has an item.
+enum ItemState {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Carrying and Using Items"
+      ]
+    }
+  };
+  ITEM_STATE_UNSPECIFIED = 0;
+  // On the body, such as armor or a garment.
+  ITEM_STATE_WORN = 1 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Carrying and Using Items"
+      ]
+    }
+  }];
+  // In hand, but not ready to use.
+  ITEM_STATE_HELD = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Carrying and Using Items"
+      ]
+    }
+  }];
+  // Held in the hands it needs, ready to use.
+  ITEM_STATE_WIELDED = 3 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Items and Sizes",
+          "Wielding Items"
+        ]
+      }
+    }
+  ];
+  // Stowed on the character, or a granted weapon that isn't manifested: it takes no hand and makes no
+  // Strike.
+  ITEM_STATE_CARRIED = 4 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "a granted weapon that is carried is dormant, so it frees the hand and has no Strike (RULING-039)."}
+  ];
+  ITEM_STATE_IMPLANTED = 5 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Augmentations",
+        "Implantation"
+      ]
+    }
+  }];
+  // Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect.
+  ITEM_STATE_ELSEWHERE = 6 [(enum_value_annotations) = {modelling_choice: "the book gives no rules for an item left behind; it stays in the character's inventory and changes nothing (RULING-021)."}];
+}
+
 // How a match combines its traits. Unset means `TRAIT_MODE_ANY`.
 enum TraitMode {
   option (enum_annotations) = {modelling_choice: "ANY and ALL are this schema's way to combine the traits of a match; the book has no such rule."};
@@ -572,6 +654,9 @@ message WeaponMatch {
 // Picks armor. Its fields combine as they do in `WeaponMatch`.
 message ArmorMatch {
   option (message_annotations) = {modelling_choice: "effects describe the armor they reach in prose; a match states the same conditions as fields."};
+  // Empty matches armor of every category, a flight suit included. An effect
+  // that needs armor worn lists light, medium and heavy, and its gear term names
+  // ITEM_STATE_WORN.
   repeated ArmorCategory categories = 1 [
     (field_annotations) = {
       rules: {

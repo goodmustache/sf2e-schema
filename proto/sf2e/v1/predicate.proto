@@ -7,6 +7,7 @@ import "buf/validate/validate.proto";
 import "sf2e/v1/annotation.proto";
 import "sf2e/v1/common.proto";
 import "sf2e/v1/expr.proto";
+import "sf2e/v1/match.proto";
 import "sf2e/v1/selector.proto";
 
 // What a Term tests.
@@ -21,7 +22,10 @@ enum TermKind {
   TERM_KIND_ITEM_TRAIT = 7;
   TERM_KIND_WEAPON_GROUP = 8;
   TERM_KIND_WEAPON_CATEGORY = 9;
-  TERM_KIND_ARMOR_CATEGORY = 10;
+  // Outside an attack, the category of the armor that counts for AC, and
+  // unarmored when none does. In a prerequisite it can't be checked, because it
+  // depends on what the character wears at the time.
+  TERM_KIND_ARMOR_CATEGORY = 10 [(enum_value_annotations) = {modelling_choice: "the armor a character wears changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified (RULING-060)."}];
   TERM_KIND_TARGET_TRAIT = 11;
   TERM_KIND_CHOICE_EQUALS = 12;
   TERM_KIND_TOGGLE_ACTIVE = 13;
@@ -41,6 +45,35 @@ enum TermKind {
     },
     (enum_value_annotations) = {modelling_choice: "tests whether any entity of an EntityKind is granted (\"you worship a deity\"), without naming the entity."}
   ];
+  // Whether an item the character has matches `Term.items` in one of `Term.states`.
+  TERM_KIND_GEAR = 16 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Ancestries",
+          "Kalo",
+          "Kalo Ancestry Feats",
+          "1st Level",
+          "Check It Out!"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "what a character does with an item changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified (RULING-060)."}
+  ];
+  // Whether the character has the size `Term.size`.
+  TERM_KIND_SIZE = 17 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Galaxy Guide"
+      headings: [
+        "Ancestries",
+        "Astrazoan",
+        "Astrazoan Ancestry Feats",
+        "1st Level",
+        "Shifting Smuggler"
+      ]
+    }
+  }];
 }
 
 // A comparison operator.
@@ -82,9 +115,10 @@ message Term {
     }
   ];
   // The tested value; its format depends on `kind` (see docs/model.md,
-  // "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For
-  // TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`); for
-  // TERM_KIND_CHOICE_OPTION it is the picked option's slug.
+  // "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST,
+  // TERM_KIND_HAS_KIND, TERM_KIND_GEAR and TERM_KIND_SIZE, which have their own
+  // fields. For TERM_KIND_CHOICE_EQUALS it is the picked entity id (see
+  // `choice_id`); for TERM_KIND_CHOICE_OPTION it is the picked option's slug.
   string value = 2;
   // The statistic, for TERM_KIND_PROFICIENCY_AT_LEAST.
   Selector selector = 3;
@@ -96,6 +130,7 @@ message Term {
   // The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS and
   // TERM_KIND_CHOICE_OPTION. A local slug naming a ChoiceSet in the same
   // entity; `value` is the entity id (or option slug) the pick must equal.
+  // For TERM_KIND_GEAR, narrows the term to the owned item picked there.
   string choice_id = 5 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   // The kind of entity whose presence is tested, for TERM_KIND_HAS_KIND (and only then): true when
   // any granted entity has this kind. Typed, so a misspelling fails validation.
@@ -103,7 +138,60 @@ message Term {
     defined_only: true
     not_in: [0]
   }];
+  // The items tested, for TERM_KIND_GEAR (and only then).
+  ItemMatch items = 7;
+  // The states an item may be in, for TERM_KIND_GEAR. Empty means any state but
+  // ITEM_STATE_ELSEWHERE.
+  repeated ItemState states = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // The character's size, for TERM_KIND_SIZE (and only then).
+  Size size = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Ancestries",
+          "Astrazoan",
+          "Astrazoan Ancestry Feats",
+          "1st Level",
+          "Shifting Smuggler"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
 
+  option (buf.validate.message).cel = {
+    id: "term.items_matches"
+    message: "items is set exactly when kind is TERM_KIND_GEAR"
+    expression: "has(this.items) == (this.kind == 16)"
+  };
+  option (buf.validate.message).cel = {
+    id: "term.size_matches"
+    message: "size is set exactly when kind is TERM_KIND_SIZE"
+    expression: "has(this.size) == (this.kind == 17)"
+  };
+  option (buf.validate.message).cel = {
+    id: "term.states_need_gear"
+    message: "states is valid only when kind is TERM_KIND_GEAR"
+    expression: "size(this.states) == 0 || this.kind == 16"
+  };
   option (buf.validate.message).cel = {
     id: "term.entity_kind_matches"
     message: "entity_kind is set exactly when kind is TERM_KIND_HAS_KIND"

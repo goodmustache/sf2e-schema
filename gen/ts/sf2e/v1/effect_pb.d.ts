@@ -8,9 +8,10 @@ import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2"
 import type { Message } from "@bufbuild/protobuf";
 import type { Predicate } from "./predicate_pb.js";
 import type { Selector } from "./selector_pb.js";
-import type { Attribute, BonusType, EntityKind, FeatCategory, ProficiencyRank, Rarity } from "./common_pb.js";
+import type { ArmorCategory, Attribute, BonusType, Bulk, EntityKind, FeatCategory, ItemGrade, ProficiencyRank, Rarity, Size, Trait } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
 import type { TextBlock } from "./text_pb.js";
+import type { AreaStats, ArmorMatch, ItemMatch, ItemState, Slot, WeaponMatch } from "./match_pb.js";
 
 /**
  * Describes the file sf2e/v1/effect.proto.
@@ -43,7 +44,9 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
   activation: Activation;
 
   /**
-   * Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.
+   * The display label of a toggle (ACTIVATION_TOGGLED), or the name of the area
+   * attack a `ModifyItem` with `area` adds, which is the entity's name when this
+   * is unset. Unused for other effects.
    *
    * @generated from field: string label = 4;
    */
@@ -162,6 +165,54 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
      */
     value: GrantFeatPool;
     case: "grantFeatPool";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantSlot grant_slot = 27;
+     */
+    value: GrantSlot;
+    case: "grantSlot";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.ModifyItem modify_item = 28;
+     */
+    value: ModifyItem;
+    case: "modifyItem";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.WeaponFamiliarity weapon_familiarity = 29;
+     */
+    value: WeaponFamiliarity;
+    case: "weaponFamiliarity";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.ArmorFamiliarity armor_familiarity = 30;
+     */
+    value: ArmorFamiliarity;
+    case: "armorFamiliarity";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.MirrorProficiency mirror_proficiency = 31;
+     */
+    value: MirrorProficiency;
+    case: "mirrorProficiency";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantHands grant_hands = 32;
+     */
+    value: GrantHands;
+    case: "grantHands";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.SetSize set_size = 33;
+     */
+    value: SetSize;
+    case: "setSize";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.ArmorStrength armor_strength = 34;
+     */
+    value: ArmorStrength;
+    case: "armorStrength";
   } | { case: undefined; value?: undefined };
 };
 
@@ -265,9 +316,71 @@ export declare type GrantEntity = Message<"sf2e.v1.GrantEntity"> & {
   /**
    * The granted entity is granted even when its prerequisites are not met.
    *
+   * The fields below apply only to a granted item.
+   *
    * @generated from field: bool ignore_prerequisites = 4;
    */
   ignorePrerequisites: boolean;
+
+  /**
+   * How the character has the item. Unset, an item with `place` takes its state
+   * from that place, and any other is implanted for an augmentation, worn for
+   * armor, wielded for an unarmed attack (which takes no hand) and carried for
+   * anything else. docs/model.md gives the state for each place. With `place`,
+   * it can only be ITEM_STATE_WIELDED or ITEM_STATE_CARRIED, which say whether an
+   * item in a slot with `wield_hands` is deployed.
+   *
+   * @generated from field: sf2e.v1.ItemState state = 5;
+   */
+  state: ItemState;
+
+  /**
+   * The item's grade. Unset means the item's default grade (`ItemBody.variants`).
+   *
+   * @generated from field: sf2e.v1.ItemGrade grade = 6;
+   */
+  grade: ItemGrade;
+
+  /**
+   * @generated from field: bool invested = 7;
+   */
+  invested: boolean;
+
+  /**
+   * Where the item sits. Unset means in no slot.
+   *
+   * @generated from field: sf2e.v1.GrantPlace place = 8;
+   */
+  place?: GrantPlace | undefined;
+
+  /**
+   * This copy is an item of its own. Without it, granted copies with the same
+   * item, grade and configured choices are one item.
+   *
+   * @generated from field: bool separate = 9;
+   */
+  separate: boolean;
+
+  /**
+   * The item doesn't count against the implant limit.
+   *
+   * @generated from field: bool implant_exempt = 10;
+   */
+  implantExempt: boolean;
+
+  /**
+   * What the item costs. Unset means ITEM_CHARGE_FREE.
+   *
+   * @generated from field: sf2e.v1.ItemCharge charge = 11;
+   */
+  charge: ItemCharge;
+
+  /**
+   * The choices that configure a granted weapon.
+   *
+   * @generated from field: sf2e.v1.WeaponConfig weapon_config = 12;
+   */
+  weaponConfig?: WeaponConfig | undefined;
 };
 
 /**
@@ -275,6 +388,83 @@ export declare type GrantEntity = Message<"sf2e.v1.GrantEntity"> & {
  * Use `create(GrantEntitySchema)` to create a new message.
  */
 export declare const GrantEntitySchema: GenMessage<GrantEntity>;
+
+/**
+ * Where a granted item sits.
+ *
+ * @generated from message sf2e.v1.GrantPlace
+ */
+export declare type GrantPlace = Message<"sf2e.v1.GrantPlace"> & {
+  /**
+   * @generated from oneof sf2e.v1.GrantPlace.host
+   */
+  host: {
+    /**
+     * @generated from field: bool body = 1;
+     */
+    value: boolean;
+    case: "body";
+  } | {
+    /**
+     * An item the character is granted, by this entity or any other. When several
+     * granted items have this id, it is the first one in application order.
+     *
+     * @generated from field: string item_id = 2;
+     */
+    value: string;
+    case: "itemId";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * The `Slot.id` in the host, needed only when several of its slots fit.
+   *
+   * @generated from field: string slot = 3;
+   */
+  slot: string;
+};
+
+/**
+ * Describes the message sf2e.v1.GrantPlace.
+ * Use `create(GrantPlaceSchema)` to create a new message.
+ */
+export declare const GrantPlaceSchema: GenMessage<GrantPlace>;
+
+/**
+ * The choices of the granting entity that configure a weapon it grants. Each is
+ * the id of a `ChoiceSet` of that entity (a local slug). Unset keeps the
+ * weapon's own value.
+ *
+ * @generated from message sf2e.v1.WeaponConfig
+ */
+export declare type WeaponConfig = Message<"sf2e.v1.WeaponConfig"> & {
+  /**
+   * Picks the damage type.
+   *
+   * @generated from field: string damage_type_choice = 1;
+   */
+  damageTypeChoice: string;
+
+  /**
+   * Picks the weapon group.
+   *
+   * @generated from field: string group_choice = 2;
+   */
+  groupChoice: string;
+
+  /**
+   * Picks from an `OptionList`; each picked option's `trait` is added to the
+   * weapon.
+   *
+   * @generated from field: string traits_choice = 3;
+   */
+  traitsChoice: string;
+};
+
+/**
+ * Describes the message sf2e.v1.WeaponConfig.
+ * Use `create(WeaponConfigSchema)` to create a new message.
+ */
+export declare const WeaponConfigSchema: GenMessage<WeaponConfig>;
 
 /**
  * A fixed pick for one choice of the entity a `GrantEntity` grants. Exactly one
@@ -555,6 +745,14 @@ export declare type ChoiceOption = Message<"sf2e.v1.ChoiceOption"> & {
    * @generated from field: sf2e.v1.Predicate when = 4;
    */
   when?: Predicate | undefined;
+
+  /**
+   * The trait this option adds to a weapon, for `WeaponConfig.traits_choice` and
+   * `ModifyItem.traits_choice`.
+   *
+   * @generated from field: sf2e.v1.Trait trait = 5;
+   */
+  trait?: Trait | undefined;
 };
 
 /**
@@ -606,9 +804,33 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
   /**
    * Matches spells whose `traditions` contain this tradition id.
    *
+   * The fields below are valid only when `kind` is ENTITY_KIND_ITEM.
+   *
    * @generated from field: string tradition_id = 8;
    */
   traditionId: string;
+
+  /**
+   * The items the choice offers.
+   *
+   * @generated from field: sf2e.v1.ItemMatch item = 9;
+   */
+  item?: ItemMatch | undefined;
+
+  /**
+   * The pick is one of the items the character owns, not an entry of the rules.
+   *
+   * @generated from field: bool owned = 10;
+   */
+  owned: boolean;
+
+  /**
+   * Offers only weapons and armor in which the character already has this rank
+   * or a higher one.
+   *
+   * @generated from field: sf2e.v1.ProficiencyRank min_rank = 11;
+   */
+  minRank: ProficiencyRank;
 };
 
 /**
@@ -1058,6 +1280,534 @@ export declare type GrantFeatPool = Message<"sf2e.v1.GrantFeatPool"> & {
 export declare const GrantFeatPoolSchema: GenMessage<GrantFeatPool>;
 
 /**
+ * Adds a slot to one target. A granted slot replaces an earlier slot of the same
+ * target with the same `Slot.id`.
+ *
+ * @generated from message sf2e.v1.GrantSlot
+ */
+export declare type GrantSlot = Message<"sf2e.v1.GrantSlot"> & {
+  /**
+   * @generated from field: sf2e.v1.Slot slot = 1;
+   */
+  slot?: Slot | undefined;
+
+  /**
+   * @generated from oneof sf2e.v1.GrantSlot.target
+   */
+  target: {
+    /**
+     * @generated from field: bool body = 2;
+     */
+    value: boolean;
+    case: "body";
+  } | {
+    /**
+     * The armor that counts for the character's AC, a flight suit included when
+     * it is that armor.
+     *
+     * @generated from field: bool worn_armor = 3;
+     */
+    value: boolean;
+    case: "wornArmor";
+  } | {
+    /**
+     * Every item that matches.
+     *
+     * @generated from field: sf2e.v1.ItemMatch items = 4;
+     */
+    value: ItemMatch;
+    case: "items";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.GrantSlot.
+ * Use `create(GrantSlotSchema)` to create a new message.
+ */
+export declare const GrantSlotSchema: GenMessage<GrantSlot>;
+
+/**
+ * Changes every item that `items` matches. An unset field changes nothing, and
+ * the effects that match an item apply one after another. docs/model.md gives
+ * the order.
+ *
+ * @generated from message sf2e.v1.ModifyItem
+ */
+export declare type ModifyItem = Message<"sf2e.v1.ModifyItem"> & {
+  /**
+   * @generated from field: sf2e.v1.ItemMatch items = 1;
+   */
+  items?: ItemMatch | undefined;
+
+  /**
+   * Applied before `add_traits`. A trait matches by name, and by value too when
+   * the value is set.
+   *
+   * @generated from field: repeated sf2e.v1.Trait remove_traits = 2;
+   */
+  removeTraits: Trait[];
+
+  /**
+   * A trait the item already has keeps its value.
+   *
+   * @generated from field: repeated sf2e.v1.Trait add_traits = 3;
+   */
+  addTraits: Trait[];
+
+  /**
+   * The id of a `ChoiceSet` of the same entity (a local slug) with an
+   * `OptionList`: each picked option's `trait` is added.
+   *
+   * @generated from field: string traits_choice = 4;
+   */
+  traitsChoice: string;
+
+  /**
+   * Replaces the number of sides of the weapon's damage dice.
+   *
+   * @generated from field: int32 die = 5;
+   */
+  die: number;
+
+  /**
+   * How many steps the damage die goes up. However many steps apply, it goes up
+   * one step at most, and never past d12.
+   *
+   * @generated from field: int32 die_steps = 6;
+   */
+  dieSteps: number;
+
+  /**
+   * Replaces the number of weapon damage dice.
+   *
+   * @generated from field: int32 dice = 7;
+   */
+  dice: number;
+
+  /**
+   * Replaces the damage type.
+   *
+   * @generated from field: string damage_type_id = 8;
+   */
+  damageTypeId: string;
+
+  /**
+   * Replaces the weapon group.
+   *
+   * @generated from field: string group_id = 9;
+   */
+  groupId: string;
+
+  /**
+   * Added to the range increment, in feet.
+   *
+   * @generated from field: int32 range_bonus = 10;
+   */
+  rangeBonus: number;
+
+  /**
+   * Added to the weapon's attacks.
+   *
+   * @generated from field: repeated sf2e.v1.ExtraDamage extra_damage = 11;
+   */
+  extraDamage: ExtraDamage[];
+
+  /**
+   * @generated from field: sf2e.v1.ArmorChange armor = 12;
+   */
+  armor?: ArmorChange | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.ShieldChange shield = 13;
+   */
+  shield?: ShieldChange | undefined;
+
+  /**
+   * Replaces the item's Bulk.
+   *
+   * @generated from field: sf2e.v1.Bulk bulk = 14;
+   */
+  bulk?: Bulk | undefined;
+
+  /**
+   * Replaces the item's grade. It is settled before items are placed in each
+   * other. On a granted item it changes the statistics, never which `effects`,
+   * `slots`, `built_in` or `traits` the item has: those come from the grade its
+   * grant gives, or the one the character file records. A bought item takes
+   * everything from the new grade.
+   *
+   * @generated from field: sf2e.v1.ItemGrade grade = 15;
+   */
+  grade: ItemGrade;
+
+  /**
+   * No penalty for firing a kickback weapon with too little Strength.
+   *
+   * @generated from field: bool ignore_kickback_penalty = 16;
+   */
+  ignoreKickbackPenalty: boolean;
+
+  /**
+   * The wielder can make a Strike with an area or automatic weapon.
+   *
+   * @generated from field: bool allow_area_strike = 17;
+   */
+  allowAreaStrike: boolean;
+
+  /**
+   * Auto-Fire covers the weapon's whole range increment, not half of it.
+   *
+   * @generated from field: bool full_range_auto_fire = 18;
+   */
+  fullRangeAutoFire: boolean;
+
+  /**
+   * Adds one area attack, named by `Effect.label`, beside the Strike of each
+   * matched mode. On a launcher only its shape and size are read: each grenade
+   * gets a second attack with them and with the rest of the grenade's and
+   * launcher's statistics. A cone or line starts from the character, and its
+   * size replaces the launcher's range; a burst is placed within that range.
+   *
+   * @generated from field: sf2e.v1.AreaStats area = 19;
+   */
+  area?: AreaStats | undefined;
+
+  /**
+   * The matched attack can be made only while this holds.
+   *
+   * @generated from field: sf2e.v1.Predicate strike_when = 20;
+   */
+  strikeWhen?: Predicate | undefined;
+};
+
+/**
+ * Describes the message sf2e.v1.ModifyItem.
+ * Use `create(ModifyItemSchema)` to create a new message.
+ */
+export declare const ModifyItemSchema: GenMessage<ModifyItem>;
+
+/**
+ * Damage added to a weapon's attacks: dice of one size, a value, or both.
+ *
+ * @generated from message sf2e.v1.ExtraDamage
+ */
+export declare type ExtraDamage = Message<"sf2e.v1.ExtraDamage"> & {
+  /**
+   * The number of dice, set together with `die`.
+   *
+   * @generated from field: int32 dice = 1;
+   */
+  dice: number;
+
+  /**
+   * The number of sides of each die.
+   *
+   * @generated from field: int32 die = 2;
+   */
+  die: number;
+
+  /**
+   * @generated from field: sf2e.v1.Expr value = 3;
+   */
+  value?: Expr | undefined;
+
+  /**
+   * Unset means the weapon's own damage type.
+   *
+   * @generated from field: string damage_type_id = 4;
+   */
+  damageTypeId: string;
+
+  /**
+   * @generated from field: bool persistent = 5;
+   */
+  persistent: boolean;
+};
+
+/**
+ * Describes the message sf2e.v1.ExtraDamage.
+ * Use `create(ExtraDamageSchema)` to create a new message.
+ */
+export declare const ExtraDamageSchema: GenMessage<ExtraDamage>;
+
+/**
+ * Changes to armor statistics. `ac_bonus_increase` is added; every other field
+ * replaces the armor's own value. Penalties are positive, as in `ArmorStats`.
+ *
+ * @generated from message sf2e.v1.ArmorChange
+ */
+export declare type ArmorChange = Message<"sf2e.v1.ArmorChange"> & {
+  /**
+   * Replaces the category.
+   *
+   * @generated from field: sf2e.v1.ArmorCategory category = 1;
+   */
+  category: ArmorCategory;
+
+  /**
+   * Added to the armor's item bonus to AC, after the increase its grade gives.
+   * Several increases add up.
+   *
+   * @generated from field: int32 ac_bonus_increase = 2;
+   */
+  acBonusIncrease: number;
+
+  /**
+   * Replaces the Dexterity cap.
+   *
+   * @generated from field: int32 dex_cap = 3;
+   */
+  dexCap: number;
+
+  /**
+   * Replaces the check penalty.
+   *
+   * @generated from field: int32 check_penalty = 4;
+   */
+  checkPenalty: number;
+
+  /**
+   * Replaces the Speed penalty, in feet.
+   *
+   * @generated from field: int32 speed_penalty = 5;
+   */
+  speedPenalty: number;
+
+  /**
+   * Replaces the Strength modifier needed to avoid the check and speed penalties.
+   *
+   * @generated from field: int32 strength_requirement = 6;
+   */
+  strengthRequirement: number;
+};
+
+/**
+ * Describes the message sf2e.v1.ArmorChange.
+ * Use `create(ArmorChangeSchema)` to create a new message.
+ */
+export declare const ArmorChangeSchema: GenMessage<ArmorChange>;
+
+/**
+ * New shield statistics.
+ *
+ * @generated from message sf2e.v1.ShieldChange
+ */
+export declare type ShieldChange = Message<"sf2e.v1.ShieldChange"> & {
+  /**
+   * Replaces `ShieldStats.cover_ac_bonus`.
+   *
+   * @generated from field: int32 cover_ac_bonus = 1;
+   */
+  coverAcBonus: number;
+};
+
+/**
+ * Describes the message sf2e.v1.ShieldChange.
+ * Use `create(ShieldChangeSchema)` to create a new message.
+ */
+export declare const ShieldChangeSchema: GenMessage<ShieldChange>;
+
+/**
+ * Weapons that count one category lower, for proficiency only.
+ *
+ * @generated from message sf2e.v1.WeaponFamiliarity
+ */
+export declare type WeaponFamiliarity = Message<"sf2e.v1.WeaponFamiliarity"> & {
+  /**
+   * One match is enough.
+   *
+   * @generated from field: repeated sf2e.v1.WeaponMatch weapon = 1;
+   */
+  weapon: WeaponMatch[];
+};
+
+/**
+ * Describes the message sf2e.v1.WeaponFamiliarity.
+ * Use `create(WeaponFamiliaritySchema)` to create a new message.
+ */
+export declare const WeaponFamiliaritySchema: GenMessage<WeaponFamiliarity>;
+
+/**
+ * Armor that counts one category lower, for proficiency only.
+ *
+ * @generated from message sf2e.v1.ArmorFamiliarity
+ */
+export declare type ArmorFamiliarity = Message<"sf2e.v1.ArmorFamiliarity"> & {
+  /**
+   * One match is enough.
+   *
+   * @generated from field: repeated sf2e.v1.ArmorMatch armor = 1;
+   */
+  armor: ArmorMatch[];
+};
+
+/**
+ * Describes the message sf2e.v1.ArmorFamiliarity.
+ * Use `create(ArmorFamiliaritySchema)` to create a new message.
+ */
+export declare const ArmorFamiliaritySchema: GenMessage<ArmorFamiliarity>;
+
+/**
+ * Gives the statistic `to` at least the rank of `from`. It reads no rank that
+ * another mirror gave.
+ *
+ * @generated from message sf2e.v1.MirrorProficiency
+ */
+export declare type MirrorProficiency = Message<"sf2e.v1.MirrorProficiency"> & {
+  /**
+   * @generated from field: sf2e.v1.Selector from = 1;
+   */
+  from?: Selector | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.Selector to = 2;
+   */
+  to?: Selector | undefined;
+
+  /**
+   * Nothing is given until `from` has this rank. Unset means any rank.
+   *
+   * @generated from field: sf2e.v1.ProficiencyRank min_rank = 3;
+   */
+  minRank: ProficiencyRank;
+
+  /**
+   * Only ranks of `from` that class features gave count.
+   *
+   * @generated from field: bool class_features_only = 4;
+   */
+  classFeaturesOnly: boolean;
+};
+
+/**
+ * Describes the message sf2e.v1.MirrorProficiency.
+ * Use `create(MirrorProficiencySchema)` to create a new message.
+ */
+export declare const MirrorProficiencySchema: GenMessage<MirrorProficiency>;
+
+/**
+ * Changes how many hands the character has.
+ *
+ * @generated from message sf2e.v1.GrantHands
+ */
+export declare type GrantHands = Message<"sf2e.v1.GrantHands"> & {
+  /**
+   * @generated from oneof sf2e.v1.GrantHands.amount
+   */
+  amount: {
+    /**
+     * Negative takes hands away.
+     *
+     * @generated from field: int32 add = 1;
+     */
+    value: number;
+    case: "add";
+  } | {
+    /**
+     * Replaces the number of hands.
+     *
+     * @generated from field: int32 set = 2;
+     */
+    value: number;
+    case: "set";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * The most Bulk each of these hands takes. Unset means no limit.
+   *
+   * @generated from field: sf2e.v1.Bulk max_bulk = 3;
+   */
+  maxBulk?: Bulk | undefined;
+
+  /**
+   * These hands hold, draw and stow items but don't wield them.
+   *
+   * @generated from field: bool hold_only = 4;
+   */
+  holdOnly: boolean;
+};
+
+/**
+ * Describes the message sf2e.v1.GrantHands.
+ * Use `create(GrantHandsSchema)` to create a new message.
+ */
+export declare const GrantHandsSchema: GenMessage<GrantHands>;
+
+/**
+ * Changes the character's size. The last one applied counts.
+ *
+ * @generated from message sf2e.v1.SetSize
+ */
+export declare type SetSize = Message<"sf2e.v1.SetSize"> & {
+  /**
+   * @generated from oneof sf2e.v1.SetSize.to
+   */
+  to: {
+    /**
+     * @generated from field: sf2e.v1.Size size = 1;
+     */
+    value: Size;
+    case: "size";
+  } | {
+    /**
+     * Sizes up, or down when negative, counted from the ancestry's size.
+     *
+     * @generated from field: int32 steps = 2;
+     */
+    value: number;
+    case: "steps";
+  } | { case: undefined; value?: undefined };
+
+  /**
+   * The size `steps` can't go past. Set exactly with `steps`.
+   *
+   * @generated from field: sf2e.v1.Size limit = 3;
+   */
+  limit: Size;
+};
+
+/**
+ * Describes the message sf2e.v1.SetSize.
+ * Use `create(SetSizeSchema)` to create a new message.
+ */
+export declare const SetSizeSchema: GenMessage<SetSize>;
+
+/**
+ * Changes how the character meets the Strength threshold of their armor.
+ *
+ * @generated from message sf2e.v1.ArmorStrength
+ */
+export declare type ArmorStrength = Message<"sf2e.v1.ArmorStrength"> & {
+  /**
+   * Attributes that can also meet the threshold.
+   *
+   * @generated from field: repeated sf2e.v1.Attribute penalty_alternatives = 1;
+   */
+  penaltyAlternatives: Attribute[];
+
+  /**
+   * Added to the Strength modifier when it is compared with the threshold.
+   *
+   * @generated from field: int32 bonus = 2;
+   */
+  bonus: number;
+
+  /**
+   * How much less Bulk worn armor has, to a minimum of 1, when the Strength
+   * modifier, with `bonus`, meets the threshold.
+   *
+   * @generated from field: int32 reduce_worn_bulk = 3;
+   */
+  reduceWornBulk: number;
+};
+
+/**
+ * Describes the message sf2e.v1.ArmorStrength.
+ * Use `create(ArmorStrengthSchema)` to create a new message.
+ */
+export declare const ArmorStrengthSchema: GenMessage<ArmorStrength>;
+
+/**
  * When an effect is in force.
  *
  * @generated from enum sf2e.v1.Activation
@@ -1092,6 +1842,13 @@ export enum Activation {
    * @generated from enum value: ACTIVATION_WHILE_WIELDED = 5;
    */
   WHILE_WIELDED = 5,
+
+  /**
+   * The item is held or wielded.
+   *
+   * @generated from enum value: ACTIVATION_WHILE_HELD = 6;
+   */
+  WHILE_HELD = 6,
 }
 
 /**
@@ -1253,4 +2010,34 @@ export enum SpellcastingKind {
  * Describes the enum sf2e.v1.SpellcastingKind.
  */
 export declare const SpellcastingKindSchema: GenEnum<SpellcastingKind>;
+
+/**
+ * What a granted item costs the character.
+ *
+ * @generated from enum sf2e.v1.ItemCharge
+ */
+export enum ItemCharge {
+  /**
+   * @generated from enum value: ITEM_CHARGE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ITEM_CHARGE_FREE = 1;
+   */
+  FREE = 1,
+
+  /**
+   * Only the first instance of a repeatable feat gives the item for free, and
+   * only an item of level 1 or lower. The character pays for the others.
+   *
+   * @generated from enum value: ITEM_CHARGE_FREE_FIRST_INSTANCE = 2;
+   */
+  FREE_FIRST_INSTANCE = 2,
+}
+
+/**
+ * Describes the enum sf2e.v1.ItemCharge.
+ */
+export declare const ItemChargeSchema: GenEnum<ItemCharge>;
 

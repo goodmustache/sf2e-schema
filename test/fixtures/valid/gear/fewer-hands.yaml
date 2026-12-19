@@ -1,0 +1,7 @@
+message: Effect
+value:
+  activation: ACTIVATION_TOGGLED
+  toggleId: example-crawl
+  label: Crawling
+  grantHands:
+    add: -2

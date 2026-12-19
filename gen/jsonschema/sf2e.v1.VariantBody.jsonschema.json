@@ -3,7 +3,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A rules variant. Its changes are the entity's effects.\n Each variant entity cites its own entry.",
-  "properties": {},
+  "patternProperties": {
+    "^(removes_item_bonuses)$": {
+      "description": "Under this variant, items give no item bonus to a statistic or to damage dice, other than armor's\n item bonus to AC.",
+      "type": "boolean"
+    }
+  },
+  "properties": {
+    "removesItemBonuses": {
+      "description": "Under this variant, items give no item bonus to a statistic or to damage dice, other than armor's\n item bonus to AC.",
+      "type": "boolean"
+    }
+  },
   "title": "Variant Body",
   "type": "object"
 }

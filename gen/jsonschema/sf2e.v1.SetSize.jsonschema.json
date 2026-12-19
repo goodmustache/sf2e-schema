@@ -1,0 +1,67 @@
+{
+  "$id": "sf2e.v1.SetSize.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Changes the character's size. The last one applied counts.",
+  "properties": {
+    "limit": {
+      "anyOf": [
+        {
+          "enum": [
+            "SIZE_TINY",
+            "SIZE_SMALL",
+            "SIZE_MEDIUM",
+            "SIZE_LARGE",
+            "SIZE_HUGE",
+            "SIZE_GARGANTUAN"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "The size `steps` can't go past. Set exactly with `steps`.",
+      "title": "Size"
+    },
+    "size": {
+      "anyOf": [
+        {
+          "enum": [
+            "SIZE_TINY",
+            "SIZE_SMALL",
+            "SIZE_MEDIUM",
+            "SIZE_LARGE",
+            "SIZE_HUGE",
+            "SIZE_GARGANTUAN"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Size"
+    },
+    "steps": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Sizes up, or down when negative, counted from the ancestry's size."
+    }
+  },
+  "title": "Set Size",
+  "type": "object"
+}

@@ -32,6 +32,7 @@
   },
   "properties": {
     "categories": {
+      "description": "Empty matches armor of every category, a flight suit included. An effect\n that needs armor worn lists light, medium and heavy, and its gear term names\n ITEM_STATE_WORN.",
       "items": {
         "anyOf": [
           {

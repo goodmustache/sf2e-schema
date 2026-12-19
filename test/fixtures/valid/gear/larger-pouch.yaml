@@ -1,0 +1,12 @@
+# Takes the place of the smaller compartment with the same id.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSlot:
+    slot:
+      id: pouch
+      kind: SLOT_KIND_STORAGE
+      capacityBulk:
+        kind: BULK_KIND_VALUE
+        value: 4
+    body: true

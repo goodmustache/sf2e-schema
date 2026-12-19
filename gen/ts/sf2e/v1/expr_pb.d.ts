@@ -209,6 +209,43 @@ export enum RefKind {
    * @generated from enum value: REF_KIND_KEY_ATTRIBUTE_MODIFIER = 7;
    */
   KEY_ATTRIBUTE_MODIFIER = 7,
+
+  /**
+   * The number of the character's hands that hold nothing. In a prerequisite it can't be checked,
+   * because it depends on what the character holds at the time.
+   *
+   * @generated from enum value: REF_KIND_FREE_HANDS = 8;
+   */
+  FREE_HANDS = 8,
+
+  /**
+   * The number of hands the character has.
+   *
+   * @generated from enum value: REF_KIND_HANDS = 9;
+   */
+  HANDS = 9,
+
+  /**
+   * The attack's number of weapon damage dice.
+   *
+   * @generated from enum value: REF_KIND_WEAPON_DICE = 10;
+   */
+  WEAPON_DICE = 10,
+
+  /**
+   * The value of a weapon's tracking trait; 0 at the lowest grade. The weapon is the one picked in the
+   * choice `choice_id` names, or the attack's weapon when that is unset.
+   *
+   * @generated from enum value: REF_KIND_TRACKING = 11;
+   */
+  TRACKING = 11,
+
+  /**
+   * The value of the resilient trait of the armor that counts for AC; 0 at the lowest grade.
+   *
+   * @generated from enum value: REF_KIND_RESILIENCE = 12;
+   */
+  RESILIENCE = 12,
 }
 
 /**

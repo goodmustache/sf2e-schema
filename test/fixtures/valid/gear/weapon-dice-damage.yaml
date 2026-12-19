@@ -1,0 +1,14 @@
+# One more damage for each weapon damage die of the attack.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_STRIKE_DAMAGE
+      weapon:
+        traits:
+          - name: example
+    bonusType: BONUS_TYPE_CIRCUMSTANCE
+    value:
+      ref:
+        kind: REF_KIND_WEAPON_DICE

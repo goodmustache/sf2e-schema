@@ -1,0 +1,8 @@
+# A second weapon of the same kind stays an item of its own, and starts dormant.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: item.example-forged-weapon
+    state: ITEM_STATE_CARRIED
+    separate: true

@@ -1,0 +1,47 @@
+# Picks one of the character's own weapons and gives it a bonus while it is wielded.
+message: Entity
+value:
+  id: feat.example-decoration
+  name: Example Decoration
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: You decorate a weapon.
+  feat:
+    level: 1
+    category: FEAT_CATEGORY_GENERAL
+  effects:
+    - id: pick
+      activation: ACTIVATION_PASSIVE
+      choiceSet:
+        id: example-weapon
+        prompt: Pick a weapon you own.
+        count:
+          constant: 1
+        filter:
+          kind: ENTITY_KIND_ITEM
+          owned: true
+          item:
+            kinds:
+              - ITEM_KIND_WEAPON
+    - id: boast
+      activation: ACTIVATION_PASSIVE
+      when:
+        term:
+          kind: TERM_KIND_GEAR
+          choiceId: example-weapon
+          items:
+            kinds:
+              - ITEM_KIND_WEAPON
+          states:
+            - ITEM_STATE_WIELDED
+      modifier:
+        selector:
+          target: SELECTOR_TARGET_SKILL
+          key: skill.example
+        bonusType: BONUS_TYPE_ITEM
+        value:
+          ref:
+            kind: REF_KIND_TRACKING
+            choiceId: example-weapon

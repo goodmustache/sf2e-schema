@@ -165,6 +165,8 @@ export enum SelectorTarget {
   ARMOR_PROFICIENCY = 19,
 
   /**
+   * AC while the character is unarmored.
+   *
    * @generated from enum value: SELECTOR_TARGET_UNARMORED = 20;
    */
   UNARMORED = 20,

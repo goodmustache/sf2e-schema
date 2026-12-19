@@ -22,6 +22,20 @@
       },
       "type": "array"
     },
+    "hands": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many hands the ancestry has. Unset means 2."
+    },
     "hp": {
       "anyOf": [
         {

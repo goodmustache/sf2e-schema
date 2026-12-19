@@ -1,0 +1,10 @@
+# One step for the weapon die, however many effects add one.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifyItem:
+    items:
+      weapon:
+        - traits:
+            - name: example
+    dieSteps: 1

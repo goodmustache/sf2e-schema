@@ -98,6 +98,12 @@ const TABLE = [
   "WeaponMode.label",
   "BuiltIn.id",
   "BuiltIn.itemId",
+  "GrantSlot.slot",
+  "ModifyItem.items",
+  "WeaponFamiliarity.weapon",
+  "ArmorFamiliarity.armor",
+  "MirrorProficiency.from",
+  "MirrorProficiency.to",
   "Term.kind",
   "Compare.lhs",
   "Compare.op",
@@ -211,6 +217,29 @@ const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
   BuiltIn: {
     sample: { id: "example-part", itemId: "item.example" },
     required: ["id", "itemId"],
+  },
+  GrantSlot: {
+    sample: {
+      slot: { id: "example-slot", kind: "SLOT_KIND_STORAGE" },
+      body: true,
+    },
+    required: ["slot"],
+  },
+  ModifyItem: {
+    sample: { items: { itemIds: ["item.example"] } },
+    required: ["items"],
+  },
+  WeaponFamiliarity: {
+    sample: { weapon: [{ itemIds: ["item.example"] }] },
+    required: ["weapon"],
+  },
+  ArmorFamiliarity: {
+    sample: { armor: [{ itemIds: ["item.example"] }] },
+    required: ["armor"],
+  },
+  MirrorProficiency: {
+    sample: { from: selector, to: selector },
+    required: ["from", "to"],
   },
   Source: {
     sample: source,

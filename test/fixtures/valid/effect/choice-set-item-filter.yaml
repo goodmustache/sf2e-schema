@@ -1,0 +1,20 @@
+# A pick from the simple ranged weapons the character is already trained in.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-weapon
+    prompt: Pick a weapon.
+    count:
+      constant: 1
+    filter:
+      kind: ENTITY_KIND_ITEM
+      rarity: RARITY_UNCOMMON
+      item:
+        kinds:
+          - ITEM_KIND_WEAPON
+        weapon:
+          - categories:
+              - WEAPON_CATEGORY_SIMPLE
+            range: WEAPON_RANGE_RANGED
+      minRank: PROFICIENCY_RANK_TRAINED

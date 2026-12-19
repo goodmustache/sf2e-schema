@@ -1,0 +1,40 @@
+{
+  "$id": "sf2e.v1.ShieldChange.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "New shield statistics.",
+  "patternProperties": {
+    "^(cover_ac_bonus)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Replaces `ShieldStats.cover_ac_bonus`."
+    }
+  },
+  "properties": {
+    "coverAcBonus": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Replaces `ShieldStats.cover_ac_bonus`."
+    }
+  },
+  "title": "Shield Change",
+  "type": "object"
+}

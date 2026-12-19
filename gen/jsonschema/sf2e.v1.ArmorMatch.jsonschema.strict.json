@@ -5,6 +5,7 @@
   "description": "Picks armor. Its fields combine as they do in `WeaponMatch`.",
   "properties": {
     "categories": {
+      "description": "Empty matches armor of every category, a flight suit included. An effect\n that needs armor worn lists light, medium and heavy, and its gear term names\n ITEM_STATE_WORN.",
       "items": {
         "enum": [
           "ARMOR_CATEGORY_UNARMORED",

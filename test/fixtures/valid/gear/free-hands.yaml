@@ -1,0 +1,16 @@
+# Faster while at least two hands hold nothing.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  when:
+    compare:
+      lhs:
+        ref:
+          kind: REF_KIND_FREE_HANDS
+      op: COMPARE_OP_GE
+      rhs:
+        constant: 2
+  setSpeed:
+    movementId: movement.example-walk
+    value:
+      constant: 35

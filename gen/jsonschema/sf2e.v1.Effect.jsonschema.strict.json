@@ -10,10 +10,17 @@
         "ACTIVATION_TOGGLED",
         "ACTIVATION_WHILE_EQUIPPED",
         "ACTIVATION_WHILE_INVESTED",
-        "ACTIVATION_WHILE_WIELDED"
+        "ACTIVATION_WHILE_WIELDED",
+        "ACTIVATION_WHILE_HELD"
       ],
       "title": "Activation",
       "type": "string"
+    },
+    "armorFamiliarity": {
+      "$ref": "sf2e.v1.ArmorFamiliarity.jsonschema.strict.json"
+    },
+    "armorStrength": {
+      "$ref": "sf2e.v1.ArmorStrength.jsonschema.strict.json"
     },
     "attributeBoosts": {
       "$ref": "sf2e.v1.AttributeBoosts.jsonschema.strict.json"
@@ -30,6 +37,9 @@
     "grantFeatSlot": {
       "$ref": "sf2e.v1.GrantFeatSlot.jsonschema.strict.json"
     },
+    "grantHands": {
+      "$ref": "sf2e.v1.GrantHands.jsonschema.strict.json"
+    },
     "grantLanguage": {
       "$ref": "sf2e.v1.GrantLanguage.jsonschema.strict.json"
     },
@@ -41,6 +51,9 @@
     },
     "grantSense": {
       "$ref": "sf2e.v1.GrantSense.jsonschema.strict.json"
+    },
+    "grantSlot": {
+      "$ref": "sf2e.v1.GrantSlot.jsonschema.strict.json"
     },
     "grantSpellcasting": {
       "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.strict.json"
@@ -54,11 +67,17 @@
       "$ref": "sf2e.v1.Immunity.jsonschema.strict.json"
     },
     "label": {
-      "description": "Set only when activation is ACTIVATION_TOGGLED: the toggle's display label.",
+      "description": "The display label of a toggle (ACTIVATION_TOGGLED), or the name of the area\n attack a `ModifyItem` with `area` adds, which is the entity's name when this\n is unset. Unused for other effects.",
       "type": "string"
+    },
+    "mirrorProficiency": {
+      "$ref": "sf2e.v1.MirrorProficiency.jsonschema.strict.json"
     },
     "modifier": {
       "$ref": "sf2e.v1.Modifier.jsonschema.strict.json"
+    },
+    "modifyItem": {
+      "$ref": "sf2e.v1.ModifyItem.jsonschema.strict.json"
     },
     "note": {
       "$ref": "sf2e.v1.Note.jsonschema.strict.json"
@@ -68,6 +87,9 @@
     },
     "resource": {
       "$ref": "sf2e.v1.Resource.jsonschema.strict.json"
+    },
+    "setSize": {
+      "$ref": "sf2e.v1.SetSize.jsonschema.strict.json"
     },
     "setSpeed": {
       "$ref": "sf2e.v1.SetSpeed.jsonschema.strict.json"
@@ -79,6 +101,9 @@
     },
     "weakness": {
       "$ref": "sf2e.v1.DamageAdjustment.jsonschema.strict.json"
+    },
+    "weaponFamiliarity": {
+      "$ref": "sf2e.v1.WeaponFamiliarity.jsonschema.strict.json"
     },
     "when": {
       "$ref": "sf2e.v1.Predicate.jsonschema.strict.json",

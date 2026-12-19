@@ -1,0 +1,33 @@
+{
+  "$id": "sf2e.v1.GrantPlace.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Where a granted item sits.",
+  "patternProperties": {
+    "^(item_id)$": {
+      "description": "An item the character is granted, by this entity or any other. When several\n granted items have this id, it is the first one in application order.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "body": {
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
+    "itemId": {
+      "description": "An item the character is granted, by this entity or any other. When several\n granted items have this id, it is the first one in application order.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "slot": {
+      "description": "The `Slot.id` in the host, needed only when several of its slots fit.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "title": "Grant Place",
+  "type": "object"
+}

@@ -1,0 +1,8 @@
+# A granted item placed in an item that another entity grants.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantEntity:
+    entityId: item.example-turret
+    place:
+      itemId: item.example-rig

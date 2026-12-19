@@ -1,0 +1,22 @@
+# An installed upgrade adds a die of another damage type, and persistent damage that grows with level.
+message: Effect
+value:
+  activation: ACTIVATION_WHILE_EQUIPPED
+  modifyItem:
+    items:
+      host: true
+    extraDamage:
+      - dice: 1
+        die: 6
+        damageTypeId: damage-type.example
+      - value:
+          levelTable:
+            entries:
+              - minLevel: 1
+                value:
+                  constant: 1
+              - minLevel: 11
+                value:
+                  constant: 2
+        damageTypeId: damage-type.example-other
+        persistent: true

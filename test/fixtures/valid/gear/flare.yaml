@@ -1,0 +1,41 @@
+# One weapon that needs no hand, with two modes; Strength also adds to the damage of the ranged one.
+message: Entity
+value:
+  id: item.example-flare
+  name: Example Flare
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: A gout of light.
+  item:
+    hands: 0
+    price:
+      notForSale: true
+    weapon:
+      category: WEAPON_CATEGORY_SIMPLE
+      damage:
+        dice: 1
+        die: 6
+        damageTypeId: damage-type.example
+      modes:
+        - id: melee
+          label: Melee
+        - id: ranged
+          label: Ranged
+          range: 30
+  effects:
+    - id: strength
+      activation: ACTIVATION_PASSIVE
+      modifier:
+        selector:
+          target: SELECTOR_TARGET_STRIKE_DAMAGE
+          weapon:
+            itemIds:
+              - item.example-flare
+            range: WEAPON_RANGE_RANGED
+        bonusType: BONUS_TYPE_UNTYPED
+        value:
+          ref:
+            kind: REF_KIND_ATTRIBUTE_MODIFIER
+            attribute: ATTRIBUTE_STRENGTH

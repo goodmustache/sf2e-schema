@@ -1,0 +1,243 @@
+{
+  "$id": "sf2e.v1.ModifyItem.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Changes every item that `items` matches. An unset field changes nothing, and\n the effects that match an item apply one after another. docs/model.md gives\n the order.",
+  "patternProperties": {
+    "^(add_traits)$": {
+      "description": "A trait the item already has keeps its value.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "^(allow_area_strike)$": {
+      "description": "The wielder can make a Strike with an area or automatic weapon.",
+      "type": "boolean"
+    },
+    "^(damage_type_id)$": {
+      "description": "Replaces the damage type.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "^(die_steps)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many steps the damage die goes up. However many steps apply, it goes up\n one step at most, and never past d12."
+    },
+    "^(extra_damage)$": {
+      "description": "Added to the weapon's attacks.",
+      "items": {
+        "$ref": "sf2e.v1.ExtraDamage.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "^(full_range_auto_fire)$": {
+      "description": "Auto-Fire covers the weapon's whole range increment, not half of it.",
+      "type": "boolean"
+    },
+    "^(group_id)$": {
+      "description": "Replaces the weapon group.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "^(ignore_kickback_penalty)$": {
+      "description": "No penalty for firing a kickback weapon with too little Strength.",
+      "type": "boolean"
+    },
+    "^(range_bonus)$": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Added to the range increment, in feet."
+    },
+    "^(remove_traits)$": {
+      "description": "Applied before `add_traits`. A trait matches by name, and by value too when\n the value is set.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "^(strike_when)$": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.json",
+      "description": "The matched attack can be made only while this holds."
+    },
+    "^(traits_choice)$": {
+      "description": "The id of a `ChoiceSet` of the same entity (a local slug) with an\n `OptionList`: each picked option's `trait` is added.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "addTraits": {
+      "description": "A trait the item already has keeps its value.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "allowAreaStrike": {
+      "description": "The wielder can make a Strike with an area or automatic weapon.",
+      "type": "boolean"
+    },
+    "area": {
+      "$ref": "sf2e.v1.AreaStats.jsonschema.json",
+      "description": "Adds one area attack, named by `Effect.label`, beside the Strike of each\n matched mode. On a launcher only its shape and size are read: each grenade\n gets a second attack with them and with the rest of the grenade's and\n launcher's statistics. A cone or line starts from the character, and its\n size replaces the launcher's range; a burst is placed within that range."
+    },
+    "armor": {
+      "$ref": "sf2e.v1.ArmorChange.jsonschema.json"
+    },
+    "bulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.json",
+      "description": "Replaces the item's Bulk."
+    },
+    "damageTypeId": {
+      "description": "Replaces the damage type.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "dice": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Replaces the number of weapon damage dice."
+    },
+    "die": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Replaces the number of sides of the weapon's damage dice."
+    },
+    "dieSteps": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many steps the damage die goes up. However many steps apply, it goes up\n one step at most, and never past d12."
+    },
+    "extraDamage": {
+      "description": "Added to the weapon's attacks.",
+      "items": {
+        "$ref": "sf2e.v1.ExtraDamage.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "fullRangeAutoFire": {
+      "description": "Auto-Fire covers the weapon's whole range increment, not half of it.",
+      "type": "boolean"
+    },
+    "grade": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_GRADE_COMMERCIAL",
+            "ITEM_GRADE_TACTICAL",
+            "ITEM_GRADE_ADVANCED",
+            "ITEM_GRADE_SUPERIOR",
+            "ITEM_GRADE_ELITE",
+            "ITEM_GRADE_ULTIMATE",
+            "ITEM_GRADE_PARAGON"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Replaces the item's grade. It is settled before items are placed in each\n other. On a granted item it changes the statistics, never which `effects`,\n `slots`, `built_in` or `traits` the item has: those come from the grade its\n grant gives, or the one the character file records. A bought item takes\n everything from the new grade.",
+      "title": "Item Grade"
+    },
+    "groupId": {
+      "description": "Replaces the weapon group.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "ignoreKickbackPenalty": {
+      "description": "No penalty for firing a kickback weapon with too little Strength.",
+      "type": "boolean"
+    },
+    "items": {
+      "$ref": "sf2e.v1.ItemMatch.jsonschema.json"
+    },
+    "rangeBonus": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Added to the range increment, in feet."
+    },
+    "removeTraits": {
+      "description": "Applied before `add_traits`. A trait matches by name, and by value too when\n the value is set.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "shield": {
+      "$ref": "sf2e.v1.ShieldChange.jsonschema.json"
+    },
+    "strikeWhen": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.json",
+      "description": "The matched attack can be made only while this holds."
+    },
+    "traitsChoice": {
+      "description": "The id of a `ChoiceSet` of the same entity (a local slug) with an\n `OptionList`: each picked option's `trait` is added.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "Modify Item",
+  "type": "object"
+}

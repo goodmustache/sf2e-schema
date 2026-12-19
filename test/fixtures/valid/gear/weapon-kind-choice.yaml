@@ -1,0 +1,38 @@
+# A kind of weapon picked from the rules, with a trait added to every copy of it.
+message: Entity
+value:
+  id: heritage.example-sworn
+  name: Example Sworn
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: You know one weapon well.
+  heritage:
+    ancestryId: ancestry.example
+  effects:
+    - id: pick
+      activation: ACTIVATION_PASSIVE
+      choiceSet:
+        id: example-weapon
+        prompt: Pick a weapon.
+        count:
+          constant: 1
+        filter:
+          kind: ENTITY_KIND_ITEM
+          item:
+            weapon:
+              - range: WEAPON_RANGE_MELEE
+    - id: trait
+      activation: ACTIVATION_PASSIVE
+      modifyItem:
+        items:
+          weapon:
+            - fromChoice: example-weapon
+        addTraits:
+          - name: example
+    - id: familiar
+      activation: ACTIVATION_PASSIVE
+      weaponFamiliarity:
+        weapon:
+          - fromChoice: example-weapon

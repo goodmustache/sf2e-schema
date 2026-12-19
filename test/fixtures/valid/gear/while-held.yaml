@@ -1,0 +1,10 @@
+message: Effect
+value:
+  activation: ACTIVATION_WHILE_HELD
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_SAVE
+      key: will
+    bonusType: BONUS_TYPE_CIRCUMSTANCE
+    value:
+      constant: 1

@@ -110,6 +110,10 @@ export declare const WeaponMatchSchema: GenMessage<WeaponMatch>;
  */
 export declare type ArmorMatch = Message<"sf2e.v1.ArmorMatch"> & {
   /**
+   * Empty matches armor of every category, a flight suit included. An effect
+   * that needs armor worn lists light, medium and heavy, and its gear term names
+   * ITEM_STATE_WORN.
+   *
    * @generated from field: repeated sf2e.v1.ArmorCategory categories = 1;
    */
   categories: ArmorCategory[];
@@ -440,6 +444,64 @@ export enum WeaponRange {
  * Describes the enum sf2e.v1.WeaponRange.
  */
 export declare const WeaponRangeSchema: GenEnum<WeaponRange>;
+
+/**
+ * How a character has an item.
+ *
+ * @generated from enum sf2e.v1.ItemState
+ */
+export enum ItemState {
+  /**
+   * @generated from enum value: ITEM_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * On the body, such as armor or a garment.
+   *
+   * @generated from enum value: ITEM_STATE_WORN = 1;
+   */
+  WORN = 1,
+
+  /**
+   * In hand, but not ready to use.
+   *
+   * @generated from enum value: ITEM_STATE_HELD = 2;
+   */
+  HELD = 2,
+
+  /**
+   * Held in the hands it needs, ready to use.
+   *
+   * @generated from enum value: ITEM_STATE_WIELDED = 3;
+   */
+  WIELDED = 3,
+
+  /**
+   * Stowed on the character, or a granted weapon that isn't manifested: it takes no hand and makes no
+   * Strike.
+   *
+   * @generated from enum value: ITEM_STATE_CARRIED = 4;
+   */
+  CARRIED = 4,
+
+  /**
+   * @generated from enum value: ITEM_STATE_IMPLANTED = 5;
+   */
+  IMPLANTED = 5,
+
+  /**
+   * Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect.
+   *
+   * @generated from enum value: ITEM_STATE_ELSEWHERE = 6;
+   */
+  ELSEWHERE = 6,
+}
+
+/**
+ * Describes the enum sf2e.v1.ItemState.
+ */
+export declare const ItemStateSchema: GenEnum<ItemState>;
 
 /**
  * How a match combines its traits. Unset means `TRAIT_MODE_ANY`.

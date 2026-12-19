@@ -1,0 +1,10 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_BULK_LIMIT
+      key: maximum
+    bonusType: BONUS_TYPE_UNTYPED
+    value:
+      constant: 2

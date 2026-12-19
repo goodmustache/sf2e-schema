@@ -1,0 +1,10 @@
+# Weapons with a trait count one category lower for proficiency.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  weaponFamiliarity:
+    weapon:
+      - traits:
+          - name: example
+      - itemIds:
+          - item.example-blade

@@ -1,0 +1,25 @@
+{
+  "$id": "sf2e.v1.WeaponConfig.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The choices of the granting entity that configure a weapon it grants. Each is\n the id of a `ChoiceSet` of that entity (a local slug). Unset keeps the\n weapon's own value.",
+  "properties": {
+    "damageTypeChoice": {
+      "description": "Picks the damage type.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "groupChoice": {
+      "description": "Picks the weapon group.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "traitsChoice": {
+      "description": "Picks from an `OptionList`; each picked option's `trait` is added to the\n weapon.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "title": "Weapon Config",
+  "type": "object"
+}
