@@ -4,6 +4,8 @@ This is the normative description of how the S1 core model behaves. The messages
 
 [telescope's `docs/rulings.md`](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md) is the project's single record of rulings against the official rules. Where the books are silent, ambiguous or conflicting, or where we deviate on purpose, the ruling goes there. When this repo's work makes or depends on a ruling, add or update its entry there, in a telescope PR. A `modelling_choice` annotation that implements a ruling ends with `(RULING-NNN)`.
 
+Rule sources are options in the generated descriptors (MODEL-033), so an app can show them: read them with `getOption` from `@bufbuild/protobuf` and the `*_annotations` extensions. All four extensions use number 50000, from the range kept for an organization's own use. Never change it: a reader built against the old number would silently find no annotations.
+
 ## Release order
 
 Releases apply in a total, deterministic order built in two parts. It reads the relation fields on `Source` (MODEL-049):
