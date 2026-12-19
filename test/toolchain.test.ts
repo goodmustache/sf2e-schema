@@ -31,6 +31,9 @@ const pkg = JSON.parse(read("package.json")) as {
   scripts: Record<string, string>;
 };
 
+/** The agents guard-git ships; `.claude/agents/` links to each. */
+const sharedAgents = readdirSync(join(root, "guard-git/agents")).sort();
+
 describe("Bun as runtime and package manager", () => {
   it("[RELEASE-007] bunfig.toml turns off .env loading and crash reports, links in isolation and runs tools on Bun", () => {
     expect(read("bunfig.toml")).toBe(
@@ -63,19 +66,26 @@ describe("Bun as runtime and package manager", () => {
 
   it.each([
     [".claude/skills/spec-gap-audit", "../../guard-git/skills/spec-gap-audit"],
-    [
-      ".claude/agents/spec-auditor.md",
-      "../../guard-git/agents/spec-auditor.md",
-    ],
-  ])("[SCHEMA-007] %s is a committed symbolic link to %s", (link, target) => {
-    expect(readlinkSync(join(root, link))).toBe(target);
-    expect(existsSync(join(root, link))).toBe(true);
-    const tracked = spawnSync("git", ["ls-files", "-s", "--", link], {
-      cwd: root,
-      env: testEnv(),
-      encoding: "utf8",
-    }).stdout;
-    expect(tracked).toMatch(/^120000 /);
+    ...sharedAgents.map((agent) => [
+      `.claude/agents/${agent}`,
+      `../../guard-git/agents/${agent}`,
+    ]),
+  ] as [string, string][])(
+    "[SCHEMA-007] %s is a committed symbolic link to %s",
+    (link, target) => {
+      expect(readlinkSync(join(root, link))).toBe(target);
+      expect(existsSync(join(root, link))).toBe(true);
+      const tracked = spawnSync("git", ["ls-files", "-s", "--", link], {
+        cwd: root,
+        env: testEnv(),
+        encoding: "utf8",
+      }).stdout;
+      expect(tracked).toMatch(/^120000 /);
+    },
+  );
+
+  it("[SCHEMA-007] guard-git ships the agents to link", () => {
+    expect(sharedAgents).toContain("spec-auditor.md");
   });
 
   it("[SCHEMA-007] the spec check and its Stop hook are not copied into the repository", () => {
@@ -254,12 +264,12 @@ describe("hooks on Bun without tree config", () => {
     for (const e of allow) expect(e).not.toMatch(/\b(pnpm|node|bunx)\b/);
   });
 
-  it("[SCHEMA-007] the ask list covers guard-git, the linked skill and agent, the guarded scripts and the legal files", () => {
+  it("[SCHEMA-007] the ask list covers guard-git, the linked skill and agents, the guarded scripts and the legal files", () => {
     expect(settings.permissions.ask).toEqual([
       "Bash(git push *)",
       "Edit(guard-git/**)",
       "Edit(.claude/skills/spec-gap-audit/**)",
-      "Edit(.claude/agents/spec-auditor.md)",
+      ...sharedAgents.map((agent) => `Edit(.claude/agents/${agent})`),
       "Edit(scripts/cli.mjs)",
       "Edit(scripts/repo-guard.mjs)",
       "Edit(LEGAL.md)",
