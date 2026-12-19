@@ -348,6 +348,16 @@ describe("entity", () => {
       "ItemMatch.itemIds",
       "ItemMatch.hasInstalledIds",
       "Slot.id",
+      "WeaponConfig.damageTypeChoice",
+      "WeaponConfig.groupChoice",
+      "WeaponConfig.traitsChoice",
+      "GrantPlace.itemId",
+      "ModifyItem.damageTypeId",
+      "ModifyItem.groupId",
+      "ModifyItem.traitsChoice",
+      "BuiltIn.itemId",
+      "ItemBody.baseItemId",
+      "ProgressionBody.unarmedAttackIds",
     ])
       expect(checked, want).toContain(want);
   });
@@ -735,34 +745,44 @@ async function selectorProblems(value: unknown): Promise<string[]> {
   return problems;
 }
 
+/** Loads a ReleaseBundle fixture after checking that it validates and that every reference in it resolves. */
+async function closedBundle(name: string): Promise<{
+  value: BundleValue;
+  byId: Map<string, Record<string, unknown>>;
+}> {
+  const { message, value } = loadYaml(`valid/${name}/bundle.yaml`) as {
+    message: string;
+    value: BundleValue;
+  };
+  expect(message).toBe("ReleaseBundle");
+  const schema = await messageSchema(message);
+  const r = checkBoth(schema, message, value);
+  expect(r.schemaOk, r.schemaErrors).toBe(true);
+  expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+  expect(r.roundTripOk).toBe(true);
+  expect(protovalidateViolations(schema, value), "protovalidate").toEqual([]);
+
+  const byId = new Map(
+    value.entities.map((e) => [e.id, e as Record<string, unknown>]),
+  );
+  expect(byId.size, "unique ids").toBe(value.entities.length);
+  for (const e of value.entities)
+    expect(e.provenance?.sourceId, e.id).toBe(value.source.id);
+  expect(value.release.sourceId).toBe(value.source.id);
+
+  const { refs, stray, unresolved } = closureReport(value);
+  expect(stray, "id-shaped keys missing from the allowlist").toEqual([]);
+  expect(refs.size).toBeGreaterThan(10);
+  expect(unresolved, "unresolved references").toEqual([]);
+  expect(await selectorProblems(value), "selector key conventions").toEqual([]);
+  return { value, byId };
+}
+
 describe("level-1 caster bundle", () => {
   it("[MODEL-011] l1 caster bundle validates and is closed", async () => {
-    const { message, value } = loadYaml("valid/l1-caster/bundle.yaml") as {
-      message: string;
-      value: BundleValue;
-    };
-    expect(message).toBe("ReleaseBundle");
-    const r = checkBoth(await messageSchema(message), message, value);
-    expect(r.schemaOk, r.schemaErrors).toBe(true);
-    expect(r.fromJsonOk, r.fromJsonError).toBe(true);
-    expect(r.roundTripOk).toBe(true);
-
-    const ids = new Set(value.entities.map((e) => e.id));
-    expect(ids.size).toBe(value.entities.length);
-    for (const e of value.entities)
-      expect(e.provenance?.sourceId, e.id).toBe(value.source.id);
-    expect(value.release.sourceId).toBe(value.source.id);
-
-    const { refs, stray, unresolved } = closureReport(value);
-    expect(stray, "id-shaped keys missing from the allowlist").toEqual([]);
-    expect(refs.size).toBeGreaterThan(10);
-    expect(unresolved, "unresolved references").toEqual([]);
+    const { value, byId } = await closedBundle("l1-caster");
     for (const o of value.overrides)
       if (o.entity) expect(o.entity.id).toBe(o.targetId);
-
-    const byId = new Map(
-      value.entities.map((e) => [e.id, e as Record<string, unknown>]),
-    );
     expect(
       [...byId.keys()].filter((id) => id.includes("free-archetype")),
       "made-up names only",
@@ -781,9 +801,6 @@ describe("level-1 caster bundle", () => {
     };
     expect(prog.maxRankByLevel.map((m) => m.level)).toEqual(
       Array.from({ length: 20 }, (_, i) => i + 1),
-    );
-    expect(await selectorProblems(value), "selector key conventions").toEqual(
-      [],
     );
   });
 });
@@ -1271,6 +1288,231 @@ describe("reference closure (MODEL-018)", () => {
       mutate(b);
       expect(closureReport(b).unresolved, ref).toEqual([ref]);
     }
+  });
+});
+
+describe("gear references in the closure (MODEL-018)", () => {
+  // One effect on a feat, or one item, holding the reference under test.
+  const withEffect = (effect: Obj) => (b: L1) =>
+    void b.entities.push({
+      id: "feat.example-gear",
+      feat: { level: 1 },
+      effects: [{ activation: "ACTIVATION_PASSIVE", ...effect }],
+    });
+  const withItem = (item: Obj) => (b: L1) =>
+    void b.entities.push({ id: "item.example-gear", item });
+  const modifyItem = (m: Obj) => withEffect({ modifyItem: m });
+  const grantItem = (g: Obj) =>
+    withEffect({ grantEntity: { entityId: "item.example-blaster", ...g } });
+  const report = (mutate: (b: L1) => void) => {
+    const b = structuredClone(l1());
+    mutate(b);
+    const { stray, unresolved } = closureReport(b);
+    return { stray, unresolved };
+  };
+
+  it("[MODEL-018] every field that holds an entity id is in the published list", async () => {
+    const messages = (await schemaFiles()).flatMap((file) => file.messages);
+    const holders: string[] = [];
+    // The keys a field can be listed under: its own name, or `parent.name` for each field that holds its message.
+    const missing: string[] = [];
+    for (const m of messages) {
+      const parents = messages.flatMap((p) =>
+        p.fields.filter((f) => f.message?.typeName === m.typeName),
+      );
+      for (const f of m.fields) {
+        const { type } = getOption(f, fieldRules);
+        const rules = type.case === "repeated" ? type.value.items?.type : type;
+        if (
+          rules?.case !== "string" ||
+          !rules.value.pattern.includes("(\\.") ||
+          `${m.name}.${f.jsonName}` === "Entity.id"
+        )
+          continue;
+        holders.push(`${m.name}.${f.jsonName}`);
+        if (CLOSURE_KEY_SET.has(f.jsonName)) continue;
+        const paths = parents.map((p) => `${p.jsonName}.${f.jsonName}`);
+        if (paths.length === 0) paths.push(`${m.name}.${f.jsonName}`);
+        missing.push(...paths.filter((k) => !CLOSURE_KEY_SET.has(k)));
+      }
+    }
+    expect(holders).toContain("GrantPlace.itemId");
+    expect(holders).toContain("EntityIdList.ids");
+    expect(holders).toContain("GrantLanguage.fixed");
+    expect(missing).toEqual([]);
+  });
+
+  const ids: [string, string, (b: L1) => void][] = [
+    [
+      "WeaponMatch.groupIds",
+      "weapon-group.missing",
+      modifyItem({
+        items: { weapon: [{ groupIds: ["weapon-group.missing"] }] },
+      }),
+    ],
+    [
+      "WeaponMatch.damageTypeIds",
+      "damage-type.missing",
+      modifyItem({
+        items: { weapon: [{ damageTypeIds: ["damage-type.missing"] }] },
+      }),
+    ],
+    [
+      "WeaponMatch.itemIds",
+      "item.missing",
+      modifyItem({ items: { weapon: [{ itemIds: ["item.missing"] }] } }),
+    ],
+    [
+      "ArmorMatch.itemIds",
+      "item.missing",
+      modifyItem({ items: { armor: [{ itemIds: ["item.missing"] }] } }),
+    ],
+    [
+      "ItemMatch.itemIds",
+      "item.missing",
+      modifyItem({ items: { itemIds: ["item.missing"] } }),
+    ],
+    [
+      "ItemMatch.hasInstalledIds",
+      "item.missing",
+      modifyItem({ items: { hasInstalledIds: ["item.missing"] } }),
+    ],
+    [
+      "ModifyItem.damageTypeId",
+      "damage-type.missing",
+      modifyItem({ items: {}, damageTypeId: "damage-type.missing" }),
+    ],
+    [
+      "ModifyItem.groupId",
+      "weapon-group.missing",
+      modifyItem({ items: {}, groupId: "weapon-group.missing" }),
+    ],
+    [
+      "ExtraDamage.damageTypeId",
+      "damage-type.missing",
+      modifyItem({
+        items: {},
+        extraDamage: [{ dice: 1, damageTypeId: "damage-type.missing" }],
+      }),
+    ],
+    [
+      "GrantPlace.itemId",
+      "item.missing",
+      grantItem({ place: { itemId: "item.missing", slot: "upgrade" } }),
+    ],
+    [
+      "ItemBody.baseItemId",
+      "item.missing",
+      withItem({ baseItemId: "item.missing" }),
+    ],
+    [
+      "BuiltIn.itemId",
+      "item.missing",
+      withItem({ builtIn: [{ id: "ram", itemId: "item.missing" }] }),
+    ],
+    [
+      "WeaponMode.groupId",
+      "weapon-group.missing",
+      withItem({
+        weapon: { modes: [{ id: "alt", groupId: "weapon-group.missing" }] },
+      }),
+    ],
+    [
+      "WeaponMode.damage",
+      "damage-type.missing",
+      withItem({
+        weapon: {
+          modes: [
+            { id: "alt", damage: { damageTypeId: "damage-type.missing" } },
+          ],
+        },
+      }),
+    ],
+    [
+      "ProgressionBody.unarmedAttackIds",
+      "item.missing",
+      (b) => {
+        const p = b.entities.find((e) => e.id === "progression.standard")!;
+        (p.progression as Obj).unarmedAttackIds = ["item.missing"];
+      },
+    ],
+  ];
+  it.each(ids)(
+    "[MODEL-018] a dangling id in %s is reported once, by name",
+    (_, ref, mutate) => {
+      expect(report(mutate)).toEqual({ stray: [], unresolved: [ref] });
+    },
+  );
+
+  const missing = [{ name: "missing" }];
+  const traits: [string, (b: L1) => void][] = [
+    [
+      "WeaponMatch.traits",
+      modifyItem({ items: { weapon: [{ traits: missing }] } }),
+    ],
+    [
+      "ArmorMatch.traits",
+      modifyItem({ items: { armor: [{ traits: missing }] } }),
+    ],
+    ["ItemMatch.traits", modifyItem({ items: { traits: missing } })],
+    [
+      "ModifyItem.removeTraits",
+      modifyItem({ items: {}, removeTraits: missing }),
+    ],
+    ["ModifyItem.addTraits", modifyItem({ items: {}, addTraits: missing })],
+    [
+      "ChoiceOption.trait",
+      withEffect({
+        choiceSet: {
+          id: "pick",
+          optionList: { options: [{ id: "a", trait: missing[0] }] },
+        },
+      }),
+    ],
+    [
+      "Slot.occupantTraits",
+      withItem({ slots: [{ id: "upgrade", occupantTraits: missing }] }),
+    ],
+    [
+      "WeaponMode.traits",
+      withItem({ weapon: { modes: [{ id: "alt", traits: missing }] } }),
+    ],
+    ["ItemVariant.traits", withItem({ variants: [{ traits: missing }] })],
+    [
+      "ItemVariant.slots",
+      withItem({
+        variants: [{ slots: [{ id: "x", occupantTraits: missing }] }],
+      }),
+    ],
+  ];
+  it.each(traits)(
+    "[MODEL-018] a trait without an entity in %s is reported once, by name",
+    (_, mutate) => {
+      expect(report(mutate)).toEqual({
+        stray: [],
+        unresolved: ["trait.missing"],
+      });
+    },
+  );
+
+  it("[MODEL-018] fromChoice, the weapon config's choices and slot ids are local, not entity ids", () => {
+    const local = (b: L1) => {
+      grantItem({
+        place: { slot: "nowhere" },
+        weaponConfig: {
+          damageTypeChoice: "nowhere",
+          groupChoice: "nowhere",
+          traitsChoice: "nowhere",
+        },
+      })(b);
+      effectsOf(b.entities.at(-1)!).push({
+        modifyItem: {
+          items: { weapon: [{ fromChoice: "nowhere" }] },
+          traitsChoice: "nowhere",
+        },
+      });
+    };
+    expect(report(local)).toEqual({ stray: [], unresolved: [] });
   });
 });
 
