@@ -159,3 +159,10 @@ The S1 core model: the Protobuf messages in `proto/sf2e/v1/` that describe Starf
     - an effect that depends on the character's gear: of an item the character file replaces, of a grade variant with its own effects, of an item that is `ITEM_STATE_ELSEWHERE` or on a companion, or behind a gear term, `TERM_KIND_ARMOR_CATEGORY` or free hands;
     - an effect whose own text says it can't, which is entered as `ACTIVATION_WHILE_EQUIPPED`; no `ACTIVATION_WHILE_*` effect meets one.
   - **Activations.** An item's `ACTIVATION_PASSIVE` effects apply in every state but `ITEM_STATE_ELSEWHERE`. `ACTIVATION_WHILE_HELD` is in force while its item is held or wielded. `ACTIVATION_WHILE_EQUIPPED` is the widest: worn, held, wielded, carried or implanted, which is every state but `ITEM_STATE_ELSEWHERE`; `invested` is a flag, not a state ([RULING-021](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-021)).
+- **[MODEL-063]** The level-1 gear `ReleaseBundle` fixture validates, and every id it references resolves within the bundle, using the closure rules of MODEL-018. In it the traits and the progression keep their rules names; the other entities have made-up names. It declares `schemaVersion` 0.10.0, the version it needs. It has:
+  - an unarmed attack that `progression.standard` gives every character;
+  - a ranged weapon, a shield and a container;
+  - light armor with one upgrade slot, and an armor upgrade with two grades, each of whose effects needs the upgrade itself worn at that effect's grade;
+  - a grenade, and a launcher that fires grenades;
+  - a weapon that a class feature grants with every `WeaponConfig` choice set;
+  - natural armor that a heritage grants.

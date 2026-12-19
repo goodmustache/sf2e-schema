@@ -242,6 +242,8 @@ Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.
 
 `ACTIVATION_WHILE_EQUIPPED` is the widest of the states: an implanted item counts too, and only an item at `ITEM_STATE_ELSEWHERE` doesn't, because it isn't on the character ([RULING-021](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-021)). `invested` is a flag, not a state.
 
+An armor upgrade whose effect applies only while it is worn says so in the effect's `when`: a [gear term](#gear-terms) with the upgrade's own id in `itemIds`, the effect's grade in `grades` and `states: [ITEM_STATE_WORN]`, joined by `all` to any other condition the effect has. The term names the upgrade and not its `host`, because an upgrade in a slot of the body is worn but has no host item; one installed in armor has the armor's state. For an item without `variants`, leave `grades` out.
+
 What a bought or found item gives counts as temporary, so it meets no prerequisite. What a granted item always gives can meet one, so only a passive effect can meet a prerequisite, with two exceptions ([RULING-057](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-057)):
 
 - one that depends on the character's gear, which is worked out after prerequisites are checked: an effect of an item the character file replaces, of a grade variant with its own effects, or of an item that is `ITEM_STATE_ELSEWHERE` or on a companion, and an effect behind a gear term, `TERM_KIND_ARMOR_CATEGORY` or `REF_KIND_FREE_HANDS`;
@@ -755,7 +757,7 @@ The sf2e-data validator (S2) must also check what no generated layer does; the c
 
 ### Reference closure
 
-The closure is every entity id an entity or override refers to. The level-1 caster test checks exactly this list, and every item must resolve to an entity:
+The closure is every entity id an entity or override refers to. The tests of the two level-1 bundles (Authoring examples) check exactly this list, and every item must resolve to an entity:
 
 Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`, `unarmedAttackIds`
 
@@ -771,7 +773,7 @@ Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, 
 
 ## Authoring examples
 
-A full level-1 caster, with vocabulary, progression, a variant that grants extra archetype feat slots (`variant.example-extra-feats`), ancestry, heritage, background, class, subclass, spells, a feat, a weapon and a PATCH override, is in [`test/fixtures/valid/l1-caster/bundle.yaml`](../test/fixtures/valid/l1-caster/bundle.yaml). Every fixture's text is made up and marked `TEXT_ORIGIN_ORIGINAL`.
+A full level-1 caster, with vocabulary, progression, a variant that grants extra archetype feat slots (`variant.example-extra-feats`), ancestry, heritage, background, class, subclass, spells, a feat, a weapon and a PATCH override, is in [`test/fixtures/valid/l1-caster/bundle.yaml`](../test/fixtures/valid/l1-caster/bundle.yaml). The gear counterpart is [`test/fixtures/valid/l1-gear/bundle.yaml`](../test/fixtures/valid/l1-gear/bundle.yaml): a fist every character has, a pistol, light armor with an upgrade slot and the upgrade for it, a container, a shield, a grenade, a launcher that fires grenades, a class feature that grants a weapon configured by its choices, and a heritage that grants natural armor. Every fixture's text is made up and marked `TEXT_ORIGIN_ORIGINAL`.
 
 Each `Effect` carries an `activation`, an optional `when` predicate and exactly one `kind`. One example per kind:
 

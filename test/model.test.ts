@@ -805,6 +805,118 @@ describe("level-1 caster bundle", () => {
   });
 });
 
+describe("level-1 gear bundle", () => {
+  it("[MODEL-063] l1 gear bundle validates, is closed and has one item of each kind", async () => {
+    const { byId } = await closedBundle("l1-gear");
+    const item = (id: string) => byId.get(`item.example-${id}`)?.item;
+
+    expect(item("fist")).toMatchObject({
+      weapon: { category: "WEAPON_CATEGORY_UNARMED" },
+    });
+    expect(byId.get("progression.standard")).toMatchObject({
+      progression: { unarmedAttackIds: ["item.example-fist"] },
+    });
+    expect(item("pistol")).toMatchObject({
+      weapon: { magazine: 10, reload: 1, upgradeSlots: 1 },
+    });
+    expect(item("light-armor")).toMatchObject({
+      armor: { category: "ARMOR_CATEGORY_LIGHT", upgradeSlots: 1 },
+    });
+    expect(item("pack")).toMatchObject({
+      slots: [{ kind: "SLOT_KIND_STORAGE", ignoredBulk: { value: 2 } }],
+    });
+    expect(item("armor-upgrade")).toMatchObject({
+      installsInto: ["SLOT_KIND_UPGRADE"],
+      installHost: [{ kinds: ["ITEM_KIND_ARMOR"] }],
+    });
+    expect(item("shield")).toMatchObject({
+      shield: { hardness: 5, hp: 20, brokenThreshold: 10 },
+    });
+
+    // The launcher fires what has its grenade trait, and the grenade has it.
+    expect(item("grenade")).toMatchObject({
+      weapon: { area: { shape: "AREA_SHAPE_BURST" } },
+      variants: [
+        { grade: "ITEM_GRADE_COMMERCIAL", level: 0, price: { credits: 10 } },
+        { grade: "ITEM_GRADE_TACTICAL", level: 2, price: { credits: 80 } },
+      ],
+    });
+    expect(item("launcher")).toMatchObject({
+      weapon: { launches: { items: { traits: [{ name: "grenade" }] } } },
+    });
+    expect(byId.get("item.example-grenade")!.traits).toContainEqual({
+      name: "grenade",
+    });
+  });
+
+  it("[MODEL-063] it declares the schema version it needs", async () => {
+    const { value } = await closedBundle("l1-gear");
+    expect(value).toMatchObject({ schemaVersion: "0.10.0" });
+  });
+
+  it("[MODEL-063] each effect of the armor upgrade needs the upgrade worn at the effect's grade", async () => {
+    const { byId } = await closedBundle("l1-gear");
+    const id = "item.example-armor-upgrade";
+    const { effects, item } = byId.get(id) as {
+      effects: Obj[];
+      item: { variants: { grade: string; effects?: Obj[] }[] };
+    };
+    // A grade without effects of its own has the item's.
+    expect(item.variants.map((v) => [v.grade, v.effects?.length])).toEqual([
+      ["ITEM_GRADE_COMMERCIAL", undefined],
+      ["ITEM_GRADE_TACTICAL", 2],
+    ]);
+    expect(effects).toHaveLength(2);
+    for (const { grade, effects: own = effects } of item.variants)
+      for (const e of own)
+        expect(e.when).toEqual({
+          all: {
+            items: [
+              { term: { kind: "TERM_KIND_EFFECT_TRAIT", value: "radiation" } },
+              {
+                term: {
+                  kind: "TERM_KIND_GEAR",
+                  items: { itemIds: [id], grades: [grade] },
+                  states: ["ITEM_STATE_WORN"],
+                },
+              },
+            ],
+          },
+        });
+  });
+
+  it("[MODEL-063] its class feature configures a weapon and its heritage grants natural armor", async () => {
+    const { byId } = await closedBundle("l1-gear");
+    const effects = (id: string) =>
+      byId.get(id)!.effects as Record<string, unknown>[];
+
+    const feature = effects("class-feature.example-forged-weapon");
+    const choices = feature.flatMap((e) =>
+      e.choiceSet ? [(e.choiceSet as { id: string }).id] : [],
+    );
+    const grant = feature.find((e) => e.grantEntity)!.grantEntity as {
+      entityId: string;
+      weaponConfig: Record<string, string>;
+    };
+    expect(Object.keys(grant.weaponConfig).sort()).toEqual([
+      "damageTypeChoice",
+      "groupChoice",
+      "traitsChoice",
+    ]);
+    expect(Object.values(grant.weaponConfig).sort()).toEqual(choices.sort());
+    expect(byId.get(grant.entityId)).toMatchObject({
+      item: { weapon: { category: "WEAPON_CATEGORY_MARTIAL" } },
+    });
+
+    expect(effects("heritage.example-plated")).toMatchObject([
+      { grantEntity: { entityId: "item.example-plates" } },
+    ]);
+    expect(byId.get("item.example-plates")).toMatchObject({
+      item: { armor: { category: "ARMOR_CATEGORY_MEDIUM", exclusive: true } },
+    });
+  });
+});
+
 describe("level-1 caster bundle closure (negative)", () => {
   it("[MODEL-011] a dangling reference is reported by the closure check", () => {
     const { value } = loadYaml("valid/l1-caster/bundle.yaml") as {
@@ -6705,6 +6817,13 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       [
         "the weapon picked in the choice `choice_id` names",
         "the armor that counts for AC",
+      ],
+    ],
+    [
+      "[MODEL-063]",
+      [
+        "the traits and the progression keep their rules names",
+        "the other entities have made-up names",
       ],
     ],
   ])("%s the requirement states %j", (id, tokens) => {

@@ -50,7 +50,7 @@ const json = toJson(SourceSchema, source); // proto3 JSON: lowerCamelCase fields
 
 ### Validating data
 
-Run **both** the strict JSON Schema and `fromJson`: the JSON Schema does not enforce oneofs. Some rules are left to the sf2e-data validator. See [docs/model.md](docs/model.md) ("Validation layers"). A worked example is [test/fixtures/valid/l1-caster/bundle.yaml](test/fixtures/valid/l1-caster/bundle.yaml).
+Run **both** the strict JSON Schema and `fromJson`: the JSON Schema does not enforce oneofs. Some rules are left to the sf2e-data validator. See [docs/model.md](docs/model.md) ("Validation layers"). Worked examples are [test/fixtures/valid/l1-caster/bundle.yaml](test/fixtures/valid/l1-caster/bundle.yaml) and, for items, [test/fixtures/valid/l1-gear/bundle.yaml](test/fixtures/valid/l1-gear/bundle.yaml).
 
 ### JSON Schema
 

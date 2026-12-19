@@ -1,0 +1,947 @@
+# What the gear model says about level-1 gear, with one item of each kind. Example Armor Upgrade,
+# Example Grenade, Example Launcher and Example Plates carry printed Starfinder Player Core
+# statistics (game mechanics, used under the ORC License).
+message: ReleaseBundle
+value:
+  schemaVersion: 0.10.0
+  source:
+    id: example-source
+    title: Example Source
+    kind: SOURCE_KIND_RULEBOOK
+    license: LICENSE_ORIGINAL
+    publisher: Example Publisher
+    attribution: Made-up content for tests.
+  release:
+    sourceId: example-source
+    releaseDate: 2026-01-01
+    label: Example release
+  entities:
+    - id: movement.example-walk
+      name: Example Walk
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Walk.
+      movement: {}
+    - id: damage-type.example-bludgeoning
+      name: Example Bludgeoning
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Bludgeoning.
+      damageType: {}
+    - id: damage-type.example-piercing
+      name: Example Piercing
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Piercing.
+      damageType: {}
+    - id: damage-type.example-poison
+      name: Example Poison
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Poison.
+      damageType: {}
+    - id: damage-type.example-slashing
+      name: Example Slashing
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Slashing.
+      damageType: {}
+    - id: weapon-group.example-brawling
+      name: Example Brawling
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Brawling.
+      weaponGroup: {}
+    - id: weapon-group.example-grenade
+      name: Example Grenade
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Grenade.
+      weaponGroup: {}
+    - id: weapon-group.example-projectile
+      name: Example Projectile
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Projectile.
+      weaponGroup: {}
+    - id: weapon-group.example-hammer
+      name: Example Hammer
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Hammer.
+      weaponGroup: {}
+    - id: weapon-group.example-sword
+      name: Example Sword
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Sword.
+      weaponGroup: {}
+    - id: trait.agile
+      name: Agile
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Agile.
+      trait: {}
+    - id: trait.analog
+      name: Analog
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Analog.
+      trait: {}
+    - id: trait.attuned
+      name: Attuned
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Attuned.
+      trait: {}
+    - id: trait.comfort
+      name: Comfort
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Comfort.
+      trait: {}
+    - id: trait.consumable
+      name: Consumable
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Consumable.
+      trait: {}
+    - id: trait.example-folk
+      name: Example Folk
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Folk.
+      trait: {}
+    - id: trait.example-forger
+      name: Example Forger
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Forger.
+      trait: {}
+    - id: trait.exposed
+      name: Exposed
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Exposed.
+      trait: {}
+    - id: trait.finesse
+      name: Finesse
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Finesse.
+      trait: {}
+    - id: trait.grenade
+      name: Grenade
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Grenade.
+      trait: {}
+    - id: trait.nonlethal
+      name: Nonlethal
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Nonlethal.
+      trait: {}
+    - id: trait.radiation
+      name: Radiation
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Radiation.
+      trait: {}
+    - id: trait.reach
+      name: Reach
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Reach.
+      trait: {}
+    - id: trait.sweep
+      name: Sweep
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Sweep.
+      trait: {}
+    - id: trait.tech
+      name: Tech
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Tech.
+      trait: {}
+    - id: trait.trip
+      name: Trip
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Trip.
+      trait: {}
+    - id: trait.two-hand
+      name: Two Hand
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Two Hand.
+      trait: {}
+    - id: trait.unarmed
+      name: Unarmed
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Unarmed.
+      trait: {}
+    - id: progression.standard
+      name: Standard Progression
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Standard Progression.
+      progression:
+        level1FreeBoosts: 4
+        alternateAncestryFreeBoosts: 2
+        boostLevels:
+          - 5
+          - 10
+          - 15
+          - 20
+        boostsPerLevel: 4
+        featSlots:
+          - level: 1
+            category: FEAT_CATEGORY_ANCESTRY
+        maxRankByLevel:
+          - level: 1
+            rank: PROFICIENCY_RANK_TRAINED
+        startingWealth:
+          credits: 150
+        implantLimit: 4
+        investedLimit: 10
+        unarmedAttackIds:
+          - item.example-fist
+    - id: ancestry.example-folk
+      name: Example Folk
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Folk.
+      ancestry:
+        hp: 8
+        size: SIZE_MEDIUM
+        hands: 2
+        featTraits:
+          - example-folk
+      traits:
+        - name: example-folk
+      effects:
+        - id: speed
+          activation: ACTIVATION_PASSIVE
+          setSpeed:
+            movementId: movement.example-walk
+            value:
+              constant: 25
+    - id: heritage.example-plated
+      name: Example Plated
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Plated.
+      heritage:
+        ancestryId: ancestry.example-folk
+      effects:
+        - id: plates
+          activation: ACTIVATION_PASSIVE
+          grantEntity:
+            entityId: item.example-plates
+    - id: class.example-forger
+      name: Example Forger
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Forger.
+      class:
+        classTrait: example-forger
+        keyAttributes:
+          - ATTRIBUTE_STRENGTH
+        hpPerLevel: 10
+        additionalSkills:
+          constant: 4
+        advancement:
+          - level: 1
+            featureIds:
+              - class-feature.example-forged-weapon
+    - id: class-feature.example-forged-weapon
+      name: Example Forged Weapon
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Forged Weapon.
+      classFeature:
+        level: 1
+      traits:
+        - name: example-forger
+      effects:
+        - id: type
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: example-type
+            prompt: Pick a damage type.
+            count:
+              constant: 1
+            explicit:
+              ids:
+                - damage-type.example-bludgeoning
+                - damage-type.example-piercing
+                - damage-type.example-slashing
+        - id: group
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: example-group
+            prompt: Pick a weapon group.
+            count:
+              constant: 1
+            explicit:
+              ids:
+                - weapon-group.example-brawling
+                - weapon-group.example-hammer
+                - weapon-group.example-sword
+        - id: traits
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: example-traits
+            prompt: Pick traits.
+            budget:
+              constant: 2
+            optionList:
+              options:
+                - id: nonlethal
+                  label: Nonlethal
+                  trait:
+                    name: nonlethal
+                - id: sweep
+                  label: Sweep
+                  trait:
+                    name: sweep
+                - id: trip
+                  label: Trip
+                  trait:
+                    name: trip
+                - id: reach
+                  label: Reach
+                  cost: 2
+                  trait:
+                    name: reach
+                - id: two-hand
+                  label: Two-hand d10
+                  cost: 2
+                  trait:
+                    name: two-hand
+                    value: d10
+        - id: weapon
+          activation: ACTIVATION_PASSIVE
+          grantEntity:
+            entityId: item.example-forged-weapon
+            state: ITEM_STATE_WIELDED
+            weaponConfig:
+              damageTypeChoice: example-type
+              groupChoice: example-group
+              traitsChoice: example-traits
+    - id: item.example-fist
+      name: Example Fist
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Fist.
+      item:
+        price:
+          notForSale: true
+        bulk:
+          kind: BULK_KIND_NEGLIGIBLE
+        hands: 1
+        weapon:
+          damage:
+            dice: 1
+            die: 4
+            damageTypeId: damage-type.example-bludgeoning
+          groupId: weapon-group.example-brawling
+          category: WEAPON_CATEGORY_UNARMED
+      traits:
+        - name: agile
+        - name: finesse
+        - name: nonlethal
+        - name: unarmed
+    - id: item.example-pistol
+      name: Example Pistol
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Pistol.
+      item:
+        level: 0
+        price:
+          credits: 30
+        bulk:
+          kind: BULK_KIND_LIGHT
+        hands: 1
+        usage: held in 1 hand
+        weapon:
+          damage:
+            dice: 1
+            die: 6
+            damageTypeId: damage-type.example-piercing
+          groupId: weapon-group.example-projectile
+          range: 60
+          reload: 1
+          magazine: 10
+          expend: 1
+          upgradeSlots: 1
+          category: WEAPON_CATEGORY_SIMPLE
+      traits:
+        - name: analog
+    - id: item.example-light-armor
+      name: Example Light Armor
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Light Armor.
+      item:
+        level: 0
+        price:
+          credits: 25
+        bulk:
+          kind: BULK_KIND_VALUE
+          value: 1
+        usage: worn
+        armor:
+          acBonus: 2
+          dexCap: 3
+          checkPenalty: 1
+          upgradeSlots: 1
+          category: ARMOR_CATEGORY_LIGHT
+          strengthRequirement: 1
+      traits:
+        - name: tech
+    - id: item.example-armor-upgrade
+      name: Example Armor Upgrade
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Armor Upgrade.
+      item:
+        level: 1
+        price:
+          credits: 130
+        bulk:
+          kind: BULK_KIND_VALUE
+          value: 1
+        usage: installed in armor
+        installsInto:
+          - SLOT_KIND_UPGRADE
+        installHost:
+          - kinds:
+              - ITEM_KIND_ARMOR
+        variants:
+          - grade: ITEM_GRADE_COMMERCIAL
+            level: 1
+            price:
+              credits: 130
+          - grade: ITEM_GRADE_TACTICAL
+            level: 6
+            price:
+              credits: 2150
+            effects:
+              - id: radiation-resistance
+                activation: ACTIVATION_WHILE_EQUIPPED
+                when:
+                  all:
+                    items:
+                      - term:
+                          kind: TERM_KIND_EFFECT_TRAIT
+                          value: radiation
+                      - term:
+                          kind: TERM_KIND_GEAR
+                          items:
+                            itemIds:
+                              - item.example-armor-upgrade
+                            grades:
+                              - ITEM_GRADE_TACTICAL
+                          states:
+                            - ITEM_STATE_WORN
+                resistance:
+                  damageTypeId: damage-type.example-poison
+                  value:
+                    constant: 4
+              - id: radiation-save
+                activation: ACTIVATION_WHILE_EQUIPPED
+                when:
+                  all:
+                    items:
+                      - term:
+                          kind: TERM_KIND_EFFECT_TRAIT
+                          value: radiation
+                      - term:
+                          kind: TERM_KIND_GEAR
+                          items:
+                            itemIds:
+                              - item.example-armor-upgrade
+                            grades:
+                              - ITEM_GRADE_TACTICAL
+                          states:
+                            - ITEM_STATE_WORN
+                modifier:
+                  selector:
+                    target: SELECTOR_TARGET_SAVE
+                    key: fortitude
+                  bonusType: BONUS_TYPE_STATUS
+                  value:
+                    constant: 2
+      traits:
+        - name: tech
+      effects:
+        - id: radiation-resistance
+          activation: ACTIVATION_WHILE_EQUIPPED
+          when:
+            all:
+              items:
+                - term:
+                    kind: TERM_KIND_EFFECT_TRAIT
+                    value: radiation
+                - term:
+                    kind: TERM_KIND_GEAR
+                    items:
+                      itemIds:
+                        - item.example-armor-upgrade
+                      grades:
+                        - ITEM_GRADE_COMMERCIAL
+                    states:
+                      - ITEM_STATE_WORN
+          resistance:
+            damageTypeId: damage-type.example-poison
+            value:
+              constant: 2
+        - id: radiation-save
+          activation: ACTIVATION_WHILE_EQUIPPED
+          when:
+            all:
+              items:
+                - term:
+                    kind: TERM_KIND_EFFECT_TRAIT
+                    value: radiation
+                - term:
+                    kind: TERM_KIND_GEAR
+                    items:
+                      itemIds:
+                        - item.example-armor-upgrade
+                      grades:
+                        - ITEM_GRADE_COMMERCIAL
+                    states:
+                      - ITEM_STATE_WORN
+          modifier:
+            selector:
+              target: SELECTOR_TARGET_SAVE
+              key: fortitude
+            bonusType: BONUS_TYPE_STATUS
+            value:
+              constant: 1
+    - id: item.example-pack
+      name: Example Pack
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Pack.
+      item:
+        level: 0
+        price:
+          credits: 1
+        bulk:
+          kind: BULK_KIND_NEGLIGIBLE
+        usage: worn
+        lightWhenNotWorn: true
+        slots:
+          - id: contents
+            kind: SLOT_KIND_STORAGE
+            capacityBulk:
+              kind: BULK_KIND_VALUE
+              value: 4
+            ignoredBulk:
+              kind: BULK_KIND_VALUE
+              value: 2
+    - id: item.example-shield
+      name: Example Shield
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Shield.
+      item:
+        level: 0
+        price:
+          credits: 25
+        bulk:
+          kind: BULK_KIND_VALUE
+          value: 1
+        hands: 1
+        usage: held in 1 hand
+        shield:
+          acBonus: 2
+          hardness: 5
+          hp: 20
+          brokenThreshold: 10
+      traits:
+        - name: analog
+    - id: item.example-grenade
+      name: Example Grenade
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Grenade.
+      item:
+        level: 0
+        price:
+          credits: 10
+        bulk:
+          kind: BULK_KIND_LIGHT
+        hands: 1
+        usage: held in 1 hand
+        weapon:
+          damage:
+            dice: 1
+            die: 8
+            damageTypeId: damage-type.example-piercing
+          groupId: weapon-group.example-grenade
+          range: 70
+          category: WEAPON_CATEGORY_SIMPLE
+          area:
+            shape: AREA_SHAPE_BURST
+            size: 5
+            actions: 1
+        variants:
+          - grade: ITEM_GRADE_COMMERCIAL
+            level: 0
+            price:
+              credits: 10
+          - grade: ITEM_GRADE_TACTICAL
+            level: 2
+            price:
+              credits: 80
+            weapon:
+              damage:
+                dice: 2
+                die: 8
+                damageTypeId: damage-type.example-piercing
+              groupId: weapon-group.example-grenade
+              range: 70
+              category: WEAPON_CATEGORY_SIMPLE
+              area:
+                shape: AREA_SHAPE_BURST
+                size: 10
+                actions: 1
+      traits:
+        - name: consumable
+        - name: grenade
+        - name: tech
+    - id: item.example-launcher
+      name: Example Launcher
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Launcher.
+      item:
+        level: 0
+        price:
+          credits: 110
+        bulk:
+          kind: BULK_KIND_VALUE
+          value: 3
+        hands: 2
+        usage: held in 2 hands
+        weapon:
+          range: 280
+          reload: 2
+          magazine: 6
+          expend: 1
+          category: WEAPON_CATEGORY_MARTIAL
+          launches:
+            items:
+              kinds:
+                - ITEM_KIND_WEAPON
+              traits:
+                - name: grenade
+      traits:
+        - name: tech
+    - id: item.example-forged-weapon
+      name: Example Forged Weapon
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Forged Weapon.
+      item:
+        price:
+          notForSale: true
+        bulk:
+          kind: BULK_KIND_NEGLIGIBLE
+        hands: 1
+        usage: held in 1 hand
+        weapon:
+          damage:
+            dice: 1
+            die: 8
+          category: WEAPON_CATEGORY_MARTIAL
+      traits:
+        - name: attuned
+        - name: example-forger
+    - id: item.example-plates
+      name: Example Plates
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: 2026-01-01
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Plates.
+      item:
+        price:
+          notForSale: true
+        bulk:
+          kind: BULK_KIND_NEGLIGIBLE
+        armor:
+          acBonus: 3
+          dexCap: 1
+          checkPenalty: 2
+          category: ARMOR_CATEGORY_MEDIUM
+          strengthRequirement: 3
+          exclusive: true
+      traits:
+        - name: comfort
+        - name: exposed
