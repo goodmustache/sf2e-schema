@@ -6,6 +6,7 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
+import type { ArmorMatch, WeaponMatch } from "./match_pb.js";
 
 /**
  * Describes the file sf2e/v1/selector.proto.
@@ -13,7 +14,8 @@ import type { Message } from "@bufbuild/protobuf";
 export declare const file_sf2e_v1_selector: GenFile;
 
 /**
- * A statistic, optionally narrowed by key (for example a save or skill name).
+ * A statistic, optionally narrowed by a key (for example a save or skill name), a weapon match or
+ * an armor match.
  *
  * @generated from message sf2e.v1.Selector
  */
@@ -27,6 +29,20 @@ export declare type Selector = Message<"sf2e.v1.Selector"> & {
    * @generated from field: string key = 2;
    */
   key: string;
+
+  /**
+   * Narrows a weapon proficiency, a Strike's attack or damage, or an area DC.
+   *
+   * @generated from field: sf2e.v1.WeaponMatch weapon = 3;
+   */
+  weapon?: WeaponMatch | undefined;
+
+  /**
+   * Narrows an armor proficiency.
+   *
+   * @generated from field: sf2e.v1.ArmorMatch armor = 4;
+   */
+  armor?: ArmorMatch | undefined;
 };
 
 /**
@@ -77,6 +93,9 @@ export enum SelectorTarget {
   STRIKE_ATTACK = 6,
 
   /**
+   * The damage of Strikes, not of area attacks. Whether an effect worded for weapons, naming
+   * neither, reaches area attacks too isn't decided.
+   *
    * @generated from enum value: SELECTOR_TARGET_STRIKE_DAMAGE = 7;
    */
   STRIKE_DAMAGE = 7,
@@ -134,6 +153,8 @@ export enum SelectorTarget {
   WEAPON_PROFICIENCY = 17,
 
   /**
+   * A modifier applies to both the attack and the damage of unarmed Strikes.
+   *
    * @generated from enum value: SELECTOR_TARGET_UNARMED = 18;
    */
   UNARMED = 18,
@@ -154,6 +175,42 @@ export enum SelectorTarget {
    * @generated from enum value: SELECTOR_TARGET_ALL_CHECKS_AND_DCS = 21;
    */
   ALL_CHECKS_AND_DCS = 21,
+
+  /**
+   * The credits a character starts with.
+   *
+   * @generated from enum value: SELECTOR_TARGET_STARTING_WEALTH = 22;
+   */
+  STARTING_WEALTH = 22,
+
+  /**
+   * The Bulk a character can carry: `key` is `encumbered` for the Bulk above which they are
+   * encumbered, or `maximum` for the most they can carry.
+   *
+   * @generated from enum value: SELECTOR_TARGET_BULK_LIMIT = 23;
+   */
+  BULK_LIMIT = 23,
+
+  /**
+   * How much of the Bulk in a container doesn't count against the limits (`Slot.ignored_bulk`).
+   *
+   * @generated from enum value: SELECTOR_TARGET_CONTAINER_IGNORED_BULK = 24;
+   */
+  CONTAINER_IGNORED_BULK = 24,
+
+  /**
+   * How many augmentations a character can have.
+   *
+   * @generated from enum value: SELECTOR_TARGET_AUGMENTATION_LIMIT = 25;
+   */
+  AUGMENTATION_LIMIT = 25,
+
+  /**
+   * The DC of the saves against a character's area attacks with weapons.
+   *
+   * @generated from enum value: SELECTOR_TARGET_AREA_DC = 26;
+   */
+  AREA_DC = 26,
 }
 
 /**

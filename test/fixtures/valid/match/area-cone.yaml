@@ -1,0 +1,4 @@
+message: AreaStats
+value:
+  shape: AREA_SHAPE_CONE
+  save: AREA_SAVE_NONE

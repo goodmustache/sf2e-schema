@@ -1,0 +1,18 @@
+message: WeaponMatch
+value:
+  includeUnarmed: true
+  traits:
+    - name: example
+    - name: professional
+      value: piloting
+  traitsMatch: TRAIT_MODE_ALL
+  range: WEAPON_RANGE_MELEE
+  hands: 1
+  groupIds:
+    - weapon-group.example
+  damageTypeIds:
+    - damage-type.example
+  itemIds:
+    - item.example-blade
+  fromChoice: example-weapon
+  host: true

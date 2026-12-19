@@ -169,9 +169,16 @@ Some references travel in general-purpose string fields that the schema does not
 | `SELECTOR_TARGET_STRIKE_ATTACK`, `SELECTOR_TARGET_STRIKE_DAMAGE` | Optional. An item entity id (`item.<x>`) narrows to Strikes with that item; unset means every Strike.                                                                                                                                                                                                                                                                         |
 | `SELECTOR_TARGET_SPELL_ATTACK`, `SELECTOR_TARGET_SPELL_DC`       | Optional. A `GrantSpellcasting.id` (unique across the character) narrows to that spellcasting entry, wherever it was granted; unset means every entry.                                                                                                                                                                                                                        |
 | `SELECTOR_TARGET_ATTRIBUTE_CHECK`                                | Optional. An `Attribute` enum name.                                                                                                                                                                                                                                                                                                                                           |
+| `SELECTOR_TARGET_BULK_LIMIT`                                     | `encumbered` or `maximum`. Required.                                                                                                                                                                                                                                                                                                                                          |
 | Every other target                                               | No key.                                                                                                                                                                                                                                                                                                                                                                       |
 
-`SELECTOR_TARGET_UNARMED` and `SELECTOR_TARGET_UNARMORED` select unarmed attacks and AC while unarmored, for modifiers. Proficiency in them is granted with `WEAPON_PROFICIENCY` / `WEAPON_CATEGORY_UNARMED` and `ARMOR_PROFICIENCY` / `ARMOR_CATEGORY_UNARMORED`.
+A match can replace the key: `weapon` (a `WeaponMatch`) on `SELECTOR_TARGET_WEAPON_PROFICIENCY`, `SELECTOR_TARGET_STRIKE_ATTACK`, `SELECTOR_TARGET_STRIKE_DAMAGE` and `SELECTOR_TARGET_AREA_DC`, and `armor` (an `ArmorMatch`) on `SELECTOR_TARGET_ARMOR_PROFICIENCY`. At most one of `key`, `weapon` and `armor` is set. `SELECTOR_TARGET_AREA_DC` without a match means every area attack with a weapon. [Matches, slots and areas](#matches-slots-and-areas) defines the matches.
+
+`SELECTOR_TARGET_STRIKE_DAMAGE` doesn't reach area attacks, which aren't Strikes. They deal the damage the weapon itself gives: its dice, the extra dice from its grade, traits or upgrades, and the 1 additional damage of the kickback trait. An effect worded for area attacks does apply to them. Whether a damage effect worded for weapons, naming neither Strikes nor area attacks, applies too isn't decided yet; weapon specialization is one ([RULING-033](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-033)).
+
+An operative is expert in martial guns, but a Striker is only trained in them and stays expert in simple guns. The expert grant in martial guns is therefore on a level-1 class feature whose condition excludes Striker, not on the class ([RULING-036](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-036)).
+
+`SELECTOR_TARGET_UNARMED` and `SELECTOR_TARGET_UNARMORED` select unarmed attacks and AC while unarmored, for modifiers. A modifier on `SELECTOR_TARGET_UNARMED` applies to both the attack and the damage of unarmed Strikes. Proficiency in them is granted with `WEAPON_PROFICIENCY` / `WEAPON_CATEGORY_UNARMED` and `ARMOR_PROFICIENCY` / `ARMOR_CATEGORY_UNARMORED`.
 
 `SELECTOR_TARGET_ALL_CHECKS_AND_DCS` reaches everything `SELECTOR_TARGET_ALL_CHECKS` reaches and also class DC, AC and spell DC ("all your checks and DCs", as Frightened and Sickened read); `SELECTOR_TARGET_ALL_CHECKS` reaches none of those three.
 
@@ -191,7 +198,7 @@ Some references travel in general-purpose string fields that the schema does not
 | `TERM_KIND_TOGGLE_ACTIVE`                                                                                                    | A `toggleId` (local slug) in the same entity.                                                                                                                                                                    |
 | `TERM_KIND_PROFICIENCY_AT_LEAST`                                                                                             | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`.                                                                      |
 
-Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`) follow the same rule: `trait.<name>` must be a trait entity.
+Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`) follow the same rule: `trait.<name>` must be a trait entity.
 
 ### `Ref`
 
@@ -228,6 +235,123 @@ A feat slot's `FeatCategory` says which feats fill it (_Starfinder Player Core_,
 - A general slot takes a general feat or a skill feat.
 - An ancestry slot takes an ancestry feat the character can select: normally their own ancestry's, or another ancestry's through a feat such as Adopted Ancestry.
 - An archetype slot takes only an archetype feat. Only the Free Archetype variant grants these, through its `GrantFeatSlot` effects (`FEAT_CATEGORY_ARCHETYPE`), so archetype feats keep a category of their own.
+
+## Matches, slots and areas
+
+A match picks items by what they are. It is used by selectors (`Selector.weapon`, `Selector.armor`) and by the slots below. The lists inside a match are any-of, the fields of one match combine as "and", and an unset field matches anything; so an empty match matches every weapon (but no unarmed attack), every armor or every item. Where a field repeats a whole match, any one of them is enough.
+
+Links to rulings go to [telescope's rulings log](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md).
+
+### Fields shared by the matches
+
+| Field         | Matches                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `traits`      | Items with the trait, by name. When the match sets a trait's `value`, the value must be the same too (the skill of a professional weapon). |
+| `traitsMatch` | How `traits` combine: `TRAIT_MODE_ANY` (also when unset) needs one of them, `TRAIT_MODE_ALL` needs all.                                    |
+| `itemIds`     | The listed items, and every variant of a listed item.                                                                                      |
+| `host`        | When true, only the item this effect's own item is installed in, so an upgrade can change the weapon or armor that holds it.               |
+
+`ArmorMatch` has no `host`; an `ItemMatch` with `host` covers armor.
+
+### `WeaponMatch`
+
+| Field            | Matches                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories`     | Weapons of these categories. Empty means every weapon and no unarmed attack, because unarmed attacks aren't weapons ([RULING-029](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-029)). Unarmed attacks are known by `WEAPON_CATEGORY_UNARMED`, not by a trait, since some of them print none. |
+| `includeUnarmed` | When true, unarmed attacks as well as every weapon. Only valid with `categories` empty.                                                                                                                                                                                                                                    |
+| `range`          | Melee or ranged, judged for each Strike: a thrown Strike is ranged, so an effect on ranged analog weapons reaches a thrown analog weapon for that Strike ([RULING-030](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-030)).                                                                   |
+| `hands`          | Weapons that need this many hands. 0 or unset means any.                                                                                                                                                                                                                                                                   |
+| `groupIds`       | Weapons of these groups (weapon-group entity ids).                                                                                                                                                                                                                                                                         |
+| `damageTypeIds`  | Weapons that deal one of these damage types (damage-type entity ids).                                                                                                                                                                                                                                                      |
+| `fromChoice`     | What was picked in the `ChoiceSet` with this id, in the entity that holds the effect. A picked item matches by item, so every copy of it counts; a picked item the character owns matches only that one. Not valid inside a `ChoiceFilter`.                                                                                |
+
+Where an item as a whole is matched, as by a slot, no Strike is being made. `range` then reads the weapon's printed type, so a mount for ranged weapons refuses a thrown melee weapon. Damage types, groups and traits match the weapon's base statistics or any of its modes.
+
+### `ArmorMatch`
+
+| Field        | Matches                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `categories` | Armor of these categories.                                                                                                                                                                                                                                                                             |
+| `removable`  | When true, only armor that can be taken off. Armor that is part of the body, such as a Plated Vesk's scales, never is. A flight suit can be taken off, so it matches unless `categories` leaves it out ([RULING-041](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-041)). |
+
+### `ItemMatch`
+
+| Field                  | Matches                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `kinds`                | Items of one of these kinds (see below).                                                                |
+| `installsOn`           | Upgrades that go into a host of one of these kinds, which tells an armor upgrade from a weapon upgrade. |
+| `weapon`               | Only items with weapon statistics that one of these `WeaponMatch`es matches.                            |
+| `armor`                | Only items with armor statistics that one of these `ArmorMatch`es matches.                              |
+| `grades`               | Items of one of these grades.                                                                           |
+| `maxLevel`             | Items of this level or lower.                                                                           |
+| `minBulk`, `maxBulk`   | Items of at least, or at most, this Bulk.                                                               |
+| `maxPrice`             | Items that cost this many credits or less.                                                              |
+| `levelAtMostCharacter` | When true, only items whose level is at most the character's.                                           |
+| `levelAtMostHost`      | When true, only items whose level is at most that of the item they go into.                             |
+| `gradeAtMostHost`      | When true, only items whose grade is at most that of the item they go into.                             |
+| `hasInstalledIds`      | Only items in which one of these items is installed (item entity ids).                                  |
+
+A Bulk bound compares the Bulk the item prints, which is its Bulk at Small or Medium size, whatever size it is made for and without the 1 Bulk armor adds when carried ([RULING-047](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-047)).
+
+An item can be of several kinds:
+
+| `ItemKind`               | The item                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `ITEM_KIND_WEAPON`       | has weapon statistics.                                                       |
+| `ITEM_KIND_ARMOR`        | has armor statistics.                                                        |
+| `ITEM_KIND_SHIELD`       | has shield statistics.                                                       |
+| `ITEM_KIND_AUGMENTATION` | is flagged as an augmentation.                                               |
+| `ITEM_KIND_UPGRADE`      | installs into a slot of any kind but `SLOT_KIND_STORAGE` and the two mounts. |
+| `ITEM_KIND_CONTAINER`    | has a `SLOT_KIND_STORAGE` slot.                                              |
+| `ITEM_KIND_OTHER`        | is none of the above.                                                        |
+
+### Slots
+
+A `Slot` is a place in an item or in the body that holds other items.
+
+| `SlotKind`                   | Holds                                                                                                                                                                                                                                                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SLOT_KIND_UPGRADE`          | An armor or weapon upgrade, or a shield or weapon installed as one. A shield has no such slot at any grade; a weapon built into a shield has its own ([RULING-059](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-059)). |
+| `SLOT_KIND_CHARM`            | A charm. Every item a charm can go on has one such slot, which takes no upgrade slot, so no data lists it.                                                                                                                                           |
+| `SLOT_KIND_WEAPON_MOUNT`     | A mounted weapon.                                                                                                                                                                                                                                    |
+| `SLOT_KIND_SHIELD_MOUNT`     | A shield braced on armor.                                                                                                                                                                                                                            |
+| `SLOT_KIND_STORAGE`          | Stowed items: a container, a compartment in the body or a custom rig.                                                                                                                                                                                |
+| `SLOT_KIND_POTENCY_CRYSTAL`  | A solarian potency crystal.                                                                                                                                                                                                                          |
+| `SLOT_KIND_STRIKING_CRYSTAL` | A solarian striking crystal.                                                                                                                                                                                                                         |
+| `SLOT_KIND_ORBITAL_CRYSTAL`  | A solarian orbital crystal. These slots belong to the potency crystal.                                                                                                                                                                               |
+| `SLOT_KIND_STONE`            | An aeon stone or a spell gem.                                                                                                                                                                                                                        |
+
+| Field            | Meaning                                                                                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | A local slug, unique among the slots of one owner. Required.                                                                                                                                                                                         |
+| `kind`           | Required.                                                                                                                                                                                                                                            |
+| `count`          | How many such slots there are. Unset means one.                                                                                                                                                                                                      |
+| `accepts`        | The items the slot takes: one that any of these `ItemMatch`es matches. Empty means whatever its kind takes.                                                                                                                                          |
+| `capacityBulk`   | The most Bulk the slot holds; unset means no limit. A container inside counts with everything in it, except the content of an extradimensional space ([RULING-050](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-050)). |
+| `ignoredBulk`    | How much of the Bulk inside doesn't count against the character's Bulk limits. Equal to `capacityBulk`, it marks an extradimensional space.                                                                                                          |
+| `maxItems`       | The most items the slot holds. Unset means no limit.                                                                                                                                                                                                 |
+| `bulkIncluded`   | True when the owner's Bulk already includes what is in the slot; otherwise an installed item adds its own ([RULING-054](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-054)).                                            |
+| `wieldHands`     | The hands a mounted weapon needs while the owner is held. Unset means none ([RULING-043](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-043)).                                                                           |
+| `occupantTraits` | Traits an item has while it is in the slot.                                                                                                                                                                                                          |
+| `standsFor`      | For a slot in the body: it takes what a host of this `ItemKind` takes. Where an item limits its host, the limit is checked against this kind alone, so one that asks for more than a kind fails.                                                     |
+
+The two Bulk numbers of a container change with size: `capacityBulk` with the size the container is made for, `ignoredBulk` with the character's. A slot in the body isn't made for a size and keeps both printed numbers ([RULING-046](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-046)).
+
+A slot whose printed `ignoredBulk` equals its whole printed `capacityBulk` is an extradimensional space, such as a null space chamber: it ignores everything in it, and its content counts only toward its own capacity, not toward that of a container it is in. Data for such a space sets both fields to the same value. An item whose entry gives its Bulk by its contents, such as a null-space pocket, follows that entry instead: its slot sets neither `ignoredBulk` nor `bulkIncluded`, so what is in it counts for the wearer ([RULING-050](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-050)).
+
+### Areas
+
+`AreaStats` describes an area a weapon attacks.
+
+| Field           | Meaning                                                                                                                                                                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shape`         | A burst, a cone or a line. Required.                                                                                                                                                                                                                                                                   |
+| `size`          | In feet: the radius of a burst, the length of a cone or a line. Unset means the weapon's range increment for a cone or a line, unless `sizeFromReach` is true. A burst must set `size` or `sizeFromReach`, because the books print every burst's radius. It excludes `sizeFromReach`, for every shape. |
+| `sizeFromReach` | When true, the size is the weapon's reach: the value of its reach trait, 10 feet when that trait prints no value, 5 feet without the trait.                                                                                                                                                            |
+| `save`          | Reflex when unset, another save, or `AREA_SAVE_NONE` for an area that allows no save.                                                                                                                                                                                                                  |
+| `actions`       | The actions the attack takes. Unset means two, as the Area Fire action takes.                                                                                                                                                                                                                          |
+
+A grenade fired from a launcher uses the launcher's range, tracking bonus and number of actions. Its area, damage, traits and other effects are the grenade's ([RULING-035](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-035)).
 
 ## Core formulas
 
@@ -345,17 +469,17 @@ The sf2e-data validator (S2) must also check what no generated layer does; the c
 
 The closure is every entity id an entity or override refers to. The level-1 caster test checks exactly this list, and every item must resolve to an entity:
 
-Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`
+Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`
 
 (`parent.key` means `key` directly inside `parent`; `overrides` is `ConditionBody.overrides`.) In addition:
 
 - `Selector.key` when `target` is `SELECTOR_TARGET_SKILL`, `SELECTOR_TARGET_SPEED`, `SELECTOR_TARGET_STRIKE_ATTACK` or `SELECTOR_TARGET_STRIKE_DAMAGE`;
 - `Term.value` when `kind` is `TERM_KIND_SELF_CONDITION`, `TERM_KIND_HAS_ENTITY`, `TERM_KIND_WEAPON_GROUP` or `TERM_KIND_CHOICE_EQUALS`;
 - the `entityId` of a `PresetPick` and of a `GrantProficiency.redundantGrant` (a `GrantEntity`, so its `entityId` is already a key above);
-- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait` and `Term.value` for the `*_TRAIT` kinds;
+- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits` and `Term.value` for the `*_TRAIT` kinds;
 - `trait.holy` and `trait.unholy` whenever a `GrantSanctification` effect is present (convention ids, no field names them).
 
-`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool`) and `toggleId` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
+`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool` and `WeaponMatch`), `toggleId` and `Slot.id` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
 
 ## Authoring examples
 

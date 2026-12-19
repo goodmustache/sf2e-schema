@@ -83,6 +83,14 @@ function expectLine(text: string, tokens: string[]): void {
   ).toBe(true);
 }
 
+/** The text of one requirement of the data model spec, its nested items included. */
+function requirement(id: string): string {
+  const [, text = ""] = readDoc("specs", "data-model.md").split(
+    `\n- **[${id}]** `,
+  );
+  return text.split(/\n(?:- \*\*\[|#)/)[0];
+}
+
 async function runFixture(rel: string) {
   const { message, value } = loadYaml(rel) as {
     message: string;
@@ -332,6 +340,14 @@ describe("entity", () => {
       "Term.choiceId",
       "AncestryBody.featTraits",
       "DeityBody.divineSkillIds",
+      "WeaponMatch.groupIds",
+      "WeaponMatch.damageTypeIds",
+      "WeaponMatch.itemIds",
+      "WeaponMatch.fromChoice",
+      "ArmorMatch.itemIds",
+      "ItemMatch.itemIds",
+      "ItemMatch.hasInstalledIds",
+      "Slot.id",
     ])
       expect(checked, want).toContain(want);
   });
@@ -516,6 +532,10 @@ const CLOSURE_KEYS = [
   "explicit.ids",
   "grantLanguage.fixed",
   "divineSkillIds",
+  "groupIds",
+  "damageTypeIds",
+  "itemIds",
+  "hasInstalledIds",
 ];
 const CLOSURE_KEY_SET = new Set(CLOSURE_KEYS);
 // Id-shaped keys that name something local to an entity (or a source), not an entity.
@@ -584,7 +604,10 @@ function collectRefs(
     ["trait.holy", "trait.unholy"].forEach((r) => out.add(r));
   for (const [k, v] of Object.entries(obj)) {
     if (CLOSURE_KEY_SET.has(k) || CLOSURE_KEY_SET.has(`${parent}.${k}`)) add(v);
-    else if ((k === "traits" || k === "featTraits") && Array.isArray(v))
+    else if (
+      (k === "traits" || k === "featTraits" || k === "occupantTraits") &&
+      Array.isArray(v)
+    )
       v.forEach(addTrait);
     else if (
       (k === "trait" || k === "lineageTrait" || k === "classTrait") &&
@@ -629,7 +652,21 @@ function walkObjects(
   }
 }
 
-type Sel = { target: string; key?: string };
+type Sel = {
+  target: string;
+  key?: string;
+  weapon?: unknown;
+  armor?: unknown;
+};
+
+// Selector targets that take a weapon match, and those that take an armor match, in place of a key.
+const WEAPON_TARGETS = [
+  "SELECTOR_TARGET_WEAPON_PROFICIENCY",
+  "SELECTOR_TARGET_STRIKE_ATTACK",
+  "SELECTOR_TARGET_STRIKE_DAMAGE",
+  "SELECTOR_TARGET_AREA_DC",
+];
+const ARMOR_TARGETS = ["SELECTOR_TARGET_ARMOR_PROFICIENCY"];
 
 /** Checks every Selector against the key conventions in docs/model.md ("Reference conventions"). */
 async function selectorProblems(value: unknown): Promise<string[]> {
@@ -650,8 +687,16 @@ async function selectorProblems(value: unknown): Promise<string[]> {
       !o.target.startsWith("SELECTOR_TARGET_")
     )
       return;
-    const { target, key } = o as Sel;
+    const { target, key, weapon: byWeapon, armor: byArmor } = o as Sel;
     const ok = (() => {
+      if (byWeapon !== undefined || byArmor !== undefined)
+        return (
+          [key, byWeapon, byArmor].filter((x) => x !== undefined).length ===
+            1 &&
+          (byWeapon !== undefined ? WEAPON_TARGETS : ARMOR_TARGETS).includes(
+            target,
+          )
+        );
       switch (target) {
         case "SELECTOR_TARGET_SAVE":
           return (
@@ -665,6 +710,8 @@ async function selectorProblems(value: unknown): Promise<string[]> {
           return key !== undefined && weapon.has(key);
         case "SELECTOR_TARGET_ARMOR_PROFICIENCY":
           return key !== undefined && armor.has(key);
+        case "SELECTOR_TARGET_BULK_LIMIT":
+          return key === "encumbered" || key === "maximum";
         case "SELECTOR_TARGET_ATTRIBUTE_CHECK":
           return key === undefined || attrs.has(key);
         case "SELECTOR_TARGET_SPELL_ATTACK":
@@ -2841,6 +2888,14 @@ describe("file layout (MODEL-025)", () => {
     expect(await file("ItemBody")).toBe("sf2e/v1/item");
     expect(await file("ItemVariant")).toBe("sf2e/v1/item");
     expect(await file("AncestryBody")).toBe("sf2e/v1/bodies");
+    for (const m of [
+      "WeaponMatch",
+      "ArmorMatch",
+      "ItemMatch",
+      "Slot",
+      "AreaStats",
+    ])
+      expect(await file(m), m).toBe("sf2e/v1/match");
     for (const e of [
       "FeatCategory",
       "EntityKind",
@@ -3352,6 +3407,54 @@ const VALUE_ANNOTATIONS: Record<string, string[][]> = {
   ],
 };
 
+const AREA_FIRE =
+  "Player Core › Playing the Game › Actions › Basic Actions › Specialty Basic Actions › Area Fire";
+
+/** Declarations whose exact citations are pinned, in order, each without the leading "Starfinder ". */
+const MATCH_RULES: Record<string, string[]> = {
+  WeaponRange: [
+    "Player Core › Equipment › Weapons › Weapon Statistics",
+    "Player Core › Equipment › Weapons › Weapon Statistics › Range",
+  ],
+  "WeaponMatch.range": [
+    "Player Core › Equipment › Weapons › Weapon Statistics › Range",
+    "Player Core › Equipment › Weapons › Weapon Traits",
+  ],
+  "ArmorMatch.removable": [
+    "Player Core › Ancestries & Backgrounds › Vesk › Vesk Ancestry Feats › 1st Level › Armor Ace",
+  ],
+  "ItemMatch.has_installed_ids": [
+    "Player Core › Equipment › Armor Upgrades › Armor Upgrades › Adaptive Energy Shielding",
+  ],
+  "SlotKind.SLOT_KIND_UPGRADE": [
+    "Player Core › Equipment › Armor Upgrades",
+    "Player Core › Equipment › Weapon Upgrades",
+    "Player Core › Equipment › Shields › Attacking with a Shield",
+    "Player Core › Equipment › Shields › Attacking with a Shield › Shield Traits",
+    "Tech Core › Tech Gear › Weapon Upgrades › Installed Weapons",
+  ],
+  "AreaSave.AREA_SAVE_FORTITUDE": [
+    "Player Core › Equipment › Grenades › Grenades › Flash Grenade",
+  ],
+  "AreaSave.AREA_SAVE_NONE": [
+    "Player Core › Equipment › Grenades › Grenades › Smoke Grenade",
+  ],
+  "AreaStats.size": ["Player Core › Playing the Game › Area", AREA_FIRE],
+  "AreaStats.actions": [
+    AREA_FIRE,
+    "Player Core › Equipment › Grenades",
+    "Player Core › Equipment › Grenades › Grenade Launchers",
+  ],
+};
+
+/** The rulings each requirement on matches, slots and areas links. */
+const REQUIREMENT_RULINGS: Record<string, string[]> = {
+  "MODEL-051": ["029", "030", "041", "047"],
+  "MODEL-052": ["033", "036"],
+  "MODEL-053": ["035"],
+  "MODEL-056": ["043", "046", "050", "054", "059"],
+};
+
 describe("rules citations (MODEL-033)", async () => {
   const files = (await schemaFiles()).map((f) => fileAnnotations(f));
   const top = files.flatMap((f) => f.top);
@@ -3503,22 +3606,100 @@ describe("rules citations (MODEL-033)", async () => {
           : [];
       }),
     );
-    expect(suffixed.sort(([a], [b]) => (a < b ? -1 : 1))).toEqual([
+    expect(
+      suffixed.sort((a, b) => (a.join(" ") < b.join(" ") ? -1 : 1)),
+    ).toEqual([
       ["Activation.ACTIVATION_WHILE_EQUIPPED", "021"],
+      ["AreaStats.actions", "035"],
+      ["ArmorMatch.removable", "041"],
       ["BonusType.BONUS_TYPE_UNTYPED", "004"],
       ["ChoiceOption.when", "007"],
       ["ConditionBody.max_value", "022"],
       ["DeityBody.divine_skill_ids", "023"],
       ["FeatBody.repeatable", "013"],
       ["HeritageBody", "020"],
+      ["ItemMatch.max_bulk", "047"],
+      ["ItemMatch.min_bulk", "047"],
       ["OnRedundant", "025"],
       ["OnRedundant.ON_REDUNDANT_CHOOSE_SKILL", "001"],
       ["OnRedundant.ON_REDUNDANT_NONE", "019"],
       ["PhilosophyBody", "024"],
       ["SelectorTarget.SELECTOR_TARGET_ATTRIBUTE_CHECK", "018"],
       ["SelectorTarget.SELECTOR_TARGET_INITIATIVE", "017"],
+      ["SelectorTarget.SELECTOR_TARGET_STRIKE_DAMAGE", "033"],
+      ["SelectorTarget.SELECTOR_TARGET_WEAPON_PROFICIENCY", "036"],
+      ["Slot.bulk_included", "054"],
+      ["Slot.capacity_bulk", "046"],
+      ["Slot.capacity_bulk", "050"],
+      ["Slot.ignored_bulk", "046"],
+      ["Slot.ignored_bulk", "050"],
+      ["Slot.wield_hands", "043"],
+      ["SlotKind.SLOT_KIND_UPGRADE", "059"],
+      ["WeaponMatch.categories", "029"],
+      ["WeaponMatch.range", "030"],
     ]);
   });
+
+  it("[MODEL-033] the named match, slot, area and selector declarations cite exactly these rules", () => {
+    for (const [name, want] of Object.entries(MATCH_RULES)) {
+      const got = all
+        .find((d) => d.where.endsWith(` sf2e.v1.${name}`))
+        ?.annotations.flatMap((a) =>
+          a.kind.case === "rules"
+            ? [[a.kind.value.book, ...a.kind.value.headings].join(" › ")]
+            : [],
+        );
+      expect(got, name).toEqual(want.map((c) => `Starfinder ${c}`));
+    }
+  });
+
+  it("[MODEL-033] exactly these match, slot and area fields carry no annotation", async () => {
+    const bare: string[] = [];
+    for (const m of [
+      "WeaponMatch",
+      "ArmorMatch",
+      "ItemMatch",
+      "Slot",
+      "AreaStats",
+    ])
+      for (const f of (await messageSchema(m)).fields) {
+        const d = all.find((x) => x.where.endsWith(` sf2e.v1.${m}.${f.name}`));
+        if (!d?.annotations.length) bare.push(`${m}.${f.name}`);
+      }
+    expect(bare, "cite the rule the field states").toEqual([
+      "WeaponMatch.traits_match",
+      "WeaponMatch.item_ids",
+      "WeaponMatch.from_choice",
+      "ArmorMatch.traits_match",
+      "ItemMatch.kinds",
+      "ItemMatch.weapon",
+      "ItemMatch.armor",
+      "ItemMatch.traits",
+      "ItemMatch.traits_match",
+      "ItemMatch.item_ids",
+      "Slot.id",
+      "Slot.kind",
+      "Slot.count",
+      "Slot.accepts",
+      "AreaStats.shape",
+      "AreaStats.save",
+    ]);
+  });
+
+  it.each(Object.entries(REQUIREMENT_RULINGS))(
+    "[MODEL-033] %s links exactly its rulings, and docs/model.md links them too",
+    (id, want) => {
+      const links = (text: string) =>
+        new Set(
+          [...text.matchAll(/\[RULING-(\d{3})\]\([^)]*#ruling-(\d{3})\)/g)].map(
+            (m) => (m[1] === m[2] ? m[1] : m[0]),
+          ),
+        );
+      expect([...links(requirement(id))].sort()).toEqual(want);
+      const doc = links(readDoc("model.md"));
+      expect(want.filter((r) => !doc.has(r))).toEqual([]);
+    },
+  );
 
   it("[MODEL-033] no proto comment cites a rule", () => {
     const bad = protoFiles().flatMap((f) =>
@@ -3638,4 +3819,290 @@ describe("book text carries its origin (MODEL-050)", () => {
       expect(f?.scalar).toBe(ScalarType.STRING);
     },
   );
+});
+
+describe("matches, slots and areas (MODEL-051, MODEL-052, MODEL-053, MODEL-056)", () => {
+  /** A valid match fixture passes both layers and protovalidate. */
+  const expectValid = async (name: string) => {
+    const f = `valid/match/${name}.yaml`;
+    const r = await runFixture(f);
+    expect(
+      r.schemaOk && r.fromJsonOk && r.roundTripOk,
+      `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`,
+    ).toBe(true);
+    const { message, value } = loadYaml(f) as { message: string; value: Obj };
+    expect(
+      protovalidateViolations(await messageSchema(message), value),
+      f,
+    ).toEqual([]);
+    expect(await selectorProblems(value), f).toEqual([]);
+  };
+  const valueNames = async (e: string) =>
+    (await enumSchema(e)).values.slice(1).map((v) => v.name);
+  const violations = async (message: string, value: Obj) =>
+    protovalidateViolations(await messageSchema(message), value);
+
+  it.each(["weapon-match", "armor-match", "item-match"])(
+    "[MODEL-051] %s: every field is accepted",
+    async (name) => {
+      await expectValid(name);
+      const { message, value } = loadYaml(`valid/match/${name}.yaml`) as {
+        message: string;
+        value: Obj;
+      };
+      const fields = (await messageSchema(message)).fields
+        .map((f) => f.jsonName)
+        .filter((f) => message !== "WeaponMatch" || f !== "categories");
+      expect(Object.keys(value).sort()).toEqual(fields.sort());
+    },
+  );
+
+  it("[MODEL-051] include_unarmed is legal only without categories", async () => {
+    const categories = ["WEAPON_CATEGORY_SIMPLE"];
+    await expectOneViolation(
+      "WeaponMatch",
+      { includeUnarmed: true, categories },
+      "weapon_match.include_unarmed_needs_no_categories",
+    );
+    expect(await violations("WeaponMatch", { includeUnarmed: true })).toEqual(
+      [],
+    );
+    expect(
+      await violations("WeaponMatch", { includeUnarmed: false, categories }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-051] enum fields reject the unspecified value", async () => {
+    for (const [message, value] of [
+      ["WeaponMatch", { categories: ["WEAPON_CATEGORY_UNSPECIFIED"] }],
+      ["WeaponMatch", { range: "WEAPON_RANGE_UNSPECIFIED" }],
+      ["WeaponMatch", { traitsMatch: "TRAIT_MODE_UNSPECIFIED" }],
+      ["ArmorMatch", { categories: ["ARMOR_CATEGORY_UNSPECIFIED"] }],
+      ["ArmorMatch", { traitsMatch: "TRAIT_MODE_UNSPECIFIED" }],
+      ["ItemMatch", { kinds: ["ITEM_KIND_UNSPECIFIED"] }],
+      ["ItemMatch", { installsOn: ["ITEM_KIND_UNSPECIFIED"] }],
+      ["ItemMatch", { grades: ["ITEM_GRADE_UNSPECIFIED"] }],
+      ["ItemMatch", { traitsMatch: "TRAIT_MODE_UNSPECIFIED" }],
+    ] as [string, Obj][]) {
+      const label = `${message} ${JSON.stringify(value)}`;
+      expect(await violations(message, value), label).toHaveLength(1);
+      expect(strictValidator(message)(value), label).toBe(false);
+    }
+  });
+
+  it("[MODEL-051] docs/model.md defines the match fields and the item kinds", async () => {
+    const doc = docSection(readDoc("model.md"), "## Matches, slots and areas");
+    const names = new Set<string>();
+    for (const m of ["WeaponMatch", "ArmorMatch", "ItemMatch"])
+      for (const f of (await messageSchema(m)).fields) names.add(f.jsonName);
+    expectTokens(
+      doc,
+      [...names, ...(await valueNames("ItemKind"))].map((n) => `\`${n}\``),
+    );
+  });
+
+  it.each([
+    "proficiency-ranged-analog",
+    "proficiency-armor-by-item",
+    "modifier-bulk-limit",
+    "modifier-area-dc",
+  ])("[MODEL-052] the selector in %s is valid", expectValid);
+
+  it.each([
+    "STARTING_WEALTH",
+    "CONTAINER_IGNORED_BULK",
+    "AUGMENTATION_LIMIT",
+    "AREA_DC",
+  ])("[MODEL-052] SELECTOR_TARGET_%s needs no key", async (name) => {
+    const selector = { target: `SELECTOR_TARGET_${name}` };
+    expect(strictValidator("Selector")(selector)).toBe(true);
+    expect(await violations("Selector", selector)).toEqual([]);
+  });
+
+  it("[MODEL-052] weapon and armor each narrow only their targets", async () => {
+    for (const target of await valueNames("SelectorTarget")) {
+      // BULK_LIMIT without its key breaks a rule of its own, which a match must not add to.
+      for (const [field, targets] of [
+        ["weapon", WEAPON_TARGETS],
+        ["armor", ARMOR_TARGETS],
+      ] as const) {
+        const got = await violations("Selector", { target, [field]: {} });
+        if (targets.includes(target)) expect(got, target).toEqual([]);
+        else {
+          expect(got, `${field} on ${target}`).toHaveLength(1);
+          expect(got[0]).toContain(`selector.${field}_target`);
+        }
+      }
+    }
+  });
+
+  it("[MODEL-052] at most one of key, weapon and armor", async () => {
+    for (const [target, rest] of [
+      ["WEAPON_PROFICIENCY", { key: "WEAPON_CATEGORY_SIMPLE", weapon: {} }],
+      ["ARMOR_PROFICIENCY", { key: "ARMOR_CATEGORY_LIGHT", armor: {} }],
+      ["WEAPON_PROFICIENCY", { weapon: {}, armor: {} }],
+      ["SKILL", { key: "skill.example", weapon: {}, armor: {} }],
+      ["BULK_LIMIT", { key: "heavy", weapon: {} }],
+    ] as [string, Obj][])
+      await expectOneViolation(
+        "Selector",
+        { target: `SELECTOR_TARGET_${target}`, ...rest },
+        "selector.one_narrowing",
+      );
+  });
+
+  it("[MODEL-052] BULK_LIMIT needs the key encumbered or maximum", async () => {
+    const target = "SELECTOR_TARGET_BULK_LIMIT";
+    expect(await violations("Selector", { target, key: "maximum" })).toEqual(
+      [],
+    );
+    for (const key of [{ key: "heavy" }, {}])
+      await expectOneViolation(
+        "Selector",
+        { target, ...key },
+        "selector.bulk_limit_key",
+      );
+  });
+
+  it("[MODEL-052] docs/model.md lists the matches and the bulk keys", () => {
+    const keys = docSubsection(readDoc("model.md"), "### `Selector.key`");
+    expectTokens(keys, [
+      "`SELECTOR_TARGET_BULK_LIMIT`",
+      "`encumbered` or `maximum`",
+      "`weapon`",
+      "`armor`",
+      "`SELECTOR_TARGET_AREA_DC`",
+      "both the attack and the damage",
+    ]);
+    expectLine(keys, ["weapon specialization", "isn't decided", "#ruling-033"]);
+  });
+
+  it.each(["area-burst", "area-burst-reach", "area-cone", "area-line"])(
+    "[MODEL-053] %s is valid",
+    expectValid,
+  );
+
+  it("[MODEL-053] an area needs only its shape, and any save or none", async () => {
+    const shape = "AREA_SHAPE_CONE";
+    expect(await violations("AreaStats", { shape })).toEqual([]);
+    expect(await valueNames("AreaShape")).toEqual([
+      "AREA_SHAPE_BURST",
+      "AREA_SHAPE_CONE",
+      "AREA_SHAPE_LINE",
+    ]);
+    expect(await valueNames("AreaSave")).toEqual([
+      "AREA_SAVE_REFLEX",
+      "AREA_SAVE_FORTITUDE",
+      "AREA_SAVE_WILL",
+      "AREA_SAVE_NONE",
+    ]);
+    await expectOneViolation("AreaStats", { size: 10 }, "shape");
+    await expectOneViolation(
+      "AreaStats",
+      { shape, save: "AREA_SAVE_UNSPECIFIED" },
+      "save",
+    );
+  });
+
+  it("[MODEL-053] a burst needs a radius or the weapon's reach", async () => {
+    const shape = "AREA_SHAPE_BURST";
+    for (const size of [{}, { sizeFromReach: false }])
+      await expectOneViolation(
+        "AreaStats",
+        { shape, ...size },
+        "area_stats.burst_size",
+      );
+    for (const size of [{ size: 10 }, { sizeFromReach: true }])
+      expect(await violations("AreaStats", { shape, ...size })).toEqual([]);
+    for (const other of ["AREA_SHAPE_CONE", "AREA_SHAPE_LINE"])
+      expect(await violations("AreaStats", { shape: other })).toEqual([]);
+  });
+
+  it("[MODEL-053] an area sets a size or takes the weapon's reach, not both", async () => {
+    for (const shape of [
+      "AREA_SHAPE_BURST",
+      "AREA_SHAPE_CONE",
+      "AREA_SHAPE_LINE",
+    ]) {
+      await expectOneViolation(
+        "AreaStats",
+        { shape, size: 10, sizeFromReach: true },
+        "area_stats.one_size",
+      );
+      for (const size of [
+        { size: 10 },
+        { size: 10, sizeFromReach: false },
+        { sizeFromReach: true },
+      ])
+        expect(await violations("AreaStats", { shape, ...size })).toEqual([]);
+    }
+  });
+
+  it("[MODEL-053] docs/model.md defines the area defaults", async () => {
+    const doc = docSubsection(readDoc("model.md"), "### Areas");
+    const fields = (await messageSchema("AreaStats")).fields;
+    expectTokens(doc, [
+      ...fields.map((f) => `\`${f.jsonName}\``),
+      "range increment",
+      "A burst must set `size` or `sizeFromReach`",
+      "Reflex",
+      "10 feet",
+      "5 feet",
+    ]);
+  });
+
+  it("[MODEL-056] every SlotKind has a valid fixture and a row in docs/model.md", async () => {
+    const slots = fixtureFiles("valid", "match").filter((f) =>
+      /\/slot-/.test(f),
+    );
+    const kinds = new Set<string>();
+    for (const f of slots) {
+      await expectValid(f.replace(/^.*\/|\.yaml$/g, ""));
+      kinds.add((loadYaml(f) as { value: { kind: string } }).value.kind);
+    }
+    const all = await valueNames("SlotKind");
+    expect([...kinds].sort()).toEqual([...all].sort());
+    const doc = docSubsection(readDoc("model.md"), "### Slots");
+    const fields = (await messageSchema("Slot")).fields;
+    expectTokens(
+      doc,
+      [...all, ...fields.map((f) => f.jsonName)].map((n) => `\`${n}\``),
+    );
+  });
+
+  it("[MODEL-056] a slot needs a slug id and a kind", async () => {
+    const kind = "SLOT_KIND_STORAGE";
+    await expectOneViolation("Slot", { id: "example-slot" }, "kind");
+    await expectOneViolation("Slot", { kind }, "id");
+    await expectOneViolation("Slot", { id: "Bad.Slug", kind }, "id");
+    await expectOneViolation(
+      "Slot",
+      { id: "example-slot", kind, standsFor: "ITEM_KIND_UNSPECIFIED" },
+      "stands_for",
+    );
+  });
+
+  it("[MODEL-018] the closure covers the ids and traits of matches and slots", () => {
+    const refs = new Set<string>();
+    const stray: string[] = [];
+    for (const name of ["weapon-match", "item-match", "slot-full"])
+      collectRefs(
+        (loadYaml(`valid/match/${name}.yaml`) as { value: Obj }).value,
+        "",
+        refs,
+        stray,
+      );
+    expect(stray).toEqual([]);
+    expect([...refs].sort()).toEqual([
+      "damage-type.example",
+      "item.example-blade",
+      "item.example-mount",
+      "item.example-scope",
+      "trait.example",
+      "trait.free-hand",
+      "trait.installed",
+      "trait.professional",
+      "weapon-group.example",
+    ]);
+  });
 });

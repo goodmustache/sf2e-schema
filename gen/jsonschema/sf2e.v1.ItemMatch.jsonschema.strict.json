@@ -1,0 +1,139 @@
+{
+  "$id": "sf2e.v1.ItemMatch.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Picks items of any kind. Its fields combine as they do in `WeaponMatch`.",
+  "properties": {
+    "armor": {
+      "description": "When set, matches only an item with armor statistics that one of these matches.",
+      "items": {
+        "$ref": "sf2e.v1.ArmorMatch.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "gradeAtMostHost": {
+      "description": "The item's grade is at most that of the item it goes into.",
+      "type": "boolean"
+    },
+    "grades": {
+      "items": {
+        "enum": [
+          "ITEM_GRADE_COMMERCIAL",
+          "ITEM_GRADE_TACTICAL",
+          "ITEM_GRADE_ADVANCED",
+          "ITEM_GRADE_SUPERIOR",
+          "ITEM_GRADE_ELITE",
+          "ITEM_GRADE_ULTIMATE",
+          "ITEM_GRADE_PARAGON"
+        ],
+        "title": "Item Grade",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "hasInstalledIds": {
+      "description": "Matches only an item in which one of these is installed.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "host": {
+      "description": "True matches only the item this effect's own item is installed in.",
+      "type": "boolean"
+    },
+    "installsOn": {
+      "description": "The kinds of host an upgrade can be installed in, which tells an armor upgrade from a weapon\n upgrade.",
+      "items": {
+        "enum": [
+          "ITEM_KIND_WEAPON",
+          "ITEM_KIND_ARMOR",
+          "ITEM_KIND_SHIELD",
+          "ITEM_KIND_AUGMENTATION",
+          "ITEM_KIND_UPGRADE",
+          "ITEM_KIND_CONTAINER",
+          "ITEM_KIND_OTHER"
+        ],
+        "title": "Item Kind",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "itemIds": {
+      "description": "Also matches a variant of a listed item.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "kinds": {
+      "items": {
+        "enum": [
+          "ITEM_KIND_WEAPON",
+          "ITEM_KIND_ARMOR",
+          "ITEM_KIND_SHIELD",
+          "ITEM_KIND_AUGMENTATION",
+          "ITEM_KIND_UPGRADE",
+          "ITEM_KIND_CONTAINER",
+          "ITEM_KIND_OTHER"
+        ],
+        "title": "Item Kind",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "levelAtMostCharacter": {
+      "description": "The item's level is at most the character's.",
+      "type": "boolean"
+    },
+    "levelAtMostHost": {
+      "description": "The item's level is at most that of the item it goes into.",
+      "type": "boolean"
+    },
+    "maxBulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.strict.json",
+      "description": "The most Bulk an item may have, compared with its printed Bulk."
+    },
+    "maxLevel": {
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "In credits.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "minBulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.strict.json",
+      "description": "The least Bulk an item may have, compared with its printed Bulk."
+    },
+    "traits": {
+      "description": "A trait matches by name, and by value too when the value is set.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "traitsMatch": {
+      "enum": [
+        "TRAIT_MODE_ANY",
+        "TRAIT_MODE_ALL"
+      ],
+      "title": "Trait Mode",
+      "type": "string"
+    },
+    "weapon": {
+      "description": "When set, matches only an item with weapon statistics that one of these matches.",
+      "items": {
+        "$ref": "sf2e.v1.WeaponMatch.jsonschema.strict.json"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Item Match",
+  "type": "object"
+}

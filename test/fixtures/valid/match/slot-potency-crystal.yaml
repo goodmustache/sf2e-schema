@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-potency-crystal
+  kind: SLOT_KIND_POTENCY_CRYSTAL

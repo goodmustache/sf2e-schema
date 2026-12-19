@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-charm
+  kind: SLOT_KIND_CHARM

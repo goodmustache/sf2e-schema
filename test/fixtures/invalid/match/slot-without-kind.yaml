@@ -1,0 +1,4 @@
+message: Slot
+fails: schema
+value:
+  id: example-slot

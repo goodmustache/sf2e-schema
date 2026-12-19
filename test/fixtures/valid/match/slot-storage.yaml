@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-storage
+  kind: SLOT_KIND_STORAGE

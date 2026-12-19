@@ -1,0 +1,12 @@
+message: Modifier
+value:
+  selector:
+    target: SELECTOR_TARGET_AREA_DC
+    weapon:
+      traits:
+        - name: backswing
+        - name: sweep
+      traitsMatch: TRAIT_MODE_ANY
+  bonusType: BONUS_TYPE_CIRCUMSTANCE
+  value:
+    constant: 1

@@ -1,0 +1,95 @@
+{
+  "$id": "sf2e.v1.ArmorMatch.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Picks armor. Its fields combine as they do in `WeaponMatch`.",
+  "patternProperties": {
+    "^(item_ids)$": {
+      "description": "Also matches a variant of a listed item.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "^(traits_match)$": {
+      "anyOf": [
+        {
+          "enum": [
+            "TRAIT_MODE_ANY",
+            "TRAIT_MODE_ALL"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 2,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Trait Mode"
+    }
+  },
+  "properties": {
+    "categories": {
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ARMOR_CATEGORY_UNARMORED",
+              "ARMOR_CATEGORY_LIGHT",
+              "ARMOR_CATEGORY_MEDIUM",
+              "ARMOR_CATEGORY_HEAVY"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Armor Category"
+      },
+      "type": "array"
+    },
+    "itemIds": {
+      "description": "Also matches a variant of a listed item.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "removable": {
+      "description": "True matches only armor that can be taken off, which armor that is part of\n the body can't. A flight suit can, so it matches unless `categories` leaves\n it out.",
+      "type": "boolean"
+    },
+    "traits": {
+      "description": "A trait matches by name, and by value too when the value is set.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "traitsMatch": {
+      "anyOf": [
+        {
+          "enum": [
+            "TRAIT_MODE_ANY",
+            "TRAIT_MODE_ALL"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 2,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Trait Mode"
+    }
+  },
+  "title": "Armor Match",
+  "type": "object"
+}

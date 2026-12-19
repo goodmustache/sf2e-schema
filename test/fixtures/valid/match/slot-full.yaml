@@ -1,0 +1,24 @@
+# A body compartment, with every field set.
+message: Slot
+value:
+  id: example-compartment
+  kind: SLOT_KIND_STORAGE
+  count: 2
+  accepts:
+    - maxBulk:
+        kind: BULK_KIND_LIGHT
+    - kinds:
+        - ITEM_KIND_SHIELD
+  capacityBulk:
+    kind: BULK_KIND_VALUE
+    value: 4
+  ignoredBulk:
+    kind: BULK_KIND_VALUE
+    value: 2
+  maxItems: 4
+  bulkIncluded: true
+  wieldHands: 1
+  occupantTraits:
+    - name: free-hand
+    - name: installed
+  standsFor: ITEM_KIND_ARMOR

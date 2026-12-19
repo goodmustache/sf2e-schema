@@ -1,0 +1,5 @@
+message: Slot
+fails: schema
+value:
+  id: Bad.Slug
+  kind: SLOT_KIND_STORAGE

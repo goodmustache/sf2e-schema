@@ -1,0 +1,89 @@
+{
+  "$id": "sf2e.v1.WeaponMatch.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Picks weapons and unarmed attacks. A repeated field matches any of its values, the fields\n combine as \"and\", and an unset field matches anything. Where an item as a whole is matched,\n `group_ids`, `damage_type_ids` and `traits` match its base statistics or any of its modes.",
+  "properties": {
+    "categories": {
+      "description": "Empty means every weapon, and no unarmed attack unless `include_unarmed` is true. An\n unarmed attack is known by its category, since not all of them print the unarmed trait.",
+      "items": {
+        "enum": [
+          "WEAPON_CATEGORY_UNARMED",
+          "WEAPON_CATEGORY_SIMPLE",
+          "WEAPON_CATEGORY_MARTIAL",
+          "WEAPON_CATEGORY_ADVANCED"
+        ],
+        "title": "Weapon Category",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "damageTypeIds": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "fromChoice": {
+      "description": "The id of a `ChoiceSet` of the entity that holds the effect: matches what was picked there.\n A picked item matches by item; a picked item the character owns matches only that one. Not\n valid inside a `ChoiceFilter`.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "groupIds": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "hands": {
+      "description": "The hands the weapon needs. Unset or 0 means any.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "host": {
+      "description": "True matches only the item this effect's own item is installed in.",
+      "type": "boolean"
+    },
+    "includeUnarmed": {
+      "description": "Also matches unarmed attacks. Only valid with `categories` empty.",
+      "type": "boolean"
+    },
+    "itemIds": {
+      "description": "Also matches a variant of a listed item.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "range": {
+      "description": "Judged for each Strike, so a thrown Strike is ranged. Where an item as a whole is matched,\n the weapon's printed type counts.",
+      "enum": [
+        "WEAPON_RANGE_MELEE",
+        "WEAPON_RANGE_RANGED"
+      ],
+      "title": "Weapon Range",
+      "type": "string"
+    },
+    "traits": {
+      "description": "A trait matches by name, and by value too when the value is set.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "traitsMatch": {
+      "enum": [
+        "TRAIT_MODE_ANY",
+        "TRAIT_MODE_ALL"
+      ],
+      "title": "Trait Mode",
+      "type": "string"
+    }
+  },
+  "title": "Weapon Match",
+  "type": "object"
+}

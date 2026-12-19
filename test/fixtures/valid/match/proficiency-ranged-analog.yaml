@@ -1,0 +1,13 @@
+# Trained in simple and martial analog weapons when they attack at range.
+message: GrantProficiency
+value:
+  selector:
+    target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+    weapon:
+      categories:
+        - WEAPON_CATEGORY_SIMPLE
+        - WEAPON_CATEGORY_MARTIAL
+      range: WEAPON_RANGE_RANGED
+      traits:
+        - name: analog
+  rank: PROFICIENCY_RANK_TRAINED

@@ -2,8 +2,12 @@
   "$id": "sf2e.v1.Selector.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A statistic, optionally narrowed by key (for example a save or skill name).",
+  "description": "A statistic, optionally narrowed by a key (for example a save or skill name), a weapon match or\n an armor match.",
   "properties": {
+    "armor": {
+      "$ref": "sf2e.v1.ArmorMatch.jsonschema.json",
+      "description": "Narrows an armor proficiency."
+    },
     "key": {
       "type": "string"
     },
@@ -31,17 +35,26 @@
             "SELECTOR_TARGET_UNARMED",
             "SELECTOR_TARGET_ARMOR_PROFICIENCY",
             "SELECTOR_TARGET_UNARMORED",
-            "SELECTOR_TARGET_ALL_CHECKS_AND_DCS"
+            "SELECTOR_TARGET_ALL_CHECKS_AND_DCS",
+            "SELECTOR_TARGET_STARTING_WEALTH",
+            "SELECTOR_TARGET_BULK_LIMIT",
+            "SELECTOR_TARGET_CONTAINER_IGNORED_BULK",
+            "SELECTOR_TARGET_AUGMENTATION_LIMIT",
+            "SELECTOR_TARGET_AREA_DC"
           ],
           "type": "string"
         },
         {
-          "maximum": 21,
+          "maximum": 26,
           "minimum": 1,
           "type": "integer"
         }
       ],
       "title": "Selector Target"
+    },
+    "weapon": {
+      "$ref": "sf2e.v1.WeaponMatch.jsonschema.json",
+      "description": "Narrows a weapon proficiency, a Strike's attack or damage, or an area DC."
     }
   },
   "required": [

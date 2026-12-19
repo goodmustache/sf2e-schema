@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-shield-mount
+  kind: SLOT_KIND_SHIELD_MOUNT

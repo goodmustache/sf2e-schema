@@ -1,0 +1,48 @@
+{
+  "$id": "sf2e.v1.AreaStats.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The area a weapon attacks.",
+  "properties": {
+    "actions": {
+      "description": "The actions the attack takes. Unset means two, as Area Fire does.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "save": {
+      "enum": [
+        "AREA_SAVE_REFLEX",
+        "AREA_SAVE_FORTITUDE",
+        "AREA_SAVE_WILL",
+        "AREA_SAVE_NONE"
+      ],
+      "title": "Area Save",
+      "type": "string"
+    },
+    "shape": {
+      "enum": [
+        "AREA_SHAPE_BURST",
+        "AREA_SHAPE_CONE",
+        "AREA_SHAPE_LINE"
+      ],
+      "title": "Area Shape",
+      "type": "string"
+    },
+    "size": {
+      "description": "In feet: the radius of a burst, the length of a cone or line. Unset means the weapon's range\n increment for a cone or line, or its reach with `size_from_reach`. Only one of the two is set, and a\n burst needs one.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "sizeFromReach": {
+      "description": "The size is the weapon's reach: the value of its reach trait, 10 feet when the trait has no\n value, 5 feet without the trait.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "shape"
+  ],
+  "title": "Area Stats",
+  "type": "object"
+}

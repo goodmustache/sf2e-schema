@@ -1,0 +1,4 @@
+message: AreaStats
+fails: schema
+value:
+  size: 10

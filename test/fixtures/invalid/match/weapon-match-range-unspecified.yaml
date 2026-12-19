@@ -1,0 +1,4 @@
+message: WeaponMatch
+fails: schema
+value:
+  range: WEAPON_RANGE_UNSPECIFIED

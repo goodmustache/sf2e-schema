@@ -91,6 +91,9 @@ const TABLE = [
   "ArmorStats.category",
   "ItemVariant.grade",
   "Selector.target",
+  "Slot.id",
+  "Slot.kind",
+  "AreaStats.shape",
   "Term.kind",
   "Compare.lhs",
   "Compare.op",
@@ -192,6 +195,11 @@ const wholeWith = (body: string): Obj => ({
  * The samples set every required field and nothing that is required only for some kinds.
  */
 const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
+  Slot: {
+    sample: { id: "example-slot", kind: "SLOT_KIND_STORAGE" },
+    required: ["id", "kind"],
+  },
+  AreaStats: { sample: { shape: "AREA_SHAPE_CONE" }, required: ["shape"] },
   Source: {
     sample: source,
     required: ["id", "title", "kind", "publisher", "license", "attribution"],
@@ -337,7 +345,8 @@ describe("required fields (MODEL-031)", () => {
       required.map((f) => `${m}.${f}`),
     );
     const annotated: string[] = [];
-    // Walk every message reachable from the roots, which together cover sf2e.v1.
+    // Walk every message reachable from the roots, which together cover sf2e.v1. No bundle field holds a slot or an
+    // area, so they are roots too.
     const seen = new Set<string>();
     const visit = async (name: string) => {
       if (seen.has(name)) return;
@@ -350,7 +359,8 @@ describe("required fields (MODEL-031)", () => {
           await visit(f.message.name);
       }
     };
-    for (const root of ["ReleaseBundle", "Manifest"]) await visit(root);
+    for (const root of ["ReleaseBundle", "Manifest", "Slot", "AreaStats"])
+      await visit(root);
     for (const m of Object.keys(REQUIRED))
       expect(seen.has(m), `${m} reachable`).toBe(true);
     expect(annotated.sort()).toEqual(listed.sort());
