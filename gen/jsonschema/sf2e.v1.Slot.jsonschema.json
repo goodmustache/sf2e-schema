@@ -106,7 +106,7 @@
       "description": "How many slots like this there are. Unset means one."
     },
     "id": {
-      "description": "Unique among the slots of one owner.",
+      "description": "Unique within its list. The same id in two grades of an item means the same slot.",
       "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"

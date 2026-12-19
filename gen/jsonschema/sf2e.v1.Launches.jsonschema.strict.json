@@ -1,0 +1,20 @@
+{
+  "$id": "sf2e.v1.Launches.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What a launcher fires.",
+  "properties": {
+    "actions": {
+      "description": "The actions a launch takes. Unset means two.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "items": {
+      "$ref": "sf2e.v1.ItemMatch.jsonschema.strict.json",
+      "description": "The grenades the weapon can fire. Unset means any."
+    }
+  },
+  "title": "Launches",
+  "type": "object"
+}

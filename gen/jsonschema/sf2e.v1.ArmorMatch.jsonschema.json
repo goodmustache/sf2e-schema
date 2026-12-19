@@ -5,7 +5,7 @@
   "description": "Picks armor. Its fields combine as they do in `WeaponMatch`.",
   "patternProperties": {
     "^(item_ids)$": {
-      "description": "Also matches a variant of a listed item.",
+      "description": "Also matches an item based on a listed one (`ItemBody.base_item_id`).",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"
@@ -54,7 +54,7 @@
       "type": "array"
     },
     "itemIds": {
-      "description": "Also matches a variant of a listed item.",
+      "description": "Also matches an item based on a listed one (`ItemBody.base_item_id`).",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"

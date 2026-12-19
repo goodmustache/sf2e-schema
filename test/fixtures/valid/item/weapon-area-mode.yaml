@@ -1,0 +1,29 @@
+# An area mode for characters trained in the weapon, and a Strike mode with its own range.
+message: ItemBody
+value:
+  hands: 2
+  weapon:
+    damage:
+      dice: 2
+      die: 8
+      damageTypeId: damage-type.example
+    range: 60
+    category: WEAPON_CATEGORY_ADVANCED
+    modes:
+      - id: wave
+        label: Wave
+        area:
+          shape: AREA_SHAPE_CONE
+          size: 30
+        when:
+          term:
+            kind: TERM_KIND_PROFICIENCY_AT_LEAST
+            selector:
+              target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+              weapon:
+                itemIds:
+                  - item.example-cannon
+            rank: PROFICIENCY_RANK_TRAINED
+      - id: bolt
+        label: Bolt
+        range: 120

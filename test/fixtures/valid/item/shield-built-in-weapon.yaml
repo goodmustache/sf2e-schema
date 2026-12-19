@@ -1,0 +1,21 @@
+# A shield with a weapon that is part of it and the Speed and cover numbers of a large shield.
+message: ItemBody
+value:
+  price:
+    notForSale: true
+  shield:
+    acBonus: 2
+    hardness: 5
+    hp: 20
+    brokenThreshold: 10
+    speedPenalty: 5
+    coverAcBonus: 4
+  builtIn:
+    - id: ram
+      itemId: item.example-ram
+      grade: ITEM_GRADE_COMMERCIAL
+      presets:
+        - choiceId: example-damage
+          picks:
+            picks:
+              - option: example-option

@@ -1,0 +1,6 @@
+# A built-in part that names no item.
+message: ItemBody
+fails: schema
+value:
+  builtIn:
+    - id: example-part

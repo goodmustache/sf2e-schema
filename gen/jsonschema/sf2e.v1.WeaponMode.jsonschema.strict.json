@@ -1,0 +1,64 @@
+{
+  "$id": "sf2e.v1.WeaponMode.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One way to use a weapon, such as a configuration of a modular weapon.\n Every field but the id and label replaces the weapon's own value when set.",
+  "properties": {
+    "area": {
+      "$ref": "sf2e.v1.AreaStats.jsonschema.strict.json",
+      "description": "The mode makes this area attack and no Strike, unless an effect allows one."
+    },
+    "damage": {
+      "$ref": "sf2e.v1.WeaponDamage.jsonschema.strict.json"
+    },
+    "expend": {
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "groupId": {
+      "description": "A weapon-group entity id.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "id": {
+      "description": "Unique among the modes of one weapon.",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "label": {
+      "description": "What the player picks the mode by.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "magazine": {
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "range": {
+      "description": "Range increment in feet. 0 makes the mode melee.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "traits": {
+      "description": "Used in place of the item's traits when not empty.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "when": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.strict.json",
+      "description": "The mode isn't there while this is false. With no mode left, the base statistics apply."
+    }
+  },
+  "required": [
+    "id",
+    "label"
+  ],
+  "title": "Weapon Mode",
+  "type": "object"
+}

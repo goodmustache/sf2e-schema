@@ -38,10 +38,10 @@ The generated layers do not check these, so the sf2e-data validator must:
 - check REPLACE and PATCH carry `entity`, PATCH carries `fieldMask`, and REMOVE carries neither;
 - check `entity.id` equals `targetId`;
 - reject an empty oneof (`buf.validate.oneof.required` is enforced only by protovalidate) and require every required field, if it does not run protovalidate itself;
-- check `Effect.id` and `ChoiceSet.id` are unique within an entity, so choice references are unambiguous;
+- check `Effect.id` and `ChoiceSet.id` are unique within an `effects` list (an entity's, or an `ItemVariant`'s), so choice references are unambiguous;
 - check `supersedes` has no cycle, and order releases as "Release order" in [../model.md](../model.md) describes (superseded releases first);
 - check `toggleId` is set exactly when `activation` is `ACTIVATION_TOGGLED`;
-- check `Selector.key`, `Term.value` and `Ref.entityId` follow the reference conventions, that a `PROFICIENCY_AT_LEAST` term sets `selector` and `rank`, and that `GrantSpellcasting.choiceIds` and `Term.choiceId` resolve within the entity;
+- check `Selector.key`, `Term.value` and `Ref.entityId` follow the reference conventions, that a `PROFICIENCY_AT_LEAST` term sets `selector` and `rank`, and that `GrantSpellcasting.choiceIds` and `Term.choiceId` resolve within the `effects` list;
 - check the choice references no generated layer resolves: `ChoicePreset.choiceId` names a `ChoiceSet` of the granted entity; `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice` and `GrantProficiency.choiceId` name a `ChoiceSet` of the granting entity (for `GrantFeatPool.fromChoice`, one that picks an ancestry); for `TERM_KIND_CHOICE_OPTION`, `Term.choiceId` names a `ChoiceSet` with an `optionList` in the same entity and `Term.value` is a slug of one of its options; and `AttributeChoice.fromDeity` is used only where the character has a deity;
 - check that `GrantSpellcasting.id`s are unique across the bundle (they are character-scoped), and that every `SPELL_ATTACK`/`SPELL_DC` selector key names one of them, wherever it was granted;
 - for `TERM_KIND_CHOICE_EQUALS`, check `Term.choiceId` names a `ChoiceSet` in the same entity and `Term.value` is an entity id (no `<choice>=<id>` strings);

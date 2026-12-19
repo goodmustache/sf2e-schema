@@ -54,7 +54,7 @@ export declare const ActionCostSchema: GenMessage<ActionCost>;
 
 /**
  * A price.
- * A price of "-" (cannot be purchased) and a price of 0 (free) are not modelled.
+ * An item that can't be bought sets `not_for_sale` and no amount. A price of 0 is normally free.
  *
  * @generated from message sf2e.v1.Price
  */
@@ -72,6 +72,13 @@ export declare type Price = Message<"sf2e.v1.Price"> & {
    * @generated from field: int32 upb = 2;
    */
   upb: number;
+
+  /**
+   * True when the price is printed as a dash: the item can't be bought.
+   *
+   * @generated from field: bool not_for_sale = 3;
+   */
+  notForSale: boolean;
 };
 
 /**
@@ -106,7 +113,7 @@ export declare type Bulk = Message<"sf2e.v1.Bulk"> & {
 export declare const BulkSchema: GenMessage<Bulk>;
 
 /**
- * A trait tag, optionally with a value (e.g. "thrown" with "10 ft.").
+ * A trait tag, optionally with a value (e.g. "thrown" with "10", a distance in feet).
  *
  * @generated from message sf2e.v1.Trait
  */

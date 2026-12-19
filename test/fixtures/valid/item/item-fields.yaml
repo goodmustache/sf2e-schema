@@ -1,0 +1,33 @@
+# The item fields no other fixture here sets.
+message: ItemBody
+value:
+  installsInto:
+    - SLOT_KIND_UPGRADE
+  installHost:
+    - weapon:
+        - range: WEAPON_RANGE_MELEE
+    - kinds:
+        - ITEM_KIND_SHIELD
+  exclusiveGroups:
+    - sight-or-grip
+  upgradesApplyTo:
+    - categories:
+        - WEAPON_CATEGORY_UNARMED
+    - itemIds:
+        - item.example-fan
+  augmentation: true
+  implantExemption:
+    when:
+      term:
+        kind: TERM_KIND_HAS_ENTITY
+        value: item.example-jack
+    copies: 1
+    grades:
+      - ITEM_GRADE_COMMERCIAL
+  unitSize: 10
+  baseItemId: item.example-base
+  baseGrade: ITEM_GRADE_TACTICAL
+  strikeWhen:
+    term:
+      kind: TERM_KIND_SELF_TRAIT
+      value: example-form

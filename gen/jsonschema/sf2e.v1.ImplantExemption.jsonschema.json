@@ -1,0 +1,54 @@
+{
+  "$id": "sf2e.v1.ImplantExemption.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "When an augmentation doesn't count against the implant limit.",
+  "properties": {
+    "copies": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many copies of the item are exempt. Unset means all."
+    },
+    "grades": {
+      "description": "The grades that are exempt. Empty means all.",
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ITEM_GRADE_COMMERCIAL",
+              "ITEM_GRADE_TACTICAL",
+              "ITEM_GRADE_ADVANCED",
+              "ITEM_GRADE_SUPERIOR",
+              "ITEM_GRADE_ELITE",
+              "ITEM_GRADE_ULTIMATE",
+              "ITEM_GRADE_PARAGON"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 7,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Item Grade"
+      },
+      "type": "array"
+    },
+    "when": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.json",
+      "description": "The exemption holds while this is true. Unset means always."
+    }
+  },
+  "title": "Implant Exemption",
+  "type": "object"
+}

@@ -46,7 +46,7 @@
       "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.strict.json"
     },
     "id": {
-      "description": "A local slug, unique within the entity.",
+      "description": "A local slug, unique within its `effects` list.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },

@@ -288,7 +288,7 @@ enum SpellcastingKind {
 
 // One rule applied by an entity.
 message Effect {
-  // A local slug, unique within the entity.
+  // A local slug, unique within its `effects` list.
   string id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   // The effect applies only while this holds.
   Predicate when = 2;

@@ -536,6 +536,8 @@ const CLOSURE_KEYS = [
   "damageTypeIds",
   "itemIds",
   "hasInstalledIds",
+  "itemId",
+  "baseItemId",
 ];
 const CLOSURE_KEY_SET = new Set(CLOSURE_KEYS);
 // Id-shaped keys that name something local to an entity (or a source), not an entity.
@@ -1074,6 +1076,29 @@ describe("entity kinds (MODEL-017)", () => {
 });
 
 describe("reference closure (MODEL-018)", () => {
+  it("[MODEL-018] every Trait-valued field is in the published lists of trait references", async () => {
+    const fields = (await schemaFiles()).flatMap((f) =>
+      f.messages.flatMap((m) =>
+        m.fields
+          .filter((x) => x.message?.typeName === "sf2e.v1.Trait")
+          .map((x) =>
+            m.name === "Entity"
+              ? "Entity.traits[].name"
+              : `${m.name}.${x.jsonName}`,
+          ),
+      ),
+    );
+    expect(fields).toContain("ItemVariant.traits");
+    const lines = readDoc("model.md").split("\n");
+    for (const start of ["Trait names elsewhere (", "- trait names, as "]) {
+      const line = lines.find((l) => l.startsWith(start)) ?? "";
+      expect(
+        fields.filter((f) => !line.includes(`\`${f}\``)),
+        start,
+      ).toEqual([]);
+    }
+  });
+
   it("[MODEL-018] the published closure list in docs/model.md equals the test's list", () => {
     const layers = docSection(readDoc("model.md"), "## Validation layers");
     const list = /Entity-id keys:([^\n]*)/.exec(layers);
@@ -2885,8 +2910,15 @@ describe("model.md conventions (MODEL-024)", () => {
 describe("file layout (MODEL-025)", () => {
   it("[MODEL-025] types live in their frozen files and gen/ has no stale output", async () => {
     const file = async (m: string) => (await messageSchema(m)).file.name;
-    expect(await file("ItemBody")).toBe("sf2e/v1/item");
-    expect(await file("ItemVariant")).toBe("sf2e/v1/item");
+    for (const m of [
+      "ItemBody",
+      "ItemVariant",
+      "WeaponMode",
+      "Launches",
+      "BuiltIn",
+      "ImplantExemption",
+    ])
+      expect(await file(m), m).toBe("sf2e/v1/item");
     expect(await file("AncestryBody")).toBe("sf2e/v1/bodies");
     for (const m of [
       "WeaponMatch",
@@ -3146,7 +3178,7 @@ describe("review fixes: documented rules", () => {
       expectLine(duties, [
         "`Effect.id`",
         "`ChoiceSet.id`",
-        "unique within an entity",
+        "unique within an `effects` list",
       ]);
       expectLine(duties, [
         "`ChoicePreset.choiceId`",
@@ -3410,6 +3442,9 @@ const VALUE_ANNOTATIONS: Record<string, string[][]> = {
 const AREA_FIRE =
   "Player Core › Playing the Game › Actions › Basic Actions › Specialty Basic Actions › Area Fire";
 
+const PLATED_VESK =
+  "Player Core › Ancestries & Backgrounds › Vesk › Vesk Heritages › Plated Vesk";
+
 /** Declarations whose exact citations are pinned, in order, each without the leading "Starfinder ". */
 const MATCH_RULES: Record<string, string[]> = {
   WeaponRange: [
@@ -3445,13 +3480,85 @@ const MATCH_RULES: Record<string, string[]> = {
     "Player Core › Equipment › Grenades",
     "Player Core › Equipment › Grenades › Grenade Launchers",
   ],
+  WeaponMode: [
+    "Player Core › Equipment › Weapons › Weapon Traits",
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Flare",
+    "Tech Core › Tech Classes › Mechanic › Class Features › Exocortex › Turret",
+  ],
+  "WeaponMode.area": [
+    "Tech Core › Tech Gear › Weapons › Advanced Ranged Weapons › Frostmaw",
+  ],
+  "WeaponMode.when": [
+    "Tech Core › Tech Gear › Weapons › Martial Ranged Weapons › Subliminator",
+  ],
+  "WeaponStats.area": [AREA_FIRE, "Player Core › Equipment › Grenades"],
+  Launches: ["Player Core › Equipment › Grenades › Grenade Launchers"],
+  "Launches.actions": [
+    AREA_FIRE,
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Undermounted Grenade Launcher",
+  ],
+  "ArmorStats.allowed_beside": [PLATED_VESK],
+  "ArmorStats.exclusive": [
+    PLATED_VESK,
+    "Galactic Ancestries › New Ancestries › Copaxi › Copaxi Ancestry Feats › 1st Level › Armored Shell",
+  ],
+  "ShieldStats.speed_penalty": [
+    "Player Core › Equipment › Shields",
+    "Player Core › Equipment › Shields › Shield Statistics",
+  ],
+  "ShieldStats.cover_ac_bonus": ["Player Core › Equipment › Shields"],
+  "Price.not_for_sale": ["Player Core › Equipment › Price"],
+  "ItemBody.installs_into": [
+    "Player Core › Equipment › Weapon Upgrades",
+    "Player Core › Equipment › Armor Upgrades › Install Upgrade",
+  ],
+  "ItemBody.install_host": [
+    "Player Core › Equipment › Armor Upgrades › Environmental Protection Upgrades › Basic Environmental Protection",
+  ],
+  "ItemBody.exclusive_groups": [
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrade Limitations",
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Loudener",
+    "Tech Core › Tech Gear › Weapon Upgrades › Installed Weapons",
+  ],
+  "ItemBody.upgrades_apply_to": [
+    "Player Core › Equipment › Magic Items › Specific Magic Items › Hardlight Handwraps",
+    "Tech Core › Tech Gear › Weapons › Advanced Melee Weapons › Supercharged Dynafan",
+    "Tech Core › Tech Classes › Mechanic › Class Features › Exocortex › Turret",
+  ],
+  "ItemBody.augmentation": ["Player Core › Equipment › Augmentations"],
+  "ItemBody.light_when_not_worn": [
+    "Player Core › Equipment › Tech Gear › Adventuring Gear",
+  ],
+  "ItemBody.unit_size": ["Player Core › Equipment › Tech Gear"],
+  "ItemBody.base_item_id": [
+    "Tech Core › Tech Gear › Weapons",
+    "Absalom Station: Center of the Galaxy › Ancestries › Gnarefuroid (Rare) › Gnarefuroid Ancestry Feats › 1st Level › Scrap Shield",
+  ],
+  "ItemBody.base_grade": ["Tech Core › Tech Gear › Weapons"],
+  "ItemBody.strike_when": [
+    "Galaxy Guide › Ancestries › Sarcesian › Ancestry Feats › 1st Level › Coronal Flare",
+  ],
+  BuiltIn: [
+    "Tech Core › Tech Gear › Armor › High-Grade Armor",
+    "Tech Core › Tech Gear › Shields › Shield Traits",
+  ],
+  "BuiltIn.grade": [
+    "Player Core › Equipment › Improving Equipment › Grades of Equipment",
+  ],
+  "BuiltIn.presets": ["Tech Core › Tech Gear › Armor › Armor Descriptions"],
+  ImplantExemption: [
+    "Player Core › Equipment › Augmentations › Implantation › Implant Limit",
+    "Tech Core › Tech Gear › Augmentations › Cybernetics › Memory Expansion",
+    "Tech Core › Tech Gear › Augmentations › Necrografts › Necrolung",
+  ],
 };
 
-/** The rulings each requirement on matches, slots and areas links. */
+/** The rulings each requirement on matches, slots, areas and items links. */
 const REQUIREMENT_RULINGS: Record<string, string[]> = {
   "MODEL-051": ["029", "030", "041", "047"],
   "MODEL-052": ["033", "036"],
   "MODEL-053": ["035"],
+  "MODEL-054": ["040", "059"],
   "MODEL-056": ["043", "046", "050", "054", "059"],
 };
 
@@ -3612,6 +3719,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["Activation.ACTIVATION_WHILE_EQUIPPED", "021"],
       ["AreaStats.actions", "035"],
       ["ArmorMatch.removable", "041"],
+      ["ArmorStats.allowed_beside", "040"],
       ["BonusType.BONUS_TYPE_UNTYPED", "004"],
       ["ChoiceOption.when", "007"],
       ["ConditionBody.max_value", "022"],
@@ -3628,6 +3736,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["SelectorTarget.SELECTOR_TARGET_INITIATIVE", "017"],
       ["SelectorTarget.SELECTOR_TARGET_STRIKE_DAMAGE", "033"],
       ["SelectorTarget.SELECTOR_TARGET_WEAPON_PROFICIENCY", "036"],
+      ["ShieldStats", "059"],
       ["Slot.bulk_included", "054"],
       ["Slot.capacity_bulk", "046"],
       ["Slot.capacity_bulk", "050"],
@@ -3640,7 +3749,7 @@ describe("rules citations (MODEL-033)", async () => {
     ]);
   });
 
-  it("[MODEL-033] the named match, slot, area and selector declarations cite exactly these rules", () => {
+  it("[MODEL-033] the named match, slot, area, selector and item declarations cite exactly these rules", () => {
     for (const [name, want] of Object.entries(MATCH_RULES)) {
       const got = all
         .find((d) => d.where.endsWith(` sf2e.v1.${name}`))
@@ -3653,7 +3762,7 @@ describe("rules citations (MODEL-033)", async () => {
     }
   });
 
-  it("[MODEL-033] exactly these match, slot and area fields carry no annotation", async () => {
+  it("[MODEL-033] exactly these match, slot, area and item part fields carry no annotation", async () => {
     const bare: string[] = [];
     for (const m of [
       "WeaponMatch",
@@ -3661,6 +3770,10 @@ describe("rules citations (MODEL-033)", async () => {
       "ItemMatch",
       "Slot",
       "AreaStats",
+      "WeaponMode",
+      "Launches",
+      "BuiltIn",
+      "ImplantExemption",
     ])
       for (const f of (await messageSchema(m)).fields) {
         const d = all.find((x) => x.where.endsWith(` sf2e.v1.${m}.${f.name}`));
@@ -3683,6 +3796,20 @@ describe("rules citations (MODEL-033)", async () => {
       "Slot.accepts",
       "AreaStats.shape",
       "AreaStats.save",
+      "WeaponMode.id",
+      "WeaponMode.label",
+      "WeaponMode.damage",
+      "WeaponMode.group_id",
+      "WeaponMode.range",
+      "WeaponMode.traits",
+      "WeaponMode.magazine",
+      "WeaponMode.expend",
+      "Launches.items",
+      "BuiltIn.id",
+      "BuiltIn.item_id",
+      "ImplantExemption.when",
+      "ImplantExemption.copies",
+      "ImplantExemption.grades",
     ]);
   });
 
@@ -3800,6 +3927,7 @@ describe("book text carries its origin (MODEL-050)", () => {
     ["Effect", "label"],
     ["Modifier", "label"],
     ["SubclassSlot", "label"],
+    ["WeaponMode", "label"],
     ["ChoiceSet", "prompt"],
     ["ChoiceOption", "label"],
     ["ItemBody", "usage"],
@@ -4104,5 +4232,444 @@ describe("matches, slots and areas (MODEL-051, MODEL-052, MODEL-053, MODEL-056)"
       "trait.professional",
       "weapon-group.example",
     ]);
+  });
+});
+
+describe("items (MODEL-053, MODEL-054, MODEL-055)", () => {
+  const ITEM_FIXTURES: [string, string][] = [
+    ["MODEL-053", "weapon-two-modes"],
+    ["MODEL-053", "weapon-area-mode"],
+    ["MODEL-053", "weapon-trained-modes"],
+    ["MODEL-053", "launcher"],
+    ["MODEL-054", "grenade"],
+    ["MODEL-054", "natural-armor"],
+    ["MODEL-054", "variant-slots"],
+    ["MODEL-055", "container"],
+    ["MODEL-055", "briefcase-mount"],
+    ["MODEL-055", "shield-built-in-weapon"],
+    ["MODEL-055", "item-fields"],
+  ];
+  const itemBody = (name: string) =>
+    loadYaml(`valid/item/${name}.yaml`) as { message: string; value: Obj };
+  const violations = async (message: string, value: Obj) =>
+    protovalidateViolations(await messageSchema(message), value);
+  const jsonNames = async (message: string) =>
+    (await messageSchema(message)).fields.map((f) => `\`${f.jsonName}\``);
+
+  it.each(ITEM_FIXTURES)("[%s] %s is valid", async (_id, name) => {
+    const f = `valid/item/${name}.yaml`;
+    const r = await runFixture(f);
+    expect(
+      r.schemaOk && r.fromJsonOk && r.roundTripOk,
+      `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`,
+    ).toBe(true);
+    const { message, value } = itemBody(name);
+    expect(await violations(message, value), f).toEqual([]);
+    expect(await selectorProblems(value), f).toEqual([]);
+  });
+
+  it("[MODEL-055] the fixtures here cover every file and every item field", async () => {
+    expect(
+      fixtureFiles("valid", "item").map((f) => f.replace(/^.*\/|\.yaml$/g, "")),
+    ).toEqual(ITEM_FIXTURES.map(([, n]) => n).sort());
+    const set = new Set(
+      [
+        ...ITEM_FIXTURES.map(([, n]) => itemBody(n).value),
+        (loadYaml("valid/entity/item.yaml") as { value: { item: Obj } }).value
+          .item,
+      ].flatMap((v) => Object.keys(v)),
+    );
+    const fields = (await messageSchema("ItemBody")).fields;
+    expect(fields.map((f) => f.jsonName).filter((n) => !set.has(n))).toEqual(
+      [],
+    );
+  });
+
+  it("[MODEL-053] [MODEL-054] [MODEL-055] the item fields have their published names and numbers", async () => {
+    const numbers = async (message: string, from = 1) =>
+      (await messageSchema(message)).fields
+        .filter((f) => f.number >= from)
+        .map((f) => `${f.name} = ${f.number}`);
+    expect(await numbers("WeaponStats", 9)).toEqual([
+      "modes = 9",
+      "area = 10",
+      "launches = 11",
+    ]);
+    expect(await numbers("WeaponMode")).toEqual([
+      "id = 1",
+      "label = 2",
+      "damage = 3",
+      "group_id = 4",
+      "range = 5",
+      "traits = 6",
+      "area = 7",
+      "when = 8",
+      "magazine = 9",
+      "expend = 10",
+    ]);
+    expect(await numbers("Launches")).toEqual(["items = 1", "actions = 2"]);
+    expect(await numbers("ItemVariant", 4)).toEqual([
+      "weapon = 4",
+      "armor = 5",
+      "shield = 6",
+      "bulk = 7",
+      "effects = 8",
+      "slots = 9",
+      "built_in = 10",
+      "traits = 11",
+    ]);
+    expect(await numbers("ArmorStats", 9)).toEqual([
+      "allowed_beside = 9",
+      "exclusive = 10",
+    ]);
+    expect(await numbers("ShieldStats", 5)).toEqual([
+      "speed_penalty = 5",
+      "cover_ac_bonus = 6",
+    ]);
+    expect(await numbers("Price", 3)).toEqual(["not_for_sale = 3"]);
+    expect(await numbers("ItemBody", 10)).toEqual([
+      "slots = 10",
+      "installs_into = 11",
+      "install_host = 12",
+      "exclusive_groups = 13",
+      "upgrades_apply_to = 14",
+      "built_in = 15",
+      "augmentation = 16",
+      "implant_exemption = 17",
+      "light_when_not_worn = 18",
+      "unit_size = 19",
+      "base_item_id = 20",
+      "base_grade = 21",
+      "strike_when = 22",
+    ]);
+    expect(await numbers("BuiltIn")).toEqual([
+      "id = 1",
+      "item_id = 2",
+      "grade = 3",
+      "presets = 4",
+    ]);
+    expect(await numbers("ImplantExemption")).toEqual([
+      "when = 1",
+      "copies = 2",
+      "grades = 3",
+    ]);
+  });
+
+  it("[MODEL-053] two modes of a weapon can't share an id", async () => {
+    const weapon = (...ids: string[]) => ({
+      category: "WEAPON_CATEGORY_SIMPLE",
+      modes: ids.map((id) => ({ id, label: "Example" })),
+    });
+    await expectOneViolation(
+      "WeaponStats",
+      weapon("example-mode", "example-mode"),
+      "weapon_stats.mode_ids_unique",
+    );
+    expect(await violations("WeaponStats", weapon("first", "second"))).toEqual(
+      [],
+    );
+    await expectOneViolation(
+      "WeaponMode",
+      { id: "Bad.Slug", label: "Example" },
+      "id",
+    );
+  });
+
+  it("[MODEL-054] an item that isn't for sale has no amount", async () => {
+    for (const amount of [{ credits: 10 }, { credits: 0 }, { upb: 1 }]) {
+      await expectOneViolation(
+        "Price",
+        { notForSale: true, ...amount },
+        "price.not_for_sale",
+      );
+      expect(
+        await violations("Price", { notForSale: false, ...amount }),
+      ).toEqual([]);
+      expect(await violations("Price", amount)).toEqual([]);
+    }
+    expect(await violations("Price", { notForSale: true })).toEqual([]);
+  });
+
+  it("[MODEL-054] only exclusive armor lists what can be worn beside it", async () => {
+    const category = "ARMOR_CATEGORY_MEDIUM";
+    const allowedBeside = { itemIds: ["item.example-suit"] };
+    for (const exclusive of [{}, { exclusive: false }])
+      await expectOneViolation(
+        "ArmorStats",
+        { category, allowedBeside, ...exclusive },
+        "armor_stats.allowed_beside_needs_exclusive",
+      );
+    expect(
+      await violations("ArmorStats", { category, exclusive: true }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-053] a weapon only a trained character can configure has `when` on every mode", () => {
+    const { weapon } = itemBody("weapon-trained-modes").value as {
+      weapon: { area?: Obj; modes: { area?: Obj; when?: Obj }[] };
+    };
+    expect(weapon.area).toBeUndefined();
+    expect(weapon.modes.map((m) => m.area !== undefined)).toEqual([
+      true,
+      false,
+    ]);
+    for (const { when } of weapon.modes)
+      expect(when).toEqual(weapon.modes[0]?.when);
+    expect(weapon.modes[0]?.when).toBeDefined();
+  });
+
+  it("[MODEL-054] an item lists each grade once", async () => {
+    const tactical = { grade: "ITEM_GRADE_TACTICAL" };
+    await expectOneViolation(
+      "ItemBody",
+      { variants: [tactical, { ...tactical, level: 2 }] },
+      "item_body.variant_grades_unique",
+    );
+    expect(
+      await violations("ItemBody", {
+        variants: [tactical, { grade: "ITEM_GRADE_ADVANCED" }],
+      }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-054] a variant has its own slots, built-in parts and traits", async () => {
+    const variant = { grade: "ITEM_GRADE_TACTICAL" };
+    const slot = (id: string) => ({ id, kind: "SLOT_KIND_UPGRADE" });
+    const part = (id: string) => ({ id, itemId: "item.example" });
+    await expectOneViolation(
+      "ItemVariant",
+      { ...variant, slots: [slot("same"), slot("same")] },
+      "item_variant.slot_ids_unique",
+    );
+    await expectOneViolation(
+      "ItemVariant",
+      { ...variant, builtIn: [part("same"), part("same")] },
+      "item_variant.built_in_ids_unique",
+    );
+    const own = {
+      slots: [slot("first"), slot("second")],
+      builtIn: [part("first"), part("second")],
+    };
+    const grade = { ...own, traits: [{ name: "example" }] };
+    expect(
+      await violations("ItemBody", {
+        ...own,
+        variants: [
+          { ...variant, ...grade },
+          { grade: "ITEM_GRADE_ADVANCED", ...grade },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-055] slots and built-in parts have unique ids", async () => {
+    const slots = (...ids: string[]) => ({
+      slots: ids.map((id) => ({ id, kind: "SLOT_KIND_STORAGE" })),
+    });
+    const parts = (...ids: string[]) => ({
+      builtIn: ids.map((id) => ({ id, itemId: "item.example" })),
+    });
+    await expectOneViolation(
+      "ItemBody",
+      slots("same", "same"),
+      "item_body.slot_ids_unique",
+    );
+    await expectOneViolation(
+      "ItemBody",
+      parts("same", "same"),
+      "item_body.built_in_ids_unique",
+    );
+    expect(
+      await violations("ItemBody", {
+        ...slots("first", "second"),
+        ...parts("first", "second"),
+      }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-056] a shield has no upgrade slot of its own at any grade", async () => {
+    const upgrade = [{ id: "upgrade", kind: "SLOT_KIND_UPGRADE" }];
+    const shield = { hardness: 5, hp: 20 };
+    const grade = "ITEM_GRADE_TACTICAL";
+    const weapon = { category: "WEAPON_CATEGORY_SIMPLE", upgradeSlots: 1 };
+    const armor = { category: "ARMOR_CATEGORY_MEDIUM", upgradeSlots: 1 };
+    for (const body of [
+      { shield, slots: upgrade },
+      { shield, variants: [{ grade, slots: upgrade }] },
+      { slots: upgrade, variants: [{ grade, shield }] },
+      { shield, weapon },
+      { shield, armor },
+      { shield, variants: [{ grade, weapon }] },
+      { shield, variants: [{ grade, armor }] },
+      { weapon, variants: [{ grade, shield }] },
+      { variants: [{ grade, armor, shield }] },
+    ])
+      await expectOneViolation(
+        "ItemBody",
+        body,
+        "item_body.shield_upgrade_slot",
+      );
+    for (const body of [
+      { slots: upgrade },
+      { shield, slots: [{ id: "pocket", kind: "SLOT_KIND_STORAGE" }] },
+      { shield, installsInto: ["SLOT_KIND_UPGRADE"] },
+      { shield, builtIn: [{ id: "blade", itemId: "item.example" }] },
+      { shield, weapon: { ...weapon, upgradeSlots: 0 } },
+      { shield, armor: { category: armor.category } },
+      { weapon, variants: [{ grade, armor }] },
+    ])
+      expect(await violations("ItemBody", body)).toEqual([]);
+  });
+
+  const area = { shape: "AREA_SHAPE_CONE" };
+  const slot = { id: "example-slot", kind: "SLOT_KIND_STORAGE" };
+  const mode = { id: "example-mode", label: "Example mode" };
+  it.each<[string, string, Obj, string, number]>([
+    ["[MODEL-051]", "WeaponMatch", {}, "hands", 0],
+    ["[MODEL-051]", "ItemMatch", {}, "max_level", 0],
+    ["[MODEL-051]", "ItemMatch", {}, "max_price", 0],
+    ["[MODEL-053]", "WeaponMode", mode, "range", 0],
+    ["[MODEL-053]", "WeaponMode", mode, "magazine", 0],
+    ["[MODEL-053]", "WeaponMode", mode, "expend", 0],
+    ["[MODEL-053]", "AreaStats", area, "size", 1],
+    ["[MODEL-053]", "AreaStats", area, "actions", 1],
+    ["[MODEL-053]", "Launches", {}, "actions", 1],
+    ["[MODEL-054]", "ShieldStats", {}, "speed_penalty", 0],
+    ["[MODEL-054]", "ShieldStats", {}, "cover_ac_bonus", 0],
+    ["[MODEL-055]", "ItemBody", {}, "unit_size", 1],
+    ["[MODEL-055]", "ImplantExemption", {}, "copies", 1],
+    ["[MODEL-056]", "Slot", slot, "count", 1],
+    ["[MODEL-056]", "Slot", slot, "max_items", 1],
+    ["[MODEL-056]", "Slot", slot, "wield_hands", 0],
+  ])(
+    "%s %s with %j: the least %s is %i",
+    async (_id, message, value, field, least) => {
+      await expectOneViolation(
+        message,
+        { ...value, [field]: least - 1 },
+        field,
+      );
+      expect(await violations(message, { ...value, [field]: least })).toEqual(
+        [],
+      );
+    },
+  );
+
+  it("[MODEL-055] a built-in part names its item, and ids and enums are checked", async () => {
+    await expectOneViolation("BuiltIn", { id: "example-part" }, "item_id");
+    for (const [message, value, at] of [
+      ["BuiltIn", { id: "example-part", itemId: "Bad" }, "item_id"],
+      ["BuiltIn", { id: "Bad.Slug", itemId: "item.example" }, "id"],
+      [
+        "BuiltIn",
+        {
+          id: "example-part",
+          itemId: "item.example",
+          grade: "ITEM_GRADE_UNSPECIFIED",
+        },
+        "grade",
+      ],
+      ["ImplantExemption", { grades: ["ITEM_GRADE_UNSPECIFIED"] }, "grades[0]"],
+      ["ItemBody", { baseItemId: "Bad" }, "base_item_id"],
+      ["ItemBody", { baseGrade: "ITEM_GRADE_UNSPECIFIED" }, "base_grade"],
+      [
+        "ItemBody",
+        { installsInto: ["SLOT_KIND_UNSPECIFIED"] },
+        "installs_into[0]",
+      ],
+      ["ItemBody", { exclusiveGroups: ["Bad Group"] }, "exclusive_groups[0]"],
+    ] as [string, Obj, string][])
+      await expectOneViolation(message, value, at);
+  });
+
+  it("[MODEL-018] the closure covers the ids and traits of items", () => {
+    const refs = new Set<string>();
+    const stray: string[] = [];
+    for (const [, name] of ITEM_FIXTURES)
+      collectRefs(itemBody(name).value, "", refs, stray);
+    expect(stray).toEqual([]);
+    const got = [...refs];
+    for (const ref of [
+      "item.example-ram",
+      "item.example-base",
+      "item.example-suit",
+      "weapon-group.example-other",
+      "damage-type.example-other",
+      "trait.example",
+      "trait.example-grenade",
+    ])
+      expect(got).toContain(ref);
+  });
+
+  it("[MODEL-053] docs/model.md defines weapon modes and launchers", async () => {
+    const doc = docSubsection(
+      readDoc("model.md"),
+      "### Weapon modes and launchers",
+    );
+    expectTokens(doc, [
+      ...(await jsonNames("WeaponMode")),
+      ...(await jsonNames("Launches")),
+      "base statistics apply",
+      "both with the same `when`",
+      "Unset means two",
+    ]);
+  });
+
+  it("[MODEL-054] docs/model.md defines variants, armor, shields and prices", async () => {
+    const doc = readDoc("model.md");
+    expectTokens(docSubsection(doc, "### Variants"), [
+      "`weapon`",
+      "`armor`",
+      "`shield`",
+      "`bulk`",
+      "`effects`",
+      "`slots`",
+      "`builtIn`",
+      "`traits`",
+      "null space chamber",
+      "handwraps",
+      "the same slot or part",
+      "separate scopes",
+      "means the same choice",
+      "every grade the item's entry prints, the lowest included",
+    ]);
+    expectTokens(docSubsection(doc, "### Armor and shields"), [
+      "`ArmorStats.exclusive`",
+      "`ArmorStats.allowedBeside`",
+      "`ShieldStats.speedPenalty`",
+      "`ShieldStats.coverAcBonus`",
+      "`Price.notForSale`",
+    ]);
+  });
+
+  it("[MODEL-055] docs/model.md defines the item fields, built-in parts and exemptions", async () => {
+    const doc = readDoc("model.md");
+    const added = (await messageSchema("ItemBody")).fields
+      .filter((f) => f.number >= 10)
+      .map((f) => `\`${f.jsonName}\``);
+    expectTokens(docSubsection(doc, "### Item fields"), added);
+    expectTokens(
+      docSubsection(doc, "### Built-in parts"),
+      await jsonNames("BuiltIn"),
+    );
+    expectTokens(
+      docSubsection(doc, "### Implant exemption"),
+      await jsonNames("ImplantExemption"),
+    );
+  });
+
+  it("[MODEL-055] docs/model.md lists the trait value forms", () => {
+    const doc = docSubsection(readDoc("model.md"), "### Trait values");
+    expectLine(doc, ["`thrown`", "`volley`", "`reach`", "whole feet"]);
+    expectLine(doc, ["`two-hand`", "`deadly`", "`fatal`", "`d10`"]);
+    expectLine(doc, [
+      "`bulwark`",
+      "`hefty`",
+      "`tracking`",
+      "`resilient`",
+      "A number, without a sign",
+    ]);
+    expectLine(doc, ["`professional`", "skill"]);
+    expectTokens(doc, ["display text"]);
   });
 });

@@ -94,6 +94,10 @@ const TABLE = [
   "Slot.id",
   "Slot.kind",
   "AreaStats.shape",
+  "WeaponMode.id",
+  "WeaponMode.label",
+  "BuiltIn.id",
+  "BuiltIn.itemId",
   "Term.kind",
   "Compare.lhs",
   "Compare.op",
@@ -200,6 +204,14 @@ const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
     required: ["id", "kind"],
   },
   AreaStats: { sample: { shape: "AREA_SHAPE_CONE" }, required: ["shape"] },
+  WeaponMode: {
+    sample: { id: "example-mode", label: "Example" },
+    required: ["id", "label"],
+  },
+  BuiltIn: {
+    sample: { id: "example-part", itemId: "item.example" },
+    required: ["id", "itemId"],
+  },
   Source: {
     sample: source,
     required: ["id", "title", "kind", "publisher", "license", "attribution"],
@@ -345,8 +357,7 @@ describe("required fields (MODEL-031)", () => {
       required.map((f) => `${m}.${f}`),
     );
     const annotated: string[] = [];
-    // Walk every message reachable from the roots, which together cover sf2e.v1. No bundle field holds a slot or an
-    // area, so they are roots too.
+    // Walk every message reachable from the roots, which together cover sf2e.v1.
     const seen = new Set<string>();
     const visit = async (name: string) => {
       if (seen.has(name)) return;
@@ -359,8 +370,7 @@ describe("required fields (MODEL-031)", () => {
           await visit(f.message.name);
       }
     };
-    for (const root of ["ReleaseBundle", "Manifest", "Slot", "AreaStats"])
-      await visit(root);
+    for (const root of ["ReleaseBundle", "Manifest"]) await visit(root);
     for (const m of Object.keys(REQUIRED))
       expect(seen.has(m), `${m} reachable`).toBe(true);
     expect(annotated.sort()).toEqual(listed.sort());

@@ -18,7 +18,7 @@
       "type": "string"
     },
     "choiceId": {
-      "description": "Used when kind is REF_KIND_CHOICE.",
+      "description": "The ChoiceSet of the same entity that the ref reads: its picks with REF_KIND_CHOICE, the weapon\n picked there with REF_KIND_TRACKING.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },

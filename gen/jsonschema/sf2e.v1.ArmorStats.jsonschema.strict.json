@@ -9,6 +9,10 @@
       "minimum": -2147483648,
       "type": "integer"
     },
+    "allowedBeside": {
+      "$ref": "sf2e.v1.ArmorMatch.jsonschema.strict.json",
+      "description": "The armor that can be worn over this armor although it is exclusive. Unset means none."
+    },
     "category": {
       "enum": [
         "ARMOR_CATEGORY_UNARMORED",
@@ -28,6 +32,10 @@
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
+    },
+    "exclusive": {
+      "description": "True for armor that can't be taken off, such as scales or a shell. No other armor is worn with it.",
+      "type": "boolean"
     },
     "speedPenalty": {
       "maximum": 2147483647,

@@ -5,7 +5,7 @@
   "description": "Picks items of any kind. Its fields combine as they do in `WeaponMatch`.",
   "patternProperties": {
     "^(grade_at_most_host)$": {
-      "description": "The item's grade is at most that of the item it goes into.",
+      "description": "The item's grade is at most that of the item it goes into. It doesn't match when the item or its\n host has no grade.",
       "type": "boolean"
     },
     "^(has_installed_ids)$": {
@@ -43,7 +43,7 @@
       "type": "array"
     },
     "^(item_ids)$": {
-      "description": "Also matches a variant of a listed item.",
+      "description": "Also matches an item based on a listed one (`ItemBody.base_item_id`).",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"
@@ -120,7 +120,7 @@
       "type": "array"
     },
     "gradeAtMostHost": {
-      "description": "The item's grade is at most that of the item it goes into.",
+      "description": "The item's grade is at most that of the item it goes into. It doesn't match when the item or its\n host has no grade.",
       "type": "boolean"
     },
     "grades": {
@@ -187,7 +187,7 @@
       "type": "array"
     },
     "itemIds": {
-      "description": "Also matches a variant of a listed item.",
+      "description": "Also matches an item based on a listed one (`ItemBody.base_item_id`).",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"

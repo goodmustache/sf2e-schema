@@ -74,7 +74,8 @@ export declare type Ref = Message<"sf2e.v1.Ref"> & {
   attribute: Attribute;
 
   /**
-   * Used when kind is REF_KIND_CHOICE.
+   * The ChoiceSet of the same entity that the ref reads: its picks with REF_KIND_CHOICE, the weapon
+   * picked there with REF_KIND_TRACKING.
    *
    * @generated from field: string choice_id = 3;
    */

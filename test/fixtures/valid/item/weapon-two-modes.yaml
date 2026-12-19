@@ -1,0 +1,26 @@
+# A modular weapon with two configurations, the second with its own range, traits and ammunition.
+message: ItemBody
+value:
+  hands: 2
+  weapon:
+    damage:
+      dice: 1
+      die: 8
+      damageTypeId: damage-type.example
+    groupId: weapon-group.example
+    category: WEAPON_CATEGORY_MARTIAL
+    modes:
+      - id: blade
+        label: Blade
+      - id: launcher
+        label: Launcher
+        damage:
+          dice: 1
+          die: 6
+          damageTypeId: damage-type.example-other
+        groupId: weapon-group.example-other
+        range: 30
+        traits:
+          - name: example
+        magazine: 4
+        expend: 1

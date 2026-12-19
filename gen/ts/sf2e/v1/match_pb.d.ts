@@ -74,7 +74,7 @@ export declare type WeaponMatch = Message<"sf2e.v1.WeaponMatch"> & {
   damageTypeIds: string[];
 
   /**
-   * Also matches a variant of a listed item.
+   * Also matches an item based on a listed one (`ItemBody.base_item_id`).
    *
    * @generated from field: repeated string item_ids = 9;
    */
@@ -127,7 +127,7 @@ export declare type ArmorMatch = Message<"sf2e.v1.ArmorMatch"> & {
   traitsMatch: TraitMode;
 
   /**
-   * Also matches a variant of a listed item.
+   * Also matches an item based on a listed one (`ItemBody.base_item_id`).
    *
    * @generated from field: repeated string item_ids = 4;
    */
@@ -195,7 +195,7 @@ export declare type ItemMatch = Message<"sf2e.v1.ItemMatch"> & {
   traitsMatch: TraitMode;
 
   /**
-   * Also matches a variant of a listed item.
+   * Also matches an item based on a listed one (`ItemBody.base_item_id`).
    *
    * @generated from field: repeated string item_ids = 7;
    */
@@ -247,7 +247,8 @@ export declare type ItemMatch = Message<"sf2e.v1.ItemMatch"> & {
   levelAtMostHost: boolean;
 
   /**
-   * The item's grade is at most that of the item it goes into.
+   * The item's grade is at most that of the item it goes into. It doesn't match when the item or its
+   * host has no grade.
    *
    * @generated from field: bool grade_at_most_host = 15;
    */
@@ -281,7 +282,7 @@ export declare const ItemMatchSchema: GenMessage<ItemMatch>;
  */
 export declare type Slot = Message<"sf2e.v1.Slot"> & {
   /**
-   * Unique among the slots of one owner.
+   * Unique within its list. The same id in two grades of an item means the same slot.
    *
    * @generated from field: string id = 1;
    */

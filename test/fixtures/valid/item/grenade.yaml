@@ -1,0 +1,53 @@
+# A grenade, whose grades replace its damage, and one of them its effects.
+message: ItemBody
+value:
+  level: 1
+  price:
+    credits: 20
+  bulk:
+    kind: BULK_KIND_LIGHT
+  weapon:
+    damage:
+      dice: 1
+      die: 8
+      damageTypeId: damage-type.example
+    range: 70
+    category: WEAPON_CATEGORY_SIMPLE
+    area:
+      shape: AREA_SHAPE_BURST
+      size: 10
+      actions: 1
+  variants:
+    - grade: ITEM_GRADE_COMMERCIAL
+      level: 1
+      price:
+        credits: 20
+    - grade: ITEM_GRADE_TACTICAL
+      level: 4
+      price:
+        credits: 60
+      weapon:
+        damage:
+          dice: 2
+          die: 8
+          damageTypeId: damage-type.example
+        range: 70
+        category: WEAPON_CATEGORY_SIMPLE
+        area:
+          shape: AREA_SHAPE_BURST
+          size: 10
+          actions: 1
+    - grade: ITEM_GRADE_ADVANCED
+      level: 8
+      bulk:
+        kind: BULK_KIND_VALUE
+        value: 1
+      effects:
+        - id: example-effect
+          activation: ACTIVATION_WHILE_EQUIPPED
+          modifier:
+            selector:
+              target: SELECTOR_TARGET_AC
+            bonusType: BONUS_TYPE_ITEM
+            value:
+              constant: 1

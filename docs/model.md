@@ -70,7 +70,7 @@ An `Override` changes an entity defined in an earlier release (or earlier in the
 
 ## Choice scope
 
-Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `GrantProficiency.choiceId`, `ChoiceFilter.matchesChoice`, `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity.
+Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `GrantProficiency.choiceId`, `ChoiceFilter.matchesChoice`, `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity, or, inside an `ItemVariant`, in that variant's own `effects`.
 
 A `ChoiceSet` picks from one of three sources: `explicit` entity ids, a `filter` over entities, or an `optionList` of non-entity options (`ChoiceOption`: a slug `id`, a `label`, an optional `cost` of at least 1, an optional `when`). A pick of an option list is the option's slug, tested with `TERM_KIND_CHOICE_OPTION`.
 
@@ -198,7 +198,7 @@ An operative is expert in martial guns, but a Striker is only trained in them an
 | `TERM_KIND_TOGGLE_ACTIVE`                                                                                                    | A `toggleId` (local slug) in the same entity.                                                                                                                                                                    |
 | `TERM_KIND_PROFICIENCY_AT_LEAST`                                                                                             | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`.                                                                      |
 
-Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`) follow the same rule: `trait.<name>` must be a trait entity.
+Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`) follow the same rule: `trait.<name>` must be a trait entity.
 
 ### `Ref`
 
@@ -248,7 +248,7 @@ Links to rulings go to [telescope's rulings log](https://github.com/goodmustache
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `traits`      | Items with the trait, by name. When the match sets a trait's `value`, the value must be the same too (the skill of a professional weapon). |
 | `traitsMatch` | How `traits` combine: `TRAIT_MODE_ANY` (also when unset) needs one of them, `TRAIT_MODE_ALL` needs all.                                    |
-| `itemIds`     | The listed items, and every variant of a listed item.                                                                                      |
+| `itemIds`     | The listed items, and every item based on a listed one: one whose `baseItemId` is listed.                                                  |
 | `host`        | When true, only the item this effect's own item is installed in, so an upgrade can change the weapon or armor that holds it.               |
 
 `ArmorMatch` has no `host`; an `ItemMatch` with `host` covers armor.
@@ -276,34 +276,34 @@ Where an item as a whole is matched, as by a slot, no Strike is being made. `ran
 
 ### `ItemMatch`
 
-| Field                  | Matches                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `kinds`                | Items of one of these kinds (see below).                                                                |
-| `installsOn`           | Upgrades that go into a host of one of these kinds, which tells an armor upgrade from a weapon upgrade. |
-| `weapon`               | Only items with weapon statistics that one of these `WeaponMatch`es matches.                            |
-| `armor`                | Only items with armor statistics that one of these `ArmorMatch`es matches.                              |
-| `grades`               | Items of one of these grades.                                                                           |
-| `maxLevel`             | Items of this level or lower.                                                                           |
-| `minBulk`, `maxBulk`   | Items of at least, or at most, this Bulk.                                                               |
-| `maxPrice`             | Items that cost this many credits or less.                                                              |
-| `levelAtMostCharacter` | When true, only items whose level is at most the character's.                                           |
-| `levelAtMostHost`      | When true, only items whose level is at most that of the item they go into.                             |
-| `gradeAtMostHost`      | When true, only items whose grade is at most that of the item they go into.                             |
-| `hasInstalledIds`      | Only items in which one of these items is installed (item entity ids).                                  |
+| Field                  | Matches                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `kinds`                | Items of one of these kinds (see below).                                                                                             |
+| `installsOn`           | Upgrades that go into a host of one of these kinds, which tells an armor upgrade from a weapon upgrade.                              |
+| `weapon`               | Only items with weapon statistics that one of these `WeaponMatch`es matches.                                                         |
+| `armor`                | Only items with armor statistics that one of these `ArmorMatch`es matches.                                                           |
+| `grades`               | Items of one of these grades.                                                                                                        |
+| `maxLevel`             | Items of this level or lower.                                                                                                        |
+| `minBulk`, `maxBulk`   | Items of at least, or at most, this Bulk.                                                                                            |
+| `maxPrice`             | Items that cost this many credits or less.                                                                                           |
+| `levelAtMostCharacter` | When true, only items whose level is at most the character's.                                                                        |
+| `levelAtMostHost`      | When true, only items whose level is at most that of the item they go into.                                                          |
+| `gradeAtMostHost`      | When true, only items whose grade is at most that of the item they go into. It doesn't match when the item or its host has no grade. |
+| `hasInstalledIds`      | Only items in which one of these items is installed (item entity ids).                                                               |
 
 A Bulk bound compares the Bulk the item prints, which is its Bulk at Small or Medium size, whatever size it is made for and without the 1 Bulk armor adds when carried ([RULING-047](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-047)).
 
 An item can be of several kinds:
 
-| `ItemKind`               | The item                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| `ITEM_KIND_WEAPON`       | has weapon statistics.                                                       |
-| `ITEM_KIND_ARMOR`        | has armor statistics.                                                        |
-| `ITEM_KIND_SHIELD`       | has shield statistics.                                                       |
-| `ITEM_KIND_AUGMENTATION` | is flagged as an augmentation.                                               |
-| `ITEM_KIND_UPGRADE`      | installs into a slot of any kind but `SLOT_KIND_STORAGE` and the two mounts. |
-| `ITEM_KIND_CONTAINER`    | has a `SLOT_KIND_STORAGE` slot.                                              |
-| `ITEM_KIND_OTHER`        | is none of the above.                                                        |
+| `ItemKind`               | The item                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| `ITEM_KIND_WEAPON`       | has weapon statistics.                                                                 |
+| `ITEM_KIND_ARMOR`        | has armor statistics.                                                                  |
+| `ITEM_KIND_SHIELD`       | has shield statistics.                                                                 |
+| `ITEM_KIND_AUGMENTATION` | is flagged as an augmentation (`augmentation`).                                        |
+| `ITEM_KIND_UPGRADE`      | lists in `installsInto` a slot kind other than `SLOT_KIND_STORAGE` and the two mounts. |
+| `ITEM_KIND_CONTAINER`    | has a `SLOT_KIND_STORAGE` slot.                                                        |
+| `ITEM_KIND_OTHER`        | is none of the above.                                                                  |
 
 ### Slots
 
@@ -312,7 +312,7 @@ A `Slot` is a place in an item or in the body that holds other items.
 | `SlotKind`                   | Holds                                                                                                                                                                                                                                                |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SLOT_KIND_UPGRADE`          | An armor or weapon upgrade, or a shield or weapon installed as one. A shield has no such slot at any grade; a weapon built into a shield has its own ([RULING-059](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-059)). |
-| `SLOT_KIND_CHARM`            | A charm. Every item a charm can go on has one such slot, which takes no upgrade slot, so no data lists it.                                                                                                                                           |
+| `SLOT_KIND_CHARM`            | A charm. Every item a charm's `installHost` matches has one such slot, which takes no upgrade slot, so no data lists it.                                                                                                                             |
 | `SLOT_KIND_WEAPON_MOUNT`     | A mounted weapon.                                                                                                                                                                                                                                    |
 | `SLOT_KIND_SHIELD_MOUNT`     | A shield braced on armor.                                                                                                                                                                                                                            |
 | `SLOT_KIND_STORAGE`          | Stowed items: a container, a compartment in the body or a custom rig.                                                                                                                                                                                |
@@ -323,7 +323,7 @@ A `Slot` is a place in an item or in the body that holds other items.
 
 | Field            | Meaning                                                                                                                                                                                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`             | A local slug, unique among the slots of one owner. Required.                                                                                                                                                                                         |
+| `id`             | A local slug, unique within its `slots` list. Required.                                                                                                                                                                                              |
 | `kind`           | Required.                                                                                                                                                                                                                                            |
 | `count`          | How many such slots there are. Unset means one.                                                                                                                                                                                                      |
 | `accepts`        | The items the slot takes: one that any of these `ItemMatch`es matches. Empty means whatever its kind takes.                                                                                                                                          |
@@ -352,6 +352,118 @@ A slot whose printed `ignoredBulk` equals its whole printed `capacityBulk` is an
 | `actions`       | The actions the attack takes. Unset means two, as the Area Fire action takes.                                                                                                                                                                                                                          |
 
 A grenade fired from a launcher uses the launcher's range, tracking bonus and number of actions. Its area, damage, traits and other effects are the grenade's ([RULING-035](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-035)).
+
+## Items
+
+`ItemBody` holds an item's statistics. An item can have weapon, armor and shield statistics at once, and is then of each of those kinds.
+
+### Weapon modes and launchers
+
+`WeaponStats.modes` lists the ways a weapon can be used: the configurations of a modular weapon, the attunements of a solar flare, the arrays of a turret. The weapon's own statistics are the base, which every mode starts from.
+
+| `WeaponMode` field                                 | Meaning                                                                                       |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `id`                                               | A local slug, unique among the modes of one weapon. Required.                                 |
+| `label`                                            | What the player picks it by. Required.                                                        |
+| `damage`, `groupId`, `range`, `magazine`, `expend` | Replace the weapon's own when set. A `range` of 0 makes the mode melee.                       |
+| `traits`                                           | Used in place of the item's traits when not empty, so a trait the mode keeps is listed again. |
+| `area`                                             | Makes the mode an area attack. Unset keeps the weapon's own `area`.                           |
+| `when`                                             | While it is false, the mode isn't there. Unset means always.                                  |
+
+When a weapon has no mode left, its base statistics apply. So a weapon that a trained character alone can set to an area attack or to another damage type, as a subliminator, has a mode for each configuration, the area one and the Strike, both with the same `when`. The base is then the Strike everyone else makes.
+
+A weapon or mode with `area` makes only that area attack. An effect can allow a Strike as well, but adds none when another mode already gives a Strike with the same damage, as one with its own range does. An area only some modes have goes on those modes, not on the weapon, because a mode can't take it away. An automatic weapon sets no `area`: its automatic trait gives an area attack beside the Strike.
+
+A grenade is a simple weapon with `area`, whose damage, if it has any, is the weapon's.
+
+`WeaponStats.launches` makes a weapon a launcher, which makes no Strike and no area attack without a grenade.
+
+| `Launches` field | Meaning                                                                     |
+| ---------------- | --------------------------------------------------------------------------- |
+| `items`          | The grenades it fires. Unset means any.                                     |
+| `actions`        | The actions a launch takes. Unset means two, as the Area Fire action takes. |
+
+### Variants
+
+`ItemBody.variants` lists every grade the item's entry prints, the lowest included, each grade once. An item whose grade isn't given has the lowest its `variants` list; else its `baseGrade`, when set; else `ITEM_GRADE_COMMERCIAL` for a weapon, armor or shield, and none for any other item. A variant's `weapon`, `armor`, `shield`, `bulk`, `effects`, `slots`, `builtIn` and `traits` each replace the item's own when set, whole and not field by field, for equipment whose grades print their own statistics. Unset, or an empty list, keeps the item's. `traits` is used in place of the entity's `traits`, so a trait the grade keeps is listed again.
+
+The grades of a null space chamber differ in how much they hold, so each variant has the storage slot with its own `capacityBulk`. Hardlight handwraps gain upgrade slots with their grade, so each variant lists as many as it has. A list can't be emptied, so a slot, part or trait that only some grades have is stated in those variants and not on the item.
+
+Slot ids are unique within one variant, and so are built-in ids. The same id in two grades, or in a grade and the item, means the same slot or part, so what is installed there stays when the item's grade changes.
+
+The item's `effects` and each variant's are separate scopes: an effect, choice or toggle id is unique within one list, and a reference resolves in its own list. A choice id used in several of the lists means the same choice, so a pick or a preset carries over when the item's grade changes. A new pick replaces only the player's own, never a preset.
+
+### Armor and shields
+
+| Field                      | Meaning                                                                                                                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ArmorStats.exclusive`     | True for armor that can't be taken off, such as scales or a shell. No other armor is worn with it. `ArmorMatch.removable` matches only armor without it.                     |
+| `ArmorStats.allowedBeside` | The armor that can be worn over `exclusive` armor all the same. Unset means none, and it is valid only with `exclusive`.                                                     |
+| `ShieldStats.hp`           | Unset when the shield's entry prints no Hit Points, so it has none to track, whether or not it is implanted. A shield implanted in the body can be raised and takes no hand. |
+| `ShieldStats.speedPenalty` | Feet taken from the character's Speed while the shield is held.                                                                                                              |
+| `ShieldStats.coverAcBonus` | The circumstance bonus to AC from taking cover behind the raised shield, when it isn't the usual one.                                                                        |
+
+A Plated Vesk's scales list neither a Speed penalty nor Bulk, so they have none. With a flight suit on, the item bonus, Dexterity cap and proficiency come from the scales ([RULING-040](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-040)).
+
+`upgradeSlots` on weapons and armor counts their slots of kind `SLOT_KIND_UPGRADE`, so `slots` doesn't list them. `ShieldStats` has no such field, because a shield has no upgrade slots at any grade ([RULING-059](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-059)). An item with a shield therefore can't set `upgradeSlots` above 0 in the item's `weapon` or `armor`, or in a variant's.
+
+`Price.notForSale` marks an item that can't be bought, whose price is printed as a dash. It excludes `credits` and `upb`. A price of 0 is normally free.
+
+### Item fields
+
+| `ItemBody` field   | Meaning                                                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `slots`            | The places in the item that hold others (see "Slots"), each with its own `id`.                                                                                                                               |
+| `installsInto`     | The kinds of slot the item goes into. Required of an item that goes into any kind but `SLOT_KIND_STORAGE` and the two mounts, where only the slot's `accepts` decides.                                       |
+| `installHost`      | The hosts the item can go in: any item that one of these `ItemMatch`es matches. Empty means any.                                                                                                             |
+| `exclusiveGroups`  | Names (local slugs) of which a host holds one item each: of two upgrades that share a name, only one fits.                                                                                                   |
+| `upgradesApplyTo`  | Upgrades in this item also affect the weapons and unarmed attacks that any of these `WeaponMatch`es matches.                                                                                                 |
+| `builtIn`          | Items that are part of this one (see "Built-in parts"), each with its own `id`.                                                                                                                              |
+| `augmentation`     | True for an augmentation.                                                                                                                                                                                    |
+| `implantExemption` | When the augmentation doesn't count against the implant limit (see below).                                                                                                                                   |
+| `lightWhenNotWorn` | True for a worn container whose Bulk is light while it is carried or stowed instead.                                                                                                                         |
+| `unitSize`         | How many items one purchase gives, for items sold in sets. Unset means one.                                                                                                                                  |
+| `baseItemId`       | The item this one is made from or is a variant of: the weapon behind a variant weapon, or the listed shield that a feat's own shield copies. A match that lists the base in `itemIds` matches this item too. |
+| `baseGrade`        | The grade of the base item that this item's entry names. Unset when it names none.                                                                                                                           |
+| `strikeWhen`       | For an unarmed attack that isn't always usable: it gives a Strike only while this predicate is true.                                                                                                         |
+
+`installHost` is checked against the host itself. Only a host with `upgradesApplyTo` and no weapon, armor or shield statistics of its own is checked by the items any of that field's matches match, so a weapon upgrade fits handwraps or a turret's rig as it fits the weapons they upgrade. In a slot with `standsFor` it is checked against that kind alone.
+
+For this check, among the items `upgradesApplyTo` matches, an unarmed attack counts as a melee weapon in the brawling group with light Bulk, and any other item counts as itself. So a `WeaponMatch` in `installHost` needs neither a category nor `includeUnarmed` to match the attack, and a match for ranged weapons never matches it, even when the attack itself is ranged. Its damage types and traits are its own, and `WeaponMatch.hands` reads the hands the attack itself prints (1 for a fist), although wielding it takes no hand.
+
+`installHost` and a slot's `accepts` read the base item, before any `ModifyItem`, so an upgrade still fits after removing the trait its host needs.
+
+### Built-in parts
+
+A `BuiltIn` is an item that comes with this one, such as an upgrade preinstalled in armor or the weapon of a battlement shield. It can't be removed and takes no slot. It can be improved, and a weapon built into a shield has its own upgrade slots.
+
+| Field     | Meaning                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| `id`      | A local slug, unique within its `builtIn` list. Required. It is part of the part's address in a character file. |
+| `itemId`  | The item the part is. Required.                                                                                 |
+| `grade`   | The grade it comes in. Unset means the item's default grade ("Variants").                                       |
+| `presets` | Choices of that item already made, as on `GrantEntity`.                                                         |
+
+### Implant exemption
+
+| `ImplantExemption` field | Meaning                                                    |
+| ------------------------ | ---------------------------------------------------------- |
+| `when`                   | While it is true, the exemption holds. Unset means always. |
+| `copies`                 | How many copies of the item are exempt. Unset means all.   |
+| `grades`                 | The grades that are exempt. Empty means all.               |
+
+### Trait values
+
+The builder reads `Trait.value` of these traits, so it takes exactly this form:
+
+| Trait                                       | `value`                                                                                  | Example    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------- |
+| `thrown`, `volley`, `reach`                 | A distance in whole feet, without a unit. A `reach` trait that prints none has no value. | `20`       |
+| `two-hand`, `deadly`, `fatal`               | A die, `d` and its size.                                                                 | `d10`      |
+| `bulwark`, `hefty`, `tracking`, `resilient` | A number, without a sign.                                                                | `3`        |
+| `professional`                              | The name of a skill or Lore, in lower case.                                              | `piloting` |
+
+Anything else a trait prints is display text.
 
 ## Core formulas
 
@@ -462,24 +574,24 @@ Rules for consumers:
 The sf2e-data validator (S2) must also check what no generated layer does; the checklist is [S2 validator duties](migration/s2-sf2e-data.md#s2-validator-duties). Three of the duties shape authored data:
 
 - `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON; a PATCH `fieldMask` path that names a body member (such as `feat.level`) names the target's body member, the same oneof case as the target, otherwise the patch clears the target's body and switches its kind.
-- `Effect.id` and `ChoiceSet.id` are unique within an entity, so `Ref.choiceId`, `Term.choiceId` and the other choice references are unambiguous (`GrantSpellcasting.id` is scoped differently: see "Reference conventions").
+- `Effect.id` and `ChoiceSet.id` are unique within an `effects` list, an entity's or an `ItemVariant`'s, so `Ref.choiceId`, `Term.choiceId` and the other choice references are unambiguous (`GrantSpellcasting.id` is scoped differently: see "Reference conventions").
 - The choice references no layer resolves are checked by the S2 validator: `ChoicePreset.choiceId` and `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `GrantProficiency.choiceId`, the option-list `Term.choiceId` and the option slug in `Term.value`, and `AttributeChoice.fromDeity` (see the checklist).
 
 ### Reference closure
 
 The closure is every entity id an entity or override refers to. The level-1 caster test checks exactly this list, and every item must resolve to an entity:
 
-Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`
+Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`
 
 (`parent.key` means `key` directly inside `parent`; `overrides` is `ConditionBody.overrides`.) In addition:
 
 - `Selector.key` when `target` is `SELECTOR_TARGET_SKILL`, `SELECTOR_TARGET_SPEED`, `SELECTOR_TARGET_STRIKE_ATTACK` or `SELECTOR_TARGET_STRIKE_DAMAGE`;
 - `Term.value` when `kind` is `TERM_KIND_SELF_CONDITION`, `TERM_KIND_HAS_ENTITY`, `TERM_KIND_WEAPON_GROUP` or `TERM_KIND_CHOICE_EQUALS`;
 - the `entityId` of a `PresetPick` and of a `GrantProficiency.redundantGrant` (a `GrantEntity`, so its `entityId` is already a key above);
-- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits` and `Term.value` for the `*_TRAIT` kinds;
+- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits` and `Term.value` for the `*_TRAIT` kinds;
 - `trait.holy` and `trait.unholy` whenever a `GrantSanctification` effect is present (convention ids, no field names them).
 
-`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool` and `WeaponMatch`), `toggleId` and `Slot.id` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
+`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool` and `WeaponMatch`), `toggleId`, `Slot.id`, `WeaponMode.id`, `BuiltIn.id` and `ItemBody.exclusiveGroups` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
 
 ## Authoring examples
 

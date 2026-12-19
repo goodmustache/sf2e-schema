@@ -1,0 +1,16 @@
+# A worn pack that holds 4 Bulk, of which 2 don't count.
+message: ItemBody
+value:
+  bulk:
+    kind: BULK_KIND_NEGLIGIBLE
+  usage: worn
+  lightWhenNotWorn: true
+  slots:
+    - id: contents
+      kind: SLOT_KIND_STORAGE
+      capacityBulk:
+        kind: BULK_KIND_VALUE
+        value: 4
+      ignoredBulk:
+        kind: BULK_KIND_VALUE
+        value: 2

@@ -4,6 +4,25 @@
   "additionalProperties": false,
   "description": "A grade variant of an item.\n Each grade is an improved version with its own level and Price.",
   "properties": {
+    "armor": {
+      "$ref": "sf2e.v1.ArmorStats.jsonschema.strict.json"
+    },
+    "builtIn": {
+      "items": {
+        "$ref": "sf2e.v1.BuiltIn.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "bulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.strict.json"
+    },
+    "effects": {
+      "description": "Replaces the item's effects when not empty. The list is its own scope for effect, choice and toggle ids; a\n choice id used in several variants means the same choice.",
+      "items": {
+        "$ref": "sf2e.v1.Effect.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
     "grade": {
       "enum": [
         "ITEM_GRADE_COMMERCIAL",
@@ -24,6 +43,27 @@
     },
     "price": {
       "$ref": "sf2e.v1.Price.jsonschema.strict.json"
+    },
+    "shield": {
+      "$ref": "sf2e.v1.ShieldStats.jsonschema.strict.json"
+    },
+    "slots": {
+      "description": "The slots and built-in parts of this grade. An id that the item or another grade uses too means the same slot or\n part, so what is installed there stays when the grade changes.",
+      "items": {
+        "$ref": "sf2e.v1.Slot.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "traits": {
+      "description": "Used in place of the entity's traits when not empty.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "weapon": {
+      "$ref": "sf2e.v1.WeaponStats.jsonschema.strict.json",
+      "description": "Each field below replaces the item's own as a whole when set, and a list when not empty."
     }
   },
   "required": [

@@ -24,7 +24,7 @@ export declare const file_sf2e_v1_effect: GenFile;
  */
 export declare type Effect = Message<"sf2e.v1.Effect"> & {
   /**
-   * A local slug, unique within the entity.
+   * A local slug, unique within its `effects` list.
    *
    * @generated from field: string id = 1;
    */

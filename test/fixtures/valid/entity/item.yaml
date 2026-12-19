@@ -27,14 +27,12 @@ value:
       reload: 1
       magazine: 10
       expend: 1
-      upgradeSlots: 2
       category: WEAPON_CATEGORY_MARTIAL
     armor:
       acBonus: 2
       dexCap: 3
       checkPenalty: 1
       speedPenalty: 5
-      upgradeSlots: 1
       category: ARMOR_CATEGORY_LIGHT
       strengthRequirement: 1
     shield:
@@ -43,6 +41,10 @@ value:
       hp: 20
       brokenThreshold: 10
     variants:
+      - grade: ITEM_GRADE_COMMERCIAL
+        level: 1
+        price:
+          credits: 100
       - grade: ITEM_GRADE_TACTICAL
         level: 3
         price:

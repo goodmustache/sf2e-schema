@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ShieldStats.jsonschema.strict.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Statistics of a shield.",
+  "description": "Statistics of a shield.\n A shield has no upgrade slots.",
   "properties": {
     "acBonus": {
       "maximum": 2147483647,
@@ -15,14 +15,27 @@
       "minimum": -2147483648,
       "type": "integer"
     },
+    "coverAcBonus": {
+      "description": "The circumstance bonus to AC from taking cover behind the raised shield, when it isn't the usual one.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
     "hardness": {
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "hp": {
+      "description": "Unset when the shield's entry prints no Hit Points, so it has none to track, whether or not it is\n implanted. A shield implanted in the body can be raised and takes no hand.",
       "maximum": 2147483647,
       "minimum": -2147483648,
+      "type": "integer"
+    },
+    "speedPenalty": {
+      "description": "Feet taken from the character's Speed while the shield is held.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
       "type": "integer"
     }
   },

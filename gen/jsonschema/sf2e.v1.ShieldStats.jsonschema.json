@@ -2,7 +2,7 @@
   "$id": "sf2e.v1.ShieldStats.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Statistics of a shield.",
+  "description": "Statistics of a shield.\n A shield has no upgrade slots.",
   "patternProperties": {
     "^(ac_bonus)$": {
       "anyOf": [
@@ -30,6 +30,34 @@
         }
       ],
       "description": "The book lists it with Hit Points in the HP (BT) column."
+    },
+    "^(cover_ac_bonus)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The circumstance bonus to AC from taking cover behind the raised shield, when it isn't the usual one."
+    },
+    "^(speed_penalty)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Feet taken from the character's Speed while the shield is held."
     }
   },
   "properties": {
@@ -60,6 +88,20 @@
       ],
       "description": "The book lists it with Hit Points in the HP (BT) column."
     },
+    "coverAcBonus": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The circumstance bonus to AC from taking cover behind the raised shield, when it isn't the usual one."
+    },
     "hardness": {
       "anyOf": [
         {
@@ -84,7 +126,22 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "Unset when the shield's entry prints no Hit Points, so it has none to track, whether or not it is\n implanted. A shield implanted in the body can be raised and takes no hand."
+    },
+    "speedPenalty": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Feet taken from the character's Speed while the shield is held."
     }
   },
   "title": "Shield Stats",

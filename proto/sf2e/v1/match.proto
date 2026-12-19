@@ -551,7 +551,7 @@ message WeaponMatch {
     },
     (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
   ];
-  // Also matches a variant of a listed item.
+  // Also matches an item based on a listed one (`ItemBody.base_item_id`).
   repeated string item_ids = 9 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   // The id of a `ChoiceSet` of the entity that holds the effect: matches what was picked there.
   // A picked item matches by item; a picked item the character owns matches only that one. Not
@@ -604,7 +604,7 @@ message ArmorMatch {
     defined_only: true
     not_in: [0]
   }];
-  // Also matches a variant of a listed item.
+  // Also matches an item based on a listed one (`ItemBody.base_item_id`).
   repeated string item_ids = 4 [
     (field_annotations) = {
       rules: {
@@ -675,7 +675,7 @@ message ItemMatch {
     defined_only: true
     not_in: [0]
   }];
-  // Also matches a variant of a listed item.
+  // Also matches an item based on a listed one (`ItemBody.base_item_id`).
   repeated string item_ids = 7 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   repeated ItemGrade grades = 8 [
     (field_annotations) = {
@@ -784,7 +784,8 @@ message ItemMatch {
       ]
     }
   }];
-  // The item's grade is at most that of the item it goes into.
+  // The item's grade is at most that of the item it goes into. It doesn't match when the item or its
+  // host has no grade.
   bool grade_at_most_host = 15 [(field_annotations) = {
     rules: {
       book: "Starfinder Absalom Station: Center of the Galaxy"
@@ -838,7 +839,7 @@ message ItemMatch {
 // A place in an item or in the body that holds items.
 message Slot {
   option (message_annotations) = {modelling_choice: "the books describe upgrade slots, mounts, compartments and containers each in their own words; one message covers what they share."};
-  // Unique among the slots of one owner.
+  // Unique within its list. The same id in two grades of an item means the same slot.
   string id = 1 [
     (buf.validate.field).required = true,
     (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"

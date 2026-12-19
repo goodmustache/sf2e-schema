@@ -1,0 +1,16 @@
+# A launcher: its own range, and the grenades it fires with one action.
+message: ItemBody
+value:
+  hands: 2
+  weapon:
+    range: 100
+    magazine: 6
+    expend: 1
+    category: WEAPON_CATEGORY_MARTIAL
+    launches:
+      items:
+        kinds:
+          - ITEM_KIND_WEAPON
+        traits:
+          - name: example-grenade
+      actions: 1

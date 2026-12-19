@@ -58,7 +58,8 @@ message Ref {
     defined_only: true
     not_in: [0]
   }];
-  // Used when kind is REF_KIND_CHOICE.
+  // The ChoiceSet of the same entity that the ref reads: its picks with REF_KIND_CHOICE, the weapon
+  // picked there with REF_KIND_TRACKING.
   string choice_id = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   // The entity the ref reads, for example the condition for
   // REF_KIND_CONDITION_VALUE. May be unset for other kinds.
