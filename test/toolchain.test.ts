@@ -128,7 +128,7 @@ const STOP =
   'f=$(mktemp) || exit 0; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/guard-git/stop-spec-check.mjs" --refs CLAUDE.md README.md docs/versioning.md docs/model.md docs/migration; s=$?; rm -f "$f"; exit $s';
 
 const settings = JSON.parse(read(".claude/settings.json")) as {
-  permissions: { allow: string[]; ask: string[] };
+  permissions: { allow: string[]; ask: string[]; deny: string[] };
   hooks: {
     PreToolUse: { hooks: { command: string }[] }[];
     Stop: { hooks: { command: string }[] }[];
@@ -275,7 +275,53 @@ describe("hooks on Bun without tree config", () => {
       "Edit(LEGAL.md)",
       "Edit(LICENSE)",
       "Edit(NOTICE)",
+      "Edit(.claude/settings.json)",
     ]);
+  });
+
+  it("[SCHEMA-007] denies a plain force-push wherever the flag stands, a push with git options that deletes remote branches or sets core.sshCommand, and the diff and log options that write a file or run a program", () => {
+    const { deny } = settings.permissions;
+    for (const rule of [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force)",
+      "Bash(git push * --force *)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git * push --force)",
+      "Bash(git * push --force *)",
+      "Bash(git * push -f)",
+      "Bash(git * push -f *)",
+      "Bash(git * push * --force)",
+      "Bash(git * push * --force *)",
+      "Bash(git * push * -f)",
+      "Bash(git * push * -f *)",
+      "Bash(git * push * +*)",
+      "Bash(git * push --mirror*)",
+      "Bash(git * push * --mirror*)",
+      "Bash(git * push --prune*)",
+      "Bash(git * push * --prune*)",
+      "Bash(git * push --delete*)",
+      "Bash(git * push * --delete*)",
+      "Bash(git * push -d *)",
+      "Bash(git * push * -d)",
+      "Bash(git * push * -d *)",
+      "Bash(git * push * :**)",
+      "Bash(git *core.sshCommand=* push)",
+      "Bash(git *core.sshCommand=* push *)",
+      "Bash(git *core.sshcommand=* push)",
+      "Bash(git *core.sshcommand=* push *)",
+      "Bash(git diff *--output*)",
+      "Bash(git log *--output*)",
+      "Bash(git diff *--ext-diff*)",
+      "Bash(git log *--ext-diff*)",
+    ])
+      expect(deny, rule).toContain(rule);
+    expect(deny.filter((rule) => rule.includes("--force-"))).toEqual([]);
+    expect(deny.filter((rule) => rule.includes("--force*"))).toEqual([]);
+    // Claude Code reads a trailing `:*` as prefix syntax, so such a rule never matches a colon.
+    expect(deny.filter((rule) => rule.endsWith(":*)"))).toEqual([]);
   });
 });
 
