@@ -1,4 +1,4 @@
-// Items, and their weapon, armor and shield statistics.
+// Items: their weapon, armor and shield statistics, slots and built-in parts.
 edition = "2023";
 
 package sf2e.v1;
@@ -6,6 +6,9 @@ package sf2e.v1;
 import "buf/validate/validate.proto";
 import "sf2e/v1/annotation.proto";
 import "sf2e/v1/common.proto";
+import "sf2e/v1/effect.proto";
+import "sf2e/v1/match.proto";
+import "sf2e/v1/predicate.proto";
 
 // A weapon's damage: `dice` dice of `die` sides.
 message WeaponDamage {
@@ -214,6 +217,168 @@ message WeaponStats {
       not_in: [0]
     }
   ];
+  // The ways the weapon can be used. Each replaces some of the statistics above.
+  repeated WeaponMode modes = 9;
+  // The weapon makes this area attack instead of a Strike. Unset on an automatic weapon, whose trait gives its
+  // area attack beside the Strike.
+  AreaStats area = 10 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Actions",
+          "Basic Actions",
+          "Specialty Basic Actions",
+          "Area Fire"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Grenades"
+        ]
+      }
+    }
+  ];
+  // Set on a launcher, which makes no Strike or area attack without a grenade.
+  Launches launches = 11;
+
+  option (buf.validate.message).cel = {
+    id: "weapon_stats.mode_ids_unique"
+    message: "two modes have the same id"
+    expression: "this.modes.map(m, m.id).unique()"
+  };
+}
+
+// One way to use a weapon, such as a configuration of a modular weapon.
+// Every field but the id and label replaces the weapon's own value when set.
+message WeaponMode {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Weapon Traits"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Solarian",
+        "Class Features",
+        "Solar Manifestations",
+        "Solar Flare"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Classes",
+        "Mechanic",
+        "Class Features",
+        "Exocortex",
+        "Turret"
+      ]
+    }
+  };
+
+  // Unique among the modes of one weapon.
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  // What the player picks the mode by.
+  string label = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  WeaponDamage damage = 3;
+  // A weapon-group entity id.
+  string group_id = 4 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // Range increment in feet. 0 makes the mode melee.
+  int32 range = 5 [(buf.validate.field).int32.gte = 0];
+  // Used in place of the item's traits when not empty.
+  repeated Trait traits = 6;
+  // The mode makes this area attack and no Strike, unless an effect allows one.
+  AreaStats area = 7 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Weapons",
+        "Advanced Ranged Weapons",
+        "Frostmaw"
+      ]
+    }
+  }];
+  // The mode isn't there while this is false. With no mode left, the base statistics apply.
+  Predicate when = 8 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Weapons",
+        "Martial Ranged Weapons",
+        "Subliminator"
+      ]
+    }
+  }];
+  int32 magazine = 9 [(buf.validate.field).int32.gte = 0];
+  int32 expend = 10 [(buf.validate.field).int32.gte = 0];
+}
+
+// What a launcher fires.
+message Launches {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Grenades",
+        "Grenade Launchers"
+      ]
+    }
+  };
+
+  // The grenades the weapon can fire. Unset means any.
+  ItemMatch items = 1;
+  // The actions a launch takes. Unset means two.
+  int32 actions = 2 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Actions",
+          "Basic Actions",
+          "Specialty Basic Actions",
+          "Area Fire"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades",
+          "Weapon Upgrades",
+          "Undermounted Grenade Launcher"
+        ]
+      }
+    }
+  ];
 }
 
 // Statistics of armor.
@@ -322,10 +487,69 @@ message ArmorStats {
   ];
   // The Strength modifier needed to avoid the check and speed penalties.
   int32 strength_requirement = 8;
+  // The armor that can be worn over this armor although it is exclusive. Unset means none.
+  ArmorMatch allowed_beside = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Vesk",
+          "Vesk Heritages",
+          "Plated Vesk"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the scales list neither a Speed penalty nor Bulk, so they have none; under a flight suit, the item bonus, Dexterity cap and proficiency come from the scales (RULING-040)."}
+  ];
+  // True for armor that can't be taken off, such as scales or a shell. No other armor is worn with it.
+  bool exclusive = 10 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Vesk",
+          "Vesk Heritages",
+          "Plated Vesk"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Copaxi",
+          "Copaxi Ancestry Feats",
+          "1st Level",
+          "Armored Shell"
+        ]
+      }
+    }
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "armor_stats.allowed_beside_needs_exclusive"
+    message: "allowed_beside is valid only on exclusive armor"
+    expression: "!has(this.allowed_beside) || this.exclusive"
+  };
 }
 
 // Statistics of a shield.
+// A shield has no upgrade slots.
 message ShieldStats {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Shields",
+        "Attacking with a Shield"
+      ]
+    }
+  };
+  option (message_annotations) = {modelling_choice: "there is no field for upgrade slots, because a shield has none at any grade (RULING-059)."};
   option (message_annotations) = {
     rules: {
       book: "Starfinder Player Core"
@@ -370,6 +594,8 @@ message ShieldStats {
   };
   int32 ac_bonus = 1;
   int32 hardness = 2;
+  // Unset when the shield's entry prints no Hit Points, so it has none to track, whether or not it is
+  // implanted. A shield implanted in the body can be raised and takes no hand.
   int32 hp = 3;
   // The book lists it with Hit Points in the HP (BT) column.
   int32 broken_threshold = 4 [(field_annotations) = {
@@ -381,6 +607,42 @@ message ShieldStats {
       ]
     }
   }];
+  // Feet taken from the character's Speed while the shield is held.
+  int32 speed_penalty = 5 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Shields"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Shields",
+          "Shield Statistics"
+        ]
+      }
+    }
+  ];
+  // The circumstance bonus to AC from taking cover behind the raised shield, when it isn't the usual one.
+  int32 cover_ac_bonus = 6 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Shields"
+        ]
+      }
+    }
+  ];
 }
 
 // A grade variant of an item.
@@ -405,6 +667,32 @@ message ItemVariant {
   ];
   int32 level = 2;
   Price price = 3;
+  // Each field below replaces the item's own as a whole when set, and a list when not empty.
+  WeaponStats weapon = 4;
+  ArmorStats armor = 5;
+  ShieldStats shield = 6;
+  Bulk bulk = 7;
+  // Replaces the item's effects when not empty. The list is its own scope for effect, choice and toggle ids; a
+  // choice id used in several variants means the same choice.
+  repeated Effect effects = 8;
+  // The slots and built-in parts of this grade. An id that the item or another grade uses too means the same slot or
+  // part, so what is installed there stays when the grade changes.
+  repeated Slot slots = 9;
+  repeated BuiltIn built_in = 10;
+  // Used in place of the entity's traits when not empty.
+  repeated Trait traits = 11;
+
+  option (buf.validate.message).cel = {
+    id: "item_variant.slot_ids_unique"
+    message: "two slots have the same id"
+    expression: "this.slots.map(s, s.id).unique()"
+  };
+
+  option (buf.validate.message).cel = {
+    id: "item_variant.built_in_ids_unique"
+    message: "two built-in parts have the same id"
+    expression: "this.built_in.map(b, b.id).unique()"
+  };
 }
 
 // An item.
@@ -466,5 +754,356 @@ message ItemBody {
   WeaponStats weapon = 6;
   ArmorStats armor = 7;
   ShieldStats shield = 8;
+  // Every grade the item's entry prints, the lowest included, each once. An item whose grade isn't given has the
+  // lowest one listed; else its `base_grade`, when set; else commercial for a weapon, armor or shield,
+  // and none for any other item.
   repeated ItemVariant variants = 9;
+  // The places in the item that hold others. `upgrade_slots` covers the upgrade slots of a weapon or armor.
+  repeated Slot slots = 10;
+  // The kinds of slot the item goes into. Not needed for a storage slot or a mount, whose own `accepts` decides.
+  repeated SlotKind installs_into = 11 [
+    (buf.validate.field).repeated.items.enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor Upgrades",
+          "Install Upgrade"
+        ]
+      }
+    }
+  ];
+  // The hosts the item can go in: any of these. Empty means any host. They match the base item of the
+  // host, before any ModifyItem.
+  repeated ItemMatch install_host = 12 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Armor Upgrades",
+        "Environmental Protection Upgrades",
+        "Basic Environmental Protection"
+      ]
+    }
+  }];
+  // Local slugs. A host holds one installed item per name.
+  repeated string exclusive_groups = 13 [
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$",
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades",
+          "Weapon Upgrade Limitations"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades",
+          "Weapon Upgrades",
+          "Loudener"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Weapon Upgrades",
+          "Installed Weapons"
+        ]
+      }
+    }
+  ];
+  // Upgrades in this item also affect the weapons and unarmed attacks that any of these match.
+  // When this item has no weapon, armor or shield statistics of its own, an upgrade's `install_host` is
+  // checked against the matched items. An unarmed attack among them counts as a melee weapon in the
+  // brawling group with light Bulk, and any other item as itself. So a WeaponMatch needs neither a
+  // category nor `include_unarmed` to match the attack, and one for ranged weapons never matches it,
+  // even when the attack itself is ranged. Its damage types and traits are its own, and `hands` reads
+  // the hands the attack itself prints, although wielding it takes no hand.
+  repeated WeaponMatch upgrades_apply_to = 14 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Hardlight Handwraps"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Weapons",
+          "Advanced Melee Weapons",
+          "Supercharged Dynafan"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Classes",
+          "Mechanic",
+          "Class Features",
+          "Exocortex",
+          "Turret"
+        ]
+      }
+    }
+  ];
+  // Items that are part of this one.
+  repeated BuiltIn built_in = 15;
+  bool augmentation = 16 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Augmentations"
+      ]
+    }
+  }];
+  // When the augmentation doesn't count against the implant limit.
+  ImplantExemption implant_exemption = 17;
+  // True for a worn container that has light Bulk while it isn't worn.
+  bool light_when_not_worn = 18 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Tech Gear",
+        "Adventuring Gear"
+      ]
+    }
+  }];
+  // How many items one purchase gives. Unset means one.
+  int32 unit_size = 19 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Tech Gear"
+        ]
+      }
+    }
+  ];
+  // The item entity id of the item this one is made from or is a variant of: the weapon behind a variant weapon, or the
+  // listed shield that a feat's own shield copies.
+  string base_item_id = 20 [
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Weapons"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Ancestries",
+          "Gnarefuroid (Rare)",
+          "Gnarefuroid Ancestry Feats",
+          "1st Level",
+          "Scrap Shield"
+        ]
+      }
+    }
+  ];
+  // The grade of the base item that this item's entry names, if it names one.
+  ItemGrade base_grade = 21 [
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Weapons"
+        ]
+      }
+    }
+  ];
+  // For an unarmed attack that isn't always usable: it gives a Strike only while this is true.
+  Predicate strike_when = 22 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galaxy Guide"
+      headings: [
+        "Ancestries",
+        "Sarcesian",
+        "Ancestry Feats",
+        "1st Level",
+        "Coronal Flare"
+      ]
+    }
+  }];
+
+  option (buf.validate.message).cel = {
+    id: "item_body.slot_ids_unique"
+    message: "two slots have the same id"
+    expression: "this.slots.map(s, s.id).unique()"
+  };
+
+  option (buf.validate.message).cel = {
+    id: "item_body.built_in_ids_unique"
+    message: "two built-in parts have the same id"
+    expression: "this.built_in.map(b, b.id).unique()"
+  };
+  option (buf.validate.message).cel = {
+    id: "item_body.variant_grades_unique"
+    message: "two variants have the same grade"
+    expression: "this.variants.map(v, v.grade).unique()"
+  };
+
+  option (buf.validate.message).cel = {
+    id: "item_body.shield_upgrade_slot"
+    message: "a shield has no upgrade slots"
+    expression:
+      "!(has(this.shield) || this.variants.exists(v, has(v.shield)))"
+      "|| !(this.slots.exists(s, s.kind == 1) || this.weapon.upgrade_slots > 0 || this.armor.upgrade_slots > 0"
+      "|| this.variants.exists(v, v.slots.exists(s, s.kind == 1)"
+      "|| v.weapon.upgrade_slots > 0 || v.armor.upgrade_slots > 0))"
+  };
+}
+
+// An item that is part of another: it can't be removed and takes no slot.
+message BuiltIn {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Armor",
+        "High-Grade Armor"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Shields",
+        "Shield Traits"
+      ]
+    }
+  };
+
+  // Unique within its list. The same id in two grades of an item means the same part.
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  // The item entity id of the part.
+  string item_id = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  // The grade the part comes in. Unset means the item's default grade (`ItemBody.variants`).
+  ItemGrade grade = 3 [
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Improving Equipment",
+          "Grades of Equipment"
+        ]
+      }
+    }
+  ];
+  // Choices of the part that are already made.
+  repeated ChoicePreset presets = 4 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Armor",
+        "Armor Descriptions"
+      ]
+    }
+  }];
+}
+
+// When an augmentation doesn't count against the implant limit.
+message ImplantExemption {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Augmentations",
+        "Implantation",
+        "Implant Limit"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Augmentations",
+        "Cybernetics",
+        "Memory Expansion"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Augmentations",
+        "Necrografts",
+        "Necrolung"
+      ]
+    }
+  };
+
+  // The exemption holds while this is true. Unset means always.
+  Predicate when = 1;
+  // How many copies of the item are exempt. Unset means all.
+  int32 copies = 2 [(buf.validate.field).int32.gte = 1];
+  // The grades that are exempt. Empty means all.
+  repeated ItemGrade grades = 3 [(buf.validate.field).repeated.items.enum = {
+    defined_only: true
+    not_in: [0]
+  }];
 }

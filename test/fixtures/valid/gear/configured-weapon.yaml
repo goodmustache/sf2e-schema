@@ -1,0 +1,81 @@
+# A class feature's own weapon: its damage type, group and traits are the player's picks.
+message: Entity
+value:
+  id: class-feature.example-forged-weapon
+  name: Example Forged Weapon
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: You shape a weapon of light.
+  classFeature:
+    level: 1
+  effects:
+    - id: type
+      activation: ACTIVATION_PASSIVE
+      choiceSet:
+        id: example-type
+        prompt: Pick a damage type.
+        count:
+          constant: 1
+        explicit:
+          ids:
+            - damage-type.example
+            - damage-type.example-other
+    - id: group
+      activation: ACTIVATION_PASSIVE
+      choiceSet:
+        id: example-group
+        prompt: Pick a weapon group.
+        count:
+          constant: 1
+        filter:
+          kind: ENTITY_KIND_WEAPON_GROUP
+    - id: traits
+      activation: ACTIVATION_PASSIVE
+      choiceSet:
+        id: example-traits
+        prompt: Pick traits.
+        budget:
+          constant: 2
+        optionList:
+          options:
+            - id: sweep
+              label: Sweep
+              trait:
+                name: sweep
+            - id: reach
+              label: Reach
+              cost: 2
+              trait:
+                name: reach
+            - id: two-hand
+              label: Two-hand d10
+              cost: 2
+              trait:
+                name: two-hand
+                value: d10
+    - id: weapon
+      activation: ACTIVATION_PASSIVE
+      grantEntity:
+        entityId: item.example-forged-weapon
+        state: ITEM_STATE_WIELDED
+        weaponConfig:
+          damageTypeChoice: example-type
+          groupChoice: example-group
+          traitsChoice: example-traits
+    - id: attuned
+      activation: ACTIVATION_PASSIVE
+      when:
+        term:
+          kind: TERM_KIND_TOGGLE_ACTIVE
+          value: example-attunement
+      modifyItem:
+        items:
+          itemIds:
+            - item.example-forged-weapon
+        extraDamage:
+          - value:
+              ref:
+                kind: REF_KIND_WEAPON_DICE
+            damageTypeId: damage-type.example-other

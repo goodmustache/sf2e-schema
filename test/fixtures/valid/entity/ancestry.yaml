@@ -14,6 +14,7 @@ value:
     size: SIZE_MEDIUM
     featTraits:
       - example
+    hands: 2
   effects:
     - id: speed
       activation: ACTIVATION_PASSIVE

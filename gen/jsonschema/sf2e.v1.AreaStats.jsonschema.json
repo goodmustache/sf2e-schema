@@ -1,0 +1,88 @@
+{
+  "$id": "sf2e.v1.AreaStats.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The area a weapon attacks.",
+  "patternProperties": {
+    "^(size_from_reach)$": {
+      "description": "The size is the weapon's reach: the value of its reach trait, 10 feet when the trait has no\n value, 5 feet without the trait.",
+      "type": "boolean"
+    }
+  },
+  "properties": {
+    "actions": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The actions the attack takes. Unset means two, as Area Fire does."
+    },
+    "save": {
+      "anyOf": [
+        {
+          "enum": [
+            "AREA_SAVE_REFLEX",
+            "AREA_SAVE_FORTITUDE",
+            "AREA_SAVE_WILL",
+            "AREA_SAVE_NONE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Area Save"
+    },
+    "shape": {
+      "anyOf": [
+        {
+          "enum": [
+            "AREA_SHAPE_BURST",
+            "AREA_SHAPE_CONE",
+            "AREA_SHAPE_LINE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Area Shape"
+    },
+    "size": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "In feet: the radius of a burst, the length of a cone or line. Unset means the weapon's range\n increment for a cone or line, or its reach with `size_from_reach`. Only one of the two is set, and a\n burst needs one."
+    },
+    "sizeFromReach": {
+      "description": "The size is the weapon's reach: the value of its reach trait, 10 feet when the trait has no\n value, 5 feet without the trait.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "shape"
+  ],
+  "title": "Area Stats",
+  "type": "object"
+}

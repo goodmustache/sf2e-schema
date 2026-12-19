@@ -1,0 +1,15 @@
+# An area attack beside the Strike of each melee weapon.
+message: Effect
+value:
+  id: example-sweep
+  activation: ACTIVATION_PASSIVE
+  label: Example Sweep
+  modifyItem:
+    items:
+      weapon:
+        - range: WEAPON_RANGE_MELEE
+    area:
+      shape: AREA_SHAPE_BURST
+      sizeFromReach: true
+      save: AREA_SAVE_REFLEX
+      actions: 2

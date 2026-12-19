@@ -1,0 +1,11 @@
+# Heavy armor takes the rank of medium armor.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  mirrorProficiency:
+    from:
+      target: SELECTOR_TARGET_ARMOR_PROFICIENCY
+      key: ARMOR_CATEGORY_MEDIUM
+    to:
+      target: SELECTOR_TARGET_ARMOR_PROFICIENCY
+      key: ARMOR_CATEGORY_HEAVY

@@ -1,0 +1,11 @@
+message: ArmorMatch
+value:
+  categories:
+    - ARMOR_CATEGORY_LIGHT
+    - ARMOR_CATEGORY_MEDIUM
+  traits:
+    - name: example
+  traitsMatch: TRAIT_MODE_ANY
+  itemIds:
+    - item.example-shell
+  removable: true

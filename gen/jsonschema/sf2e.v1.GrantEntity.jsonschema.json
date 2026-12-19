@@ -16,9 +16,35 @@
     "^(ignore_prerequisites)$": {
       "description": "The granted entity is granted even when its prerequisites are not met.",
       "type": "boolean"
+    },
+    "^(implant_exempt)$": {
+      "description": "The item doesn't count against the implant limit.",
+      "type": "boolean"
+    },
+    "^(weapon_config)$": {
+      "$ref": "sf2e.v1.WeaponConfig.jsonschema.json",
+      "description": "The choices that configure a granted weapon."
     }
   },
   "properties": {
+    "charge": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_CHARGE_FREE",
+            "ITEM_CHARGE_FREE_FIRST_INSTANCE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 2,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "What the item costs. Unset means ITEM_CHARGE_FREE.",
+      "title": "Item Charge"
+    },
     "choiceId": {
       "description": "The id of a ChoiceSet whose pick is granted. A local slug.",
       "pattern": "^[a-z][a-z0-9-]*$",
@@ -28,9 +54,43 @@
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
+    "grade": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_GRADE_COMMERCIAL",
+            "ITEM_GRADE_TACTICAL",
+            "ITEM_GRADE_ADVANCED",
+            "ITEM_GRADE_SUPERIOR",
+            "ITEM_GRADE_ELITE",
+            "ITEM_GRADE_ULTIMATE",
+            "ITEM_GRADE_PARAGON"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "The item's grade. Unset means the item's default grade (`ItemBody.variants`).",
+      "title": "Item Grade"
+    },
     "ignorePrerequisites": {
       "description": "The granted entity is granted even when its prerequisites are not met.",
       "type": "boolean"
+    },
+    "implantExempt": {
+      "description": "The item doesn't count against the implant limit.",
+      "type": "boolean"
+    },
+    "invested": {
+      "type": "boolean"
+    },
+    "place": {
+      "$ref": "sf2e.v1.GrantPlace.jsonschema.json",
+      "description": "Where the item sits. Unset means in no slot."
     },
     "presets": {
       "description": "Fills choices of the granted entity: each preset names a `ChoiceSet` of the\n granted entity and supplies its picks, so the player makes no pick for it.\n A choice filled by a preset is complete.",
@@ -38,6 +98,36 @@
         "$ref": "sf2e.v1.ChoicePreset.jsonschema.json"
       },
       "type": "array"
+    },
+    "separate": {
+      "description": "This copy is an item of its own. Without it, granted copies with the same\n item, grade and configured choices are one item.",
+      "type": "boolean"
+    },
+    "state": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_STATE_WORN",
+            "ITEM_STATE_HELD",
+            "ITEM_STATE_WIELDED",
+            "ITEM_STATE_CARRIED",
+            "ITEM_STATE_IMPLANTED",
+            "ITEM_STATE_ELSEWHERE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "How the character has the item. Unset, an item with `place` takes its state\n from that place, and any other is implanted for an augmentation, worn for\n armor, wielded for an unarmed attack (which takes no hand) and carried for\n anything else. docs/model.md gives the state for each place. With `place`,\n it can only be ITEM_STATE_WIELDED or ITEM_STATE_CARRIED, which say whether an\n item in a slot with `wield_hands` is deployed.",
+      "title": "Item State"
+    },
+    "weaponConfig": {
+      "$ref": "sf2e.v1.WeaponConfig.jsonschema.json",
+      "description": "The choices that configure a granted weapon."
     }
   },
   "title": "Grant Entity",

@@ -1,0 +1,9 @@
+message: Predicate
+value:
+  compare:
+    lhs:
+      ref:
+        kind: REF_KIND_HANDS
+    op: COMPARE_OP_GE
+    rhs:
+      constant: 3

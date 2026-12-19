@@ -11,7 +11,7 @@ The schema doesn't contain any game data; that lives in [sf2e-data](https://gith
 Releases are git tags (`vX.Y.Z`), cut by merging a version bump. Depend on an exact tag; see [docs/versioning.md](docs/versioning.md) for what each bump means.
 
 ```sh
-bun add github:goodmustache/sf2e-schema#v0.9.0
+bun add github:goodmustache/sf2e-schema#v0.10.0
 ```
 
 Any package manager installs the same spec (`npm i`, `pnpm add` or `bun add`). The package has no install scripts, and the generated code is plain ESM that needs only `@bufbuild/protobuf` v2 at runtime, so consuming it doesn't need Bun.
@@ -50,7 +50,7 @@ const json = toJson(SourceSchema, source); // proto3 JSON: lowerCamelCase fields
 
 ### Validating data
 
-Run **both** the strict JSON Schema and `fromJson`: the JSON Schema does not enforce oneofs. Some rules are left to the sf2e-data validator. See [docs/model.md](docs/model.md) ("Validation layers"). A worked example is [test/fixtures/valid/l1-caster/bundle.yaml](test/fixtures/valid/l1-caster/bundle.yaml).
+Run **both** the strict JSON Schema and `fromJson`: the JSON Schema does not enforce oneofs. Some rules are left to the sf2e-data validator. See [docs/model.md](docs/model.md) ("Validation layers"). Worked examples are [test/fixtures/valid/l1-caster/bundle.yaml](test/fixtures/valid/l1-caster/bundle.yaml) and, for items, [test/fixtures/valid/l1-gear/bundle.yaml](test/fixtures/valid/l1-gear/bundle.yaml).
 
 ### JSON Schema
 

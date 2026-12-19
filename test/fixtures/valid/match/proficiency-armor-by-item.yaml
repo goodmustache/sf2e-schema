@@ -1,0 +1,9 @@
+# Trained in one armor, named by its item.
+message: GrantProficiency
+value:
+  selector:
+    target: SELECTOR_TARGET_ARMOR_PROFICIENCY
+    armor:
+      itemIds:
+        - item.example-shell
+  rank: PROFICIENCY_RANK_TRAINED

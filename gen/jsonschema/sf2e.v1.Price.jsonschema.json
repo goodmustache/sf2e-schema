@@ -2,7 +2,13 @@
   "$id": "sf2e.v1.Price.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A price.\n A price of \"-\" (cannot be purchased) and a price of 0 (free) are not modelled.",
+  "description": "A price.\n An item that can't be bought sets `not_for_sale` and no amount. A price of 0 is normally free.",
+  "patternProperties": {
+    "^(not_for_sale)$": {
+      "description": "True when the price is printed as a dash: the item can't be bought.",
+      "type": "boolean"
+    }
+  },
   "properties": {
     "credits": {
       "anyOf": [
@@ -17,6 +23,10 @@
         }
       ],
       "description": "Price in credits."
+    },
+    "notForSale": {
+      "description": "True when the price is printed as a dash: the item can't be bought.",
+      "type": "boolean"
     },
     "upb": {
       "anyOf": [

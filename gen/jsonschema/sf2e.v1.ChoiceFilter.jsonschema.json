@@ -12,6 +12,27 @@
     "^(max_level)$": {
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     },
+    "^(min_rank)$": {
+      "anyOf": [
+        {
+          "enum": [
+            "PROFICIENCY_RANK_UNTRAINED",
+            "PROFICIENCY_RANK_TRAINED",
+            "PROFICIENCY_RANK_EXPERT",
+            "PROFICIENCY_RANK_MASTER",
+            "PROFICIENCY_RANK_LEGENDARY"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Offers only weapons and armor in which the character already has this rank\n or a higher one.",
+      "title": "Proficiency Rank"
+    },
     "^(tradition_id)$": {
       "description": "Matches spells whose `traditions` contain this tradition id.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
@@ -36,6 +57,10 @@
     }
   },
   "properties": {
+    "item": {
+      "$ref": "sf2e.v1.ItemMatch.jsonschema.json",
+      "description": "The items the choice offers."
+    },
     "kind": {
       "anyOf": [
         {
@@ -81,6 +106,31 @@
     },
     "maxLevel": {
       "$ref": "sf2e.v1.Expr.jsonschema.json"
+    },
+    "minRank": {
+      "anyOf": [
+        {
+          "enum": [
+            "PROFICIENCY_RANK_UNTRAINED",
+            "PROFICIENCY_RANK_TRAINED",
+            "PROFICIENCY_RANK_EXPERT",
+            "PROFICIENCY_RANK_MASTER",
+            "PROFICIENCY_RANK_LEGENDARY"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Offers only weapons and armor in which the character already has this rank\n or a higher one.",
+      "title": "Proficiency Rank"
+    },
+    "owned": {
+      "description": "The pick is one of the items the character owns, not an entry of the rules.",
+      "type": "boolean"
     },
     "rarity": {
       "anyOf": [

@@ -1,0 +1,9 @@
+# An extra upgrade slot in the armor that counts for AC.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSlot:
+    slot:
+      id: example-order
+      kind: SLOT_KIND_UPGRADE
+    wornArmor: true

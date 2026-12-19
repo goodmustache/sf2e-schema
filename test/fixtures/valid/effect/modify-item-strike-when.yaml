@@ -1,0 +1,12 @@
+# An unarmed attack that only works in one form.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifyItem:
+    items:
+      itemIds:
+        - item.example-claw
+    strikeWhen:
+      term:
+        kind: TERM_KIND_TOGGLE_ACTIVE
+        value: example-form

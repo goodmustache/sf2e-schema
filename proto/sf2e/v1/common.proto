@@ -424,7 +424,7 @@ message ActionCost {
 }
 
 // A price.
-// A price of "-" (cannot be purchased) and a price of 0 (free) are not modelled.
+// An item that can't be bought sets `not_for_sale` and no amount. A price of 0 is normally free.
 message Price {
   option (message_annotations) = {
     rules: {
@@ -459,6 +459,22 @@ message Price {
     },
     (field_annotations) = {modelling_choice: "credits are the usual price; UPBs are a currency in many settlements and can replace credits when crafting."}
   ];
+  // True when the price is printed as a dash: the item can't be bought.
+  bool not_for_sale = 3 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Price"
+      ]
+    }
+  }];
+
+  option (buf.validate.message).cel = {
+    id: "price.not_for_sale"
+    message: "an item that isn't for sale has no credits or upb"
+    expression: "!this.not_for_sale || (!has(this.credits) && !has(this.upb))"
+  };
 }
 
 // How an item's bulk is expressed.
@@ -505,7 +521,7 @@ message Bulk {
   int32 value = 2;
 }
 
-// A trait tag, optionally with a value (e.g. "thrown" with "10 ft.").
+// A trait tag, optionally with a value (e.g. "thrown" with "10", a distance in feet).
 message Trait {
   option (message_annotations) = {
     rules: {

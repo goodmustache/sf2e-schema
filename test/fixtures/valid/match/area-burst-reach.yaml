@@ -1,0 +1,5 @@
+message: AreaStats
+value:
+  shape: AREA_SHAPE_BURST
+  sizeFromReach: true
+  save: AREA_SAVE_WILL

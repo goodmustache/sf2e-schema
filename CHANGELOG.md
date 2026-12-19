@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.10.0
+
+MINOR: gear for level-1 characters. The new fields are additive on the wire and in JSON, but this release tightens validation (0.x, `docs/versioning.md`) for existing items (first item), and a consumer reads some existing values differently (second item).
+
+- Tightened:
+  - `WeaponStats.upgradeSlots` and `ArmorStats.upgradeSlots` can't be above 0 on an item that has `shield`, because a shield has no upgrade slots at any grade (`item_body.shield_upgrade_slot`, MODEL-056). Migration: remove the field or set it to 0.
+  - `ItemBody.variants` lists each grade once (`item_body.variant_grades_unique`, MODEL-054). Migration: merge the variants that have the same grade into one.
+- Existing values with a changed or newly defined meaning:
+  - `ACTIVATION_WHILE_EQUIPPED` also holds while the item is implanted. An item's `ACTIVATION_PASSIVE` effects apply in every state but `ITEM_STATE_ELSEWHERE`, and of a granted item's effects only passive ones can meet a prerequisite, except one that depends on the character's gear or whose own text says it can't.
+  - A modifier on `SELECTOR_TARGET_UNARMED` applies to both the attack and the damage of unarmed Strikes. `SELECTOR_TARGET_STRIKE_DAMAGE` doesn't reach area attacks.
+  - `SELECTOR_TARGET_UNARMORED` modifiers apply while no armor counts for AC, and while the armor that counts for AC is in the unarmored category, such as a flight suit.
+  - `TERM_KIND_ARMOR_CATEGORY` outside an attack reads the category of the armor that counts for AC, and unarmored when none does. In a prerequisite it leaves the pick standing, flagged as unverified.
+  - A `Price` of 0 is normally free.
+  - `ItemBody.variants` lists every grade the item's entry prints, the lowest included, each grade once. An item whose grade isn't given has the lowest one listed; else its `baseGrade`, when set; else commercial for a weapon, armor or shield, and none for any other item.
+  - `Trait.value` has a fixed form for the traits the builder reads, so a distance is whole feet without a unit (`20`). `docs/model.md`, "Trait values", lists them.
+- `WeaponMatch`, `ArmorMatch` and `ItemMatch` pick items by what they are: category, traits, range, group, damage type, kind, grade, level, Bulk, price or id (MODEL-051).
+- `Selector.weapon` and `Selector.armor` narrow proficiency, Strike and area DC selectors, and the targets `STARTING_WEALTH`, `BULK_LIMIT`, `CONTAINER_IGNORED_BULK`, `AUGMENTATION_LIMIT` and `AREA_DC` exist (MODEL-052).
+- `WeaponStats` has `modes`, `area` (`AreaStats`) and `launches`, for weapons used in several ways, area attacks and grenade launchers (MODEL-053).
+- `ItemVariant` can set the statistics, Bulk, effects, slots, built-in parts and traits a grade prints. `ArmorStats.exclusive` and `allowedBeside` describe armor that can't be taken off, `ShieldStats` has a Speed penalty and the AC bonus while taking cover, and `Price.notForSale` marks an item that can't be bought (MODEL-054).
+- `ItemBody` has `slots` (`Slot`), `builtIn` parts, `installsInto` and `installHost` for upgrades, and fields for augmentations, containers, item sets, base items and conditional Strikes. A shield can't have an upgrade slot, at any grade (MODEL-055, MODEL-056). Counts, sizes and numbers of actions in the new fields have lower bounds, which the specs of MODEL-051 to MODEL-060 state.
+- `GrantEntity` says how the character has a granted item: its state, grade, place, charge, and whether it is invested, separate or exempt from the implant limit. `WeaponConfig` names the choices that set a granted weapon's damage type, group and traits, and `ChoiceOption.trait` the trait an option gives (MODEL-057).
+- `ChoiceFilter.item`, `owned` and `minRank` filter picks of items (MODEL-057).
+- New effects: `GrantSlot` (MODEL-058), `ModifyItem` (MODEL-059), `WeaponFamiliarity`, `ArmorFamiliarity`, `MirrorProficiency`, `GrantHands`, `SetSize` and `ArmorStrength` (MODEL-060).
+- `AncestryBody.hands`, `ProgressionBody.implantLimit`, `investedLimit` and `unarmedAttackIds`, and `VariantBody.removesItemBonuses` (MODEL-061).
+- `TERM_KIND_GEAR` and `TERM_KIND_SIZE`, the refs `REF_KIND_HANDS`, `REF_KIND_FREE_HANDS`, `REF_KIND_WEAPON_DICE`, `REF_KIND_TRACKING` and `REF_KIND_RESILIENCE`, and `ACTIVATION_WHILE_HELD` (MODEL-062).
+- The reference closure (MODEL-018) has the keys `groupIds`, `damageTypeIds`, `itemIds`, `itemId`, `hasInstalledIds`, `baseItemId` and `unarmedAttackIds`, and the trait lists of the new messages.
+- A level-1 gear example, `test/fixtures/valid/l1-gear/bundle.yaml` (MODEL-063).
+
 ## 0.9.0
 
 MINOR, breaking (0.x, `docs/versioning.md`): book text is a `TextBlock` that declares its `TextOrigin` (MODEL-050), so existing data fails to decode until it migrates.

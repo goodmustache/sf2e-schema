@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-stone
+  kind: SLOT_KIND_STONE

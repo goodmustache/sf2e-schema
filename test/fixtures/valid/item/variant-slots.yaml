@@ -1,0 +1,45 @@
+# Grades that differ in capacity, in upgrade slots (none at the lowest), in a built-in part and in traits.
+message: ItemBody
+value:
+  slots:
+    - id: contents
+      kind: SLOT_KIND_STORAGE
+      capacityBulk:
+        kind: BULK_KIND_VALUE
+        value: 25
+  variants:
+    - grade: ITEM_GRADE_COMMERCIAL
+      level: 1
+    - grade: ITEM_GRADE_TACTICAL
+      level: 5
+      slots:
+        - id: contents
+          kind: SLOT_KIND_STORAGE
+          capacityBulk:
+            kind: BULK_KIND_VALUE
+            value: 50
+        - id: upgrade-1
+          kind: SLOT_KIND_UPGRADE
+      builtIn:
+        - id: pocket
+          itemId: item.example-pocket
+          grade: ITEM_GRADE_COMMERCIAL
+      traits:
+        - name: example
+        - name: example-magic
+    - grade: ITEM_GRADE_ADVANCED
+      level: 10
+      slots:
+        - id: contents
+          kind: SLOT_KIND_STORAGE
+          capacityBulk:
+            kind: BULK_KIND_VALUE
+            value: 100
+        - id: upgrade-1
+          kind: SLOT_KIND_UPGRADE
+        - id: upgrade-2
+          kind: SLOT_KIND_UPGRADE
+      builtIn:
+        - id: pocket
+          itemId: item.example-pocket
+          grade: ITEM_GRADE_TACTICAL

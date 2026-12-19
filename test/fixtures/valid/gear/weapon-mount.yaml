@@ -1,0 +1,28 @@
+# A body slot that always wields its weapon: no hands on the slot, no state on the grant.
+message: Entity
+value:
+  id: feat.example-mount
+  name: Example Mount
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: A weapon is built into your shoulder.
+  feat:
+    category: FEAT_CATEGORY_ANCESTRY
+    level: 1
+  effects:
+    - id: mount
+      activation: ACTIVATION_PASSIVE
+      grantSlot:
+        slot:
+          id: mount
+          kind: SLOT_KIND_WEAPON_MOUNT
+        body: true
+    - id: weapon
+      activation: ACTIVATION_PASSIVE
+      grantEntity:
+        entityId: item.example-blaster
+        place:
+          body: true
+          slot: mount

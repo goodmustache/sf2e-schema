@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-orbital-crystal
+  kind: SLOT_KIND_ORBITAL_CRYSTAL

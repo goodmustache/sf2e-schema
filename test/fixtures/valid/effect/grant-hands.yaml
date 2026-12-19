@@ -1,0 +1,9 @@
+# A pair of hands that can hold light items but not wield them.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantHands:
+    add: 2
+    maxBulk:
+      kind: BULK_KIND_LIGHT
+    holdOnly: true

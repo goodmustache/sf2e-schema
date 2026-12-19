@@ -9,4 +9,5 @@ value:
   text:
     - origin: TEXT_ORIGIN_ORIGINAL
       markdown: Made-up example text.
-  variant: {}
+  variant:
+    removesItemBonuses: true

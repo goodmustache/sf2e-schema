@@ -1,0 +1,8 @@
+message: Modifier
+value:
+  selector:
+    target: SELECTOR_TARGET_BULK_LIMIT
+    key: encumbered
+  bonusType: BONUS_TYPE_UNTYPED
+  value:
+    constant: 2

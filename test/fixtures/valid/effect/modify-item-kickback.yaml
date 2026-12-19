@@ -1,0 +1,9 @@
+# The weapon an upgrade is installed in has no kickback penalty.
+message: Effect
+value:
+  activation: ACTIVATION_WHILE_EQUIPPED
+  modifyItem:
+    items:
+      weapon:
+        - host: true
+    ignoreKickbackPenalty: true

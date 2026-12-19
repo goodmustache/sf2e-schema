@@ -3,12 +3,171 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "An item.",
+  "patternProperties": {
+    "^(base_grade)$": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_GRADE_COMMERCIAL",
+            "ITEM_GRADE_TACTICAL",
+            "ITEM_GRADE_ADVANCED",
+            "ITEM_GRADE_SUPERIOR",
+            "ITEM_GRADE_ELITE",
+            "ITEM_GRADE_ULTIMATE",
+            "ITEM_GRADE_PARAGON"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "The grade of the base item that this item's entry names, if it names one.",
+      "title": "Item Grade"
+    },
+    "^(base_item_id)$": {
+      "description": "The item entity id of the item this one is made from or is a variant of: the weapon behind a variant weapon, or the\n listed shield that a feat's own shield copies.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "^(built_in)$": {
+      "description": "Items that are part of this one.",
+      "items": {
+        "$ref": "sf2e.v1.BuiltIn.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "^(exclusive_groups)$": {
+      "description": "Local slugs. A host holds one installed item per name.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "^(implant_exemption)$": {
+      "$ref": "sf2e.v1.ImplantExemption.jsonschema.json",
+      "description": "When the augmentation doesn't count against the implant limit."
+    },
+    "^(install_host)$": {
+      "description": "The hosts the item can go in: any of these. Empty means any host. They match the base item of the\n host, before any ModifyItem.",
+      "items": {
+        "$ref": "sf2e.v1.ItemMatch.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "^(installs_into)$": {
+      "description": "The kinds of slot the item goes into. Not needed for a storage slot or a mount, whose own `accepts` decides.",
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "SLOT_KIND_UPGRADE",
+              "SLOT_KIND_CHARM",
+              "SLOT_KIND_WEAPON_MOUNT",
+              "SLOT_KIND_SHIELD_MOUNT",
+              "SLOT_KIND_STORAGE",
+              "SLOT_KIND_POTENCY_CRYSTAL",
+              "SLOT_KIND_STRIKING_CRYSTAL",
+              "SLOT_KIND_ORBITAL_CRYSTAL",
+              "SLOT_KIND_STONE"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 9,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Slot Kind"
+      },
+      "type": "array"
+    },
+    "^(light_when_not_worn)$": {
+      "description": "True for a worn container that has light Bulk while it isn't worn.",
+      "type": "boolean"
+    },
+    "^(strike_when)$": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.json",
+      "description": "For an unarmed attack that isn't always usable: it gives a Strike only while this is true."
+    },
+    "^(unit_size)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many items one purchase gives. Unset means one."
+    },
+    "^(upgrades_apply_to)$": {
+      "description": "Upgrades in this item also affect the weapons and unarmed attacks that any of these match.\n When this item has no weapon, armor or shield statistics of its own, an upgrade's `install_host` is\n checked against the matched items. An unarmed attack among them counts as a melee weapon in the\n brawling group with light Bulk, and any other item as itself. So a WeaponMatch needs neither a\n category nor `include_unarmed` to match the attack, and one for ranged weapons never matches it,\n even when the attack itself is ranged. Its damage types and traits are its own, and `hands` reads\n the hands the attack itself prints, although wielding it takes no hand.",
+      "items": {
+        "$ref": "sf2e.v1.WeaponMatch.jsonschema.json"
+      },
+      "type": "array"
+    }
+  },
   "properties": {
     "armor": {
       "$ref": "sf2e.v1.ArmorStats.jsonschema.json"
     },
+    "augmentation": {
+      "type": "boolean"
+    },
+    "baseGrade": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_GRADE_COMMERCIAL",
+            "ITEM_GRADE_TACTICAL",
+            "ITEM_GRADE_ADVANCED",
+            "ITEM_GRADE_SUPERIOR",
+            "ITEM_GRADE_ELITE",
+            "ITEM_GRADE_ULTIMATE",
+            "ITEM_GRADE_PARAGON"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "The grade of the base item that this item's entry names, if it names one.",
+      "title": "Item Grade"
+    },
+    "baseItemId": {
+      "description": "The item entity id of the item this one is made from or is a variant of: the weapon behind a variant weapon, or the\n listed shield that a feat's own shield copies.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
+    "builtIn": {
+      "description": "Items that are part of this one.",
+      "items": {
+        "$ref": "sf2e.v1.BuiltIn.jsonschema.json"
+      },
+      "type": "array"
+    },
     "bulk": {
       "$ref": "sf2e.v1.Bulk.jsonschema.json"
+    },
+    "exclusiveGroups": {
+      "description": "Local slugs. A host holds one installed item per name.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
     },
     "hands": {
       "anyOf": [
@@ -23,6 +182,45 @@
         }
       ]
     },
+    "implantExemption": {
+      "$ref": "sf2e.v1.ImplantExemption.jsonschema.json",
+      "description": "When the augmentation doesn't count against the implant limit."
+    },
+    "installHost": {
+      "description": "The hosts the item can go in: any of these. Empty means any host. They match the base item of the\n host, before any ModifyItem.",
+      "items": {
+        "$ref": "sf2e.v1.ItemMatch.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "installsInto": {
+      "description": "The kinds of slot the item goes into. Not needed for a storage slot or a mount, whose own `accepts` decides.",
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "SLOT_KIND_UPGRADE",
+              "SLOT_KIND_CHARM",
+              "SLOT_KIND_WEAPON_MOUNT",
+              "SLOT_KIND_SHIELD_MOUNT",
+              "SLOT_KIND_STORAGE",
+              "SLOT_KIND_POTENCY_CRYSTAL",
+              "SLOT_KIND_STRIKING_CRYSTAL",
+              "SLOT_KIND_ORBITAL_CRYSTAL",
+              "SLOT_KIND_STONE"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 9,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Slot Kind"
+      },
+      "type": "array"
+    },
     "level": {
       "anyOf": [
         {
@@ -36,16 +234,53 @@
         }
       ]
     },
+    "lightWhenNotWorn": {
+      "description": "True for a worn container that has light Bulk while it isn't worn.",
+      "type": "boolean"
+    },
     "price": {
       "$ref": "sf2e.v1.Price.jsonschema.json"
     },
     "shield": {
       "$ref": "sf2e.v1.ShieldStats.jsonschema.json"
     },
+    "slots": {
+      "description": "The places in the item that hold others. `upgrade_slots` covers the upgrade slots of a weapon or armor.",
+      "items": {
+        "$ref": "sf2e.v1.Slot.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "strikeWhen": {
+      "$ref": "sf2e.v1.Predicate.jsonschema.json",
+      "description": "For an unarmed attack that isn't always usable: it gives a Strike only while this is true."
+    },
+    "unitSize": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many items one purchase gives. Unset means one."
+    },
+    "upgradesApplyTo": {
+      "description": "Upgrades in this item also affect the weapons and unarmed attacks that any of these match.\n When this item has no weapon, armor or shield statistics of its own, an upgrade's `install_host` is\n checked against the matched items. An unarmed attack among them counts as a melee weapon in the\n brawling group with light Bulk, and any other item as itself. So a WeaponMatch needs neither a\n category nor `include_unarmed` to match the attack, and one for ranged weapons never matches it,\n even when the attack itself is ranged. Its damage types and traits are its own, and `hands` reads\n the hands the attack itself prints, although wielding it takes no hand.",
+      "items": {
+        "$ref": "sf2e.v1.WeaponMatch.jsonschema.json"
+      },
+      "type": "array"
+    },
     "usage": {
       "type": "string"
     },
     "variants": {
+      "description": "Every grade the item's entry prints, the lowest included, each once. An item whose grade isn't given has the\n lowest one listed; else its `base_grade`, when set; else commercial for a weapon, armor or shield,\n and none for any other item.",
       "items": {
         "$ref": "sf2e.v1.ItemVariant.jsonschema.json"
       },

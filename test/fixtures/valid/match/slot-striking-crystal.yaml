@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-striking-crystal
+  kind: SLOT_KIND_STRIKING_CRYSTAL

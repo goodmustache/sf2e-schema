@@ -1,0 +1,21 @@
+{
+  "$id": "sf2e.v1.WeaponFamiliarity.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Weapons that count one category lower, for proficiency only.",
+  "properties": {
+    "weapon": {
+      "description": "One match is enough.",
+      "items": {
+        "$ref": "sf2e.v1.WeaponMatch.jsonschema.strict.json"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "weapon"
+  ],
+  "title": "Weapon Familiarity",
+  "type": "object"
+}

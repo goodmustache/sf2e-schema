@@ -1,0 +1,5 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  setSize:
+    size: SIZE_SMALL

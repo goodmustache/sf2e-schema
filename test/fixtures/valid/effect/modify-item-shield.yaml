@@ -1,0 +1,10 @@
+# A shield that gives more AC when its user takes cover behind it.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifyItem:
+    items:
+      itemIds:
+        - item.example-plates
+    shield:
+      coverAcBonus: 4

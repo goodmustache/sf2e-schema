@@ -4,6 +4,10 @@
   "additionalProperties": false,
   "description": "Statistics of a weapon.",
   "properties": {
+    "area": {
+      "$ref": "sf2e.v1.AreaStats.jsonschema.strict.json",
+      "description": "The weapon makes this area attack instead of a Strike. Unset on an automatic weapon, whose trait gives its\n area attack beside the Strike."
+    },
     "category": {
       "enum": [
         "WEAPON_CATEGORY_UNARMED",
@@ -27,11 +31,22 @@
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },
+    "launches": {
+      "$ref": "sf2e.v1.Launches.jsonschema.strict.json",
+      "description": "Set on a launcher, which makes no Strike or area attack without a grenade."
+    },
     "magazine": {
       "description": "Ammunition the magazine holds.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
+    },
+    "modes": {
+      "description": "The ways the weapon can be used. Each replaces some of the statistics above.",
+      "items": {
+        "$ref": "sf2e.v1.WeaponMode.jsonschema.strict.json"
+      },
+      "type": "array"
     },
     "range": {
       "description": "Range increment in feet; unset for melee weapons.",

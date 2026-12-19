@@ -1,0 +1,39 @@
+message: ItemMatch
+value:
+  kinds:
+    - ITEM_KIND_WEAPON
+    - ITEM_KIND_ARMOR
+    - ITEM_KIND_SHIELD
+    - ITEM_KIND_AUGMENTATION
+    - ITEM_KIND_UPGRADE
+    - ITEM_KIND_CONTAINER
+    - ITEM_KIND_OTHER
+  installsOn:
+    - ITEM_KIND_ARMOR
+  weapon:
+    - range: WEAPON_RANGE_RANGED
+      hands: 1
+  armor:
+    - categories:
+        - ARMOR_CATEGORY_HEAVY
+  traits:
+    - name: example
+  traitsMatch: TRAIT_MODE_ANY
+  itemIds:
+    - item.example-scope
+  grades:
+    - ITEM_GRADE_COMMERCIAL
+    - ITEM_GRADE_TACTICAL
+  maxLevel: 4
+  minBulk:
+    kind: BULK_KIND_LIGHT
+  maxBulk:
+    kind: BULK_KIND_VALUE
+    value: 1
+  maxPrice: 300
+  levelAtMostCharacter: true
+  levelAtMostHost: true
+  gradeAtMostHost: true
+  hasInstalledIds:
+    - item.example-mount
+  host: true

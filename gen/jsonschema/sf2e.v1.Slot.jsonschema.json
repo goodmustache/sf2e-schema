@@ -1,0 +1,207 @@
+{
+  "$id": "sf2e.v1.Slot.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A place in an item or in the body that holds items.",
+  "patternProperties": {
+    "^(bulk_included)$": {
+      "description": "True when the owner's Bulk already includes the items in the slot.",
+      "type": "boolean"
+    },
+    "^(capacity_bulk)$": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.json",
+      "description": "The most Bulk the slot holds, with everything inside the items in it. Unset means no limit."
+    },
+    "^(ignored_bulk)$": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.json",
+      "description": "How much of the Bulk in the slot doesn't count against the character's Bulk limits. Equal to\n `capacity_bulk`, it marks an extradimensional space, which ignores everything in it."
+    },
+    "^(max_items)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The most items the slot holds. Unset means no limit."
+    },
+    "^(occupant_traits)$": {
+      "description": "Traits an item has while it is in the slot.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "^(stands_for)$": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_KIND_WEAPON",
+            "ITEM_KIND_ARMOR",
+            "ITEM_KIND_SHIELD",
+            "ITEM_KIND_AUGMENTATION",
+            "ITEM_KIND_UPGRADE",
+            "ITEM_KIND_CONTAINER",
+            "ITEM_KIND_OTHER"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "For a slot in the body: it takes what a host of this kind takes. Where an item limits its\n host, the limit is checked against this kind alone, so one that asks for more than a kind\n fails.",
+      "title": "Item Kind"
+    },
+    "^(wield_hands)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The hands a mounted weapon needs while the owner is held. Unset means none."
+    }
+  },
+  "properties": {
+    "accepts": {
+      "description": "The items the slot takes, any of them. Empty means whatever its kind takes. They match the base item,\n before any ModifyItem.",
+      "items": {
+        "$ref": "sf2e.v1.ItemMatch.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "bulkIncluded": {
+      "description": "True when the owner's Bulk already includes the items in the slot.",
+      "type": "boolean"
+    },
+    "capacityBulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.json",
+      "description": "The most Bulk the slot holds, with everything inside the items in it. Unset means no limit."
+    },
+    "count": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many slots like this there are. Unset means one."
+    },
+    "id": {
+      "description": "Unique within its list. The same id in two grades of an item means the same slot.",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "ignoredBulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.json",
+      "description": "How much of the Bulk in the slot doesn't count against the character's Bulk limits. Equal to\n `capacity_bulk`, it marks an extradimensional space, which ignores everything in it."
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "SLOT_KIND_UPGRADE",
+            "SLOT_KIND_CHARM",
+            "SLOT_KIND_WEAPON_MOUNT",
+            "SLOT_KIND_SHIELD_MOUNT",
+            "SLOT_KIND_STORAGE",
+            "SLOT_KIND_POTENCY_CRYSTAL",
+            "SLOT_KIND_STRIKING_CRYSTAL",
+            "SLOT_KIND_ORBITAL_CRYSTAL",
+            "SLOT_KIND_STONE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 9,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Slot Kind"
+    },
+    "maxItems": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The most items the slot holds. Unset means no limit."
+    },
+    "occupantTraits": {
+      "description": "Traits an item has while it is in the slot.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "standsFor": {
+      "anyOf": [
+        {
+          "enum": [
+            "ITEM_KIND_WEAPON",
+            "ITEM_KIND_ARMOR",
+            "ITEM_KIND_SHIELD",
+            "ITEM_KIND_AUGMENTATION",
+            "ITEM_KIND_UPGRADE",
+            "ITEM_KIND_CONTAINER",
+            "ITEM_KIND_OTHER"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "For a slot in the body: it takes what a host of this kind takes. Where an item limits its\n host, the limit is checked against this kind alone, so one that asks for more than a kind\n fails.",
+      "title": "Item Kind"
+    },
+    "wieldHands": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The hands a mounted weapon needs while the owner is held. Unset means none."
+    }
+  },
+  "required": [
+    "id",
+    "kind"
+  ],
+  "title": "Slot",
+  "type": "object"
+}

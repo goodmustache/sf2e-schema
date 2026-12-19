@@ -20,6 +20,10 @@
       "minLength": 1,
       "type": "string"
     },
+    "trait": {
+      "$ref": "sf2e.v1.Trait.jsonschema.strict.json",
+      "description": "The trait this option adds to a weapon, for `WeaponConfig.traits_choice` and\n `ModifyItem.traits_choice`."
+    },
     "when": {
       "$ref": "sf2e.v1.Predicate.jsonschema.strict.json",
       "description": "The option is offered only while this holds. It is evaluated on the\n character's final level-1 state, inside the consumer's prerequisite fixed\n point, not on the state of the entity that grants the choice, so a feat\n (Twin Weapons) can gate options of a class feature's choice."

@@ -1,0 +1,1213 @@
+// Matches that pick items by what they are, and the slots and areas of an item.
+edition = "2023";
+
+package sf2e.v1;
+
+import "buf/validate/validate.proto";
+import "sf2e/v1/annotation.proto";
+import "sf2e/v1/common.proto";
+
+// Whether a weapon attacks in melee or at range.
+enum WeaponRange {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Weapon Statistics"
+      ]
+    }
+  };
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Weapon Statistics",
+        "Range"
+      ]
+    }
+  };
+  WEAPON_RANGE_UNSPECIFIED = 0;
+  WEAPON_RANGE_MELEE = 1;
+  WEAPON_RANGE_RANGED = 2;
+}
+
+// How a character has an item.
+enum ItemState {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Carrying and Using Items"
+      ]
+    }
+  };
+  ITEM_STATE_UNSPECIFIED = 0;
+  // On the body, such as armor or a garment.
+  ITEM_STATE_WORN = 1 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Carrying and Using Items"
+      ]
+    }
+  }];
+  // In hand, but not ready to use.
+  ITEM_STATE_HELD = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Carrying and Using Items"
+      ]
+    }
+  }];
+  // Held in the hands it needs, ready to use.
+  ITEM_STATE_WIELDED = 3 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Items and Sizes",
+          "Wielding Items"
+        ]
+      }
+    }
+  ];
+  // Stowed on the character, or a granted weapon that isn't manifested: it takes no hand and makes no
+  // Strike.
+  ITEM_STATE_CARRIED = 4 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "a granted weapon that is carried is dormant, so it frees the hand and has no Strike (RULING-039)."}
+  ];
+  ITEM_STATE_IMPLANTED = 5 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Augmentations",
+        "Implantation"
+      ]
+    }
+  }];
+  // Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect.
+  ITEM_STATE_ELSEWHERE = 6 [(enum_value_annotations) = {modelling_choice: "the book gives no rules for an item left behind; it stays in the character's inventory and changes nothing (RULING-021)."}];
+}
+
+// How a match combines its traits. Unset means `TRAIT_MODE_ANY`.
+enum TraitMode {
+  option (enum_annotations) = {modelling_choice: "ANY and ALL are this schema's way to combine the traits of a match; the book has no such rule."};
+  TRAIT_MODE_UNSPECIFIED = 0;
+  // One of the traits is enough.
+  TRAIT_MODE_ANY = 1;
+  // Every trait is needed.
+  TRAIT_MODE_ALL = 2;
+}
+
+// A kind of item. An item can be of several kinds; docs/model.md says which.
+enum ItemKind {
+  option (enum_annotations) = {modelling_choice: "the book sorts equipment into chapters, not into kinds; these are the kinds its rules tell apart."};
+  ITEM_KIND_UNSPECIFIED = 0;
+  ITEM_KIND_WEAPON = 1 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons"
+      ]
+    }
+  }];
+  ITEM_KIND_ARMOR = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Armor"
+      ]
+    }
+  }];
+  ITEM_KIND_SHIELD = 3 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Shields"
+      ]
+    }
+  }];
+  ITEM_KIND_AUGMENTATION = 4 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Augmentations"
+      ]
+    }
+  }];
+  // An item installed in another item, such as an armor or weapon upgrade.
+  ITEM_KIND_UPGRADE = 5 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor Upgrades"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades"
+        ]
+      }
+    }
+  ];
+  // An item other items are stowed in.
+  ITEM_KIND_CONTAINER = 6 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Tech Gear",
+        "Adventuring Gear"
+      ]
+    }
+  }];
+  // None of the other kinds.
+  ITEM_KIND_OTHER = 7;
+}
+
+// What a slot is for.
+enum SlotKind {
+  option (enum_annotations) = {modelling_choice: "the books name each of these places on its own; one enum lets an item say which of them it goes into."};
+  SLOT_KIND_UNSPECIFIED = 0;
+  // An armor or weapon upgrade, or a shield or weapon installed as one. A shield has no such slot.
+  SLOT_KIND_UPGRADE = 1 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor Upgrades"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Shields",
+          "Attacking with a Shield"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Shields",
+          "Attacking with a Shield",
+          "Shield Traits"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Weapon Upgrades",
+          "Installed Weapons"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "a shield takes no upgrades and has no upgrade slot at any grade; a shield installed as an upgrade and a weapon built into a shield aren't affected (RULING-059)."}
+  ];
+  // A charm, which takes no upgrade slot.
+  SLOT_KIND_CHARM = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Society Scenario #1-01: Invasion's Edge"
+      headings: ["Chronicle Sheet"]
+    }
+  }];
+  // A weapon the host wields or deploys.
+  SLOT_KIND_WEAPON_MOUNT = 3 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Ancestries",
+          "SRO",
+          "SRO Ancestry Feats",
+          "1st Level",
+          "Weapon Mount"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Armor",
+          "Armor Traits"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Factions",
+          "Aspis Consortium",
+          "Franchise Manager",
+          "Armor and Accessories",
+          "Assault Briefcase"
+        ]
+      }
+    }
+  ];
+  // A shield braced on armor.
+  SLOT_KIND_SHIELD_MOUNT = 4 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Armor",
+        "Armor Traits"
+      ]
+    }
+  }];
+  // Stowed items: a container, a compartment in the body or a custom rig.
+  SLOT_KIND_STORAGE = 5 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Tech Gear",
+          "Adventuring Gear"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Android",
+          "Android Ancestry Feats",
+          "1st Level",
+          "Internal Compartment"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Classes",
+          "Mechanic",
+          "Class Features",
+          "Custom Rig"
+        ]
+      }
+    }
+  ];
+  SLOT_KIND_POTENCY_CRYSTAL = 6 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapon Upgrades",
+        "Weapon Upgrades",
+        "Solarian Crystals"
+      ]
+    }
+  }];
+  SLOT_KIND_STRIKING_CRYSTAL = 7 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapon Upgrades",
+        "Weapon Upgrades",
+        "Solarian Crystals"
+      ]
+    }
+  }];
+  // A slot of a potency crystal.
+  SLOT_KIND_ORBITAL_CRYSTAL = 8 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapon Upgrades",
+        "Weapon Upgrades",
+        "Solarian Crystals"
+      ]
+    }
+  }];
+  // An aeon stone or a spell gem.
+  SLOT_KIND_STONE = 9 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Armor",
+          "Armor Traits"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Traits"
+        ]
+      }
+    }
+  ];
+}
+
+// The shape of an area.
+enum AreaShape {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Area"
+      ]
+    }
+  };
+  AREA_SHAPE_UNSPECIFIED = 0;
+  AREA_SHAPE_BURST = 1 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Area",
+        "Burst"
+      ]
+    }
+  }];
+  AREA_SHAPE_CONE = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Area",
+        "Cone"
+      ]
+    }
+  }];
+  AREA_SHAPE_LINE = 3 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Area",
+        "Line"
+      ]
+    }
+  }];
+}
+
+// The save against an area attack. Unset means `AREA_SAVE_REFLEX`.
+enum AreaSave {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Actions",
+        "Basic Actions",
+        "Specialty Basic Actions",
+        "Area Fire"
+      ]
+    }
+  };
+  AREA_SAVE_UNSPECIFIED = 0;
+  AREA_SAVE_REFLEX = 1;
+  AREA_SAVE_FORTITUDE = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Grenades",
+        "Grenades",
+        "Flash Grenade"
+      ]
+    }
+  }];
+  AREA_SAVE_WILL = 3;
+  // The area allows no save.
+  AREA_SAVE_NONE = 4 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Grenades",
+        "Grenades",
+        "Smoke Grenade"
+      ]
+    }
+  }];
+}
+
+// Picks weapons and unarmed attacks. A repeated field matches any of its values, the fields
+// combine as "and", and an unset field matches anything. Where an item as a whole is matched,
+// `group_ids`, `damage_type_ids` and `traits` match its base statistics or any of its modes.
+message WeaponMatch {
+  option (message_annotations) = {modelling_choice: "effects describe the weapons they reach in prose; a match states the same conditions as fields."};
+  option (buf.validate.message).cel = {
+    id: "weapon_match.include_unarmed_needs_no_categories"
+    message: "include_unarmed is only valid without categories; list WEAPON_CATEGORY_UNARMED instead"
+    expression: "!this.include_unarmed || size(this.categories) == 0"
+  };
+  // Empty means every weapon, and no unarmed attack unless `include_unarmed` is true. An
+  // unarmed attack is known by its category, since not all of them print the unarmed trait.
+  repeated WeaponCategory categories = 1 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Descriptions",
+          "Weapon Categories"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Unarmed Attacks"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "empty categories leave out unarmed attacks, because they aren't weapons and an effect on weapons reaches them only when it says so (RULING-029)."},
+    (buf.validate.field).repeated.items.enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Also matches unarmed attacks. Only valid with `categories` empty.
+  bool include_unarmed = 2 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Unarmed Attacks"
+      ]
+    }
+  }];
+  // A trait matches by name, and by value too when the value is set.
+  repeated Trait traits = 3 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Weapon Traits"
+      ]
+    }
+  }];
+  TraitMode traits_match = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Judged for each Strike, so a thrown Strike is ranged. Where an item as a whole is matched,
+  // the weapon's printed type counts.
+  WeaponRange range = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Statistics",
+          "Range"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Traits"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a melee weapon is a ranged weapon while it is thrown, so an effect on guns reaches a thrown analog or tech weapon for that Strike only (RULING-030)."},
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // The hands the weapon needs. Unset or 0 means any.
+  int32 hands = 6 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Statistics",
+          "Hands"
+        ]
+      }
+    }
+  ];
+  repeated string group_ids = 7 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Statistics",
+          "Group"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  repeated string damage_type_ids = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Damage Types"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  // Also matches an item based on a listed one (`ItemBody.base_item_id`).
+  repeated string item_ids = 9 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // The id of a `ChoiceSet` of the entity that holds the effect: matches what was picked there.
+  // A picked item matches by item; a picked item the character owns matches only that one. Not
+  // valid inside a `ChoiceFilter`.
+  string from_choice = 10 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // True matches only the item this effect's own item is installed in.
+  bool host = 11 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapon Upgrades"
+      ]
+    }
+  }];
+}
+
+// Picks armor. Its fields combine as they do in `WeaponMatch`.
+message ArmorMatch {
+  option (message_annotations) = {modelling_choice: "effects describe the armor they reach in prose; a match states the same conditions as fields."};
+  // Empty matches armor of every category, a flight suit included. An effect
+  // that needs armor worn lists light, medium and heavy, and its gear term names
+  // ITEM_STATE_WORN.
+  repeated ArmorCategory categories = 1 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Statistics",
+          "Category"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // A trait matches by name, and by value too when the value is set.
+  repeated Trait traits = 2 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Armor",
+        "Armor Traits"
+      ]
+    }
+  }];
+  TraitMode traits_match = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Also matches an item based on a listed one (`ItemBody.base_item_id`).
+  repeated string item_ids = 4 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Core Ancestries",
+          "Barathu",
+          "Heritages",
+          "Rugged Explorer Barathu"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  // True matches only armor that can be taken off, which armor that is part of
+  // the body can't. A flight suit can, so it matches unless `categories` leaves
+  // it out.
+  bool removable = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Vesk",
+          "Vesk Ancestry Feats",
+          "1st Level",
+          "Armor Ace"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "armor that is part of the body is never donned, so an effect on donned armor, such as Armor Ace's bulwark, doesn't reach it (RULING-041)."}
+  ];
+}
+
+// Picks items of any kind. Its fields combine as they do in `WeaponMatch`.
+message ItemMatch {
+  option (message_annotations) = {modelling_choice: "effects and slots describe the items they take in prose; a match states the same conditions as fields."};
+  repeated ItemKind kinds = 1 [(buf.validate.field).repeated.items.enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The kinds of host an upgrade can be installed in, which tells an armor upgrade from a weapon
+  // upgrade.
+  repeated ItemKind installs_on = 2 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Android",
+          "Android Heritages",
+          "Mod Fanatic Android"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // When set, matches only an item with weapon statistics that one of these matches.
+  repeated WeaponMatch weapon = 3;
+  // When set, matches only an item with armor statistics that one of these matches.
+  repeated ArmorMatch armor = 4;
+  // A trait matches by name, and by value too when the value is set.
+  repeated Trait traits = 5;
+  TraitMode traits_match = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Also matches an item based on a listed one (`ItemBody.base_item_id`).
+  repeated string item_ids = 7 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  repeated ItemGrade grades = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Improving Equipment",
+          "Grades of Equipment"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  int32 max_level = 9 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Item Level"
+        ]
+      }
+    }
+  ];
+  // The least Bulk an item may have, compared with its printed Bulk.
+  Bulk min_bulk = 10 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items",
+          "Bulk",
+          "Bulk Values"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a Bulk threshold reads the printed Bulk, whatever size the item is made for and without the 1 Bulk armor adds when carried (RULING-047)."}
+  ];
+  // The most Bulk an item may have, compared with its printed Bulk.
+  Bulk max_bulk = 11 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items",
+          "Bulk",
+          "Bulk Values"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a Bulk threshold reads the printed Bulk, whatever size the item is made for and without the 1 Bulk armor adds when carried (RULING-047)."}
+  ];
+  // In credits.
+  int32 max_price = 12 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Price"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Raxilite",
+          "Raxilite Ancestry Feats",
+          "9th Level",
+          "Flexible Augmentations"
+        ]
+      }
+    }
+  ];
+  // The item's level is at most the character's.
+  bool level_at_most_character = 13 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galaxy Guide"
+      headings: [
+        "Ancestries",
+        "Kalo",
+        "Kalo Ancestry Feats",
+        "1st Level",
+        "Body Art"
+      ]
+    }
+  }];
+  // The item's level is at most that of the item it goes into.
+  bool level_at_most_host = 14 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Armor",
+        "Armor Traits"
+      ]
+    }
+  }];
+  // The item's grade is at most that of the item it goes into. It doesn't match when the item or its
+  // host has no grade.
+  bool grade_at_most_host = 15 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Absalom Station: Center of the Galaxy"
+      headings: [
+        "Factions",
+        "Aspis Consortium",
+        "Franchise Manager",
+        "Armor and Accessories",
+        "Assault Briefcase"
+      ]
+    }
+  }];
+  // Matches only an item in which one of these is installed.
+  repeated string has_installed_ids = 16 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor Upgrades",
+          "Armor Upgrades",
+          "Adaptive Energy Shielding"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
+  // True matches only the item this effect's own item is installed in.
+  bool host = 17 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor Upgrades"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapon Upgrades"
+        ]
+      }
+    }
+  ];
+}
+
+// A place in an item or in the body that holds items.
+message Slot {
+  option (message_annotations) = {modelling_choice: "the books describe upgrade slots, mounts, compartments and containers each in their own words; one message covers what they share."};
+  // Unique within its list. The same id in two grades of an item means the same slot.
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  SlotKind kind = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // How many slots like this there are. Unset means one.
+  int32 count = 3 [(buf.validate.field).int32.gte = 1];
+  // The items the slot takes, any of them. Empty means whatever its kind takes. They match the base item,
+  // before any ModifyItem.
+  repeated ItemMatch accepts = 4;
+  // The most Bulk the slot holds, with everything inside the items in it. Unset means no limit.
+  Bulk capacity_bulk = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Tech Gear",
+          "Adventuring Gear"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Items and Sizes",
+          "Bulk Conversions for Different Sizes"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the capacity follows the size the container is made for, as the book's size table covers only creatures and items; a slot in the body isn't made for a size and keeps its printed capacity (RULING-046)."},
+    (field_annotations) = {modelling_choice: "a container in the slot counts with everything in it, including the Bulk it ignores; what is in an extradimensional space counts only toward that space's own capacity (RULING-050)."}
+  ];
+  // How much of the Bulk in the slot doesn't count against the character's Bulk limits. Equal to
+  // `capacity_bulk`, it marks an extradimensional space, which ignores everything in it.
+  Bulk ignored_bulk = 6 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Tech Gear",
+          "Adventuring Gear"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the ignored Bulk follows the size of the character, whose limits it eases, and not the size of the container; a slot in the body keeps its printed ignored Bulk (RULING-046)."},
+    (field_annotations) = {modelling_choice: "ignored Bulk equal to the whole capacity marks an extradimensional space, whose content counts only toward its own capacity; an item whose printed Bulk is that of its content, such as a null-space pocket, leaves it unset, so the content counts (RULING-050)."}
+  ];
+  // The most items the slot holds. Unset means no limit.
+  int32 max_items = 7 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Ysoki",
+          "Ysoki Ancestry Feats",
+          "1st Level",
+          "Cheek Pouches"
+        ]
+      }
+    }
+  ];
+  // True when the owner's Bulk already includes the items in the slot.
+  bool bulk_included = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Factions",
+          "Aspis Consortium",
+          "Franchise Manager",
+          "Armor and Accessories",
+          "Assault Briefcase"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "an installed item adds its own printed Bulk unless the slot says it is included (RULING-054)."}
+  ];
+  // The hands a mounted weapon needs while the owner is held. Unset means none.
+  int32 wield_hands = 9 [
+    (buf.validate.field).int32.gte = 0,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Ancestries",
+          "SRO",
+          "SRO Ancestry Feats",
+          "1st Level",
+          "Weapon Mount"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Absalom Station: Center of the Galaxy"
+        headings: [
+          "Factions",
+          "Aspis Consortium",
+          "Franchise Manager",
+          "Armor and Accessories",
+          "Assault Briefcase"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the slot, not the weapon, says how many hands an installed weapon takes (RULING-043)."}
+  ];
+  // Traits an item has while it is in the slot.
+  repeated Trait occupant_traits = 10 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Gear",
+        "Armor",
+        "Armor Traits"
+      ]
+    }
+  }];
+  // For a slot in the body: it takes what a host of this kind takes. Where an item limits its
+  // host, the limit is checked against this kind alone, so one that asks for more than a kind
+  // fails.
+  ItemKind stands_for = 11 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Android",
+          "Android Heritages",
+          "Mod Fanatic Android"
+        ]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+}
+
+// The area a weapon attacks.
+message AreaStats {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Actions",
+        "Basic Actions",
+        "Specialty Basic Actions",
+        "Area Fire"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Grenades"
+      ]
+    }
+  };
+  option (buf.validate.message).cel = {
+    id: "area_stats.burst_size"
+    message: "a burst needs size or size_from_reach"
+    expression: "this.shape != 1 || this.size > 0 || this.size_from_reach"
+  };
+  option (buf.validate.message).cel = {
+    id: "area_stats.one_size"
+    message: "an area sets a size or size_from_reach, not both"
+    expression: "!(has(this.size) && this.size_from_reach)"
+  };
+  AreaShape shape = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // In feet: the radius of a burst, the length of a cone or line. Unset means the weapon's range
+  // increment for a cone or line, or its reach with `size_from_reach`. Only one of the two is set, and a
+  // burst needs one.
+  int32 size = 2 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Area"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Actions",
+          "Basic Actions",
+          "Specialty Basic Actions",
+          "Area Fire"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a burst without a size or size_from_reach is an error: a weapon's range increment sizes only cones and lines, and the books print every burst's radius."}
+  ];
+  // The size is the weapon's reach: the value of its reach trait, 10 feet when the trait has no
+  // value, 5 feet without the trait.
+  bool size_from_reach = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Soldier",
+          "Soldier Feats",
+          "1st Level",
+          "Whirling Swipe"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Weapons",
+          "Weapon Traits"
+        ]
+      }
+    }
+  ];
+  AreaSave save = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // The actions the attack takes. Unset means two, as Area Fire does.
+  int32 actions = 5 [
+    (buf.validate.field).int32.gte = 1,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Actions",
+          "Basic Actions",
+          "Specialty Basic Actions",
+          "Area Fire"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Grenades"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Grenades",
+          "Grenade Launchers"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a launched grenade takes the launcher's range, tracking bonus and number of actions, and the grenade's area, damage, traits and other effects (RULING-035)."}
+  ];
+}

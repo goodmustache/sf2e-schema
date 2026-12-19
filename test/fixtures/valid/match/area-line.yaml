@@ -1,0 +1,4 @@
+message: AreaStats
+value:
+  shape: AREA_SHAPE_LINE
+  save: AREA_SAVE_REFLEX

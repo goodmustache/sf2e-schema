@@ -1,0 +1,13 @@
+# A held case with a weapon mount whose weapon takes one hand.
+message: ItemBody
+value:
+  hands: 1
+  slots:
+    - id: contents
+      kind: SLOT_KIND_STORAGE
+      capacityBulk:
+        kind: BULK_KIND_VALUE
+        value: 2
+    - id: mount
+      kind: SLOT_KIND_WEAPON_MOUNT
+      wieldHands: 1

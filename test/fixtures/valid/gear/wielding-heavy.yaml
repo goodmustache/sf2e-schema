@@ -1,0 +1,19 @@
+# A penalty while the character wields something of 2 Bulk or more.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  when:
+    term:
+      kind: TERM_KIND_GEAR
+      items:
+        minBulk:
+          kind: BULK_KIND_VALUE
+          value: 2
+      states:
+        - ITEM_STATE_WIELDED
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_STRIKE_ATTACK
+    bonusType: BONUS_TYPE_CIRCUMSTANCE
+    value:
+      constant: -1

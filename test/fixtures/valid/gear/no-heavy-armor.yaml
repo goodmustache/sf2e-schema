@@ -1,0 +1,7 @@
+# The category of the armor that counts for AC, outside an attack.
+message: Predicate
+value:
+  not:
+    term:
+      kind: TERM_KIND_ARMOR_CATEGORY
+      value: ARMOR_CATEGORY_HEAVY

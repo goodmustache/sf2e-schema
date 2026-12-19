@@ -52,6 +52,34 @@
       },
       "type": "array"
     },
+    "^(implant_limit)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many implants a character can have, before `SELECTOR_TARGET_AUGMENTATION_LIMIT` modifiers."
+    },
+    "^(invested_limit)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many magic items a character can have invested."
+    },
     "^(level1_free_boosts)$": {
       "anyOf": [
         {
@@ -95,6 +123,14 @@
     "^(starting_wealth)$": {
       "$ref": "sf2e.v1.Price.jsonschema.json",
       "description": "What a new level-1 character starts with."
+    },
+    "^(unarmed_attack_ids)$": {
+      "description": "The unarmed attacks every character has, such as a fist.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "properties": {
@@ -146,6 +182,34 @@
       },
       "type": "array"
     },
+    "implantLimit": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many implants a character can have, before `SELECTOR_TARGET_AUGMENTATION_LIMIT` modifiers."
+    },
+    "investedLimit": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How many magic items a character can have invested."
+    },
     "level1FreeBoosts": {
       "anyOf": [
         {
@@ -189,6 +253,14 @@
     "startingWealth": {
       "$ref": "sf2e.v1.Price.jsonschema.json",
       "description": "What a new level-1 character starts with."
+    },
+    "unarmedAttackIds": {
+      "description": "The unarmed attacks every character has, such as a fist.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "title": "Progression Body",

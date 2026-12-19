@@ -83,6 +83,14 @@ function expectLine(text: string, tokens: string[]): void {
   ).toBe(true);
 }
 
+/** The text of one requirement of the data model spec, its nested items included. */
+function requirement(id: string): string {
+  const [, text = ""] = readDoc("specs", "data-model.md").split(
+    `\n- **[${id}]** `,
+  );
+  return text.split(/\n(?:- \*\*\[|#)/)[0];
+}
+
 async function runFixture(rel: string) {
   const { message, value } = loadYaml(rel) as {
     message: string;
@@ -332,6 +340,24 @@ describe("entity", () => {
       "Term.choiceId",
       "AncestryBody.featTraits",
       "DeityBody.divineSkillIds",
+      "WeaponMatch.groupIds",
+      "WeaponMatch.damageTypeIds",
+      "WeaponMatch.itemIds",
+      "WeaponMatch.fromChoice",
+      "ArmorMatch.itemIds",
+      "ItemMatch.itemIds",
+      "ItemMatch.hasInstalledIds",
+      "Slot.id",
+      "WeaponConfig.damageTypeChoice",
+      "WeaponConfig.groupChoice",
+      "WeaponConfig.traitsChoice",
+      "GrantPlace.itemId",
+      "ModifyItem.damageTypeId",
+      "ModifyItem.groupId",
+      "ModifyItem.traitsChoice",
+      "BuiltIn.itemId",
+      "ItemBody.baseItemId",
+      "ProgressionBody.unarmedAttackIds",
     ])
       expect(checked, want).toContain(want);
   });
@@ -516,6 +542,13 @@ const CLOSURE_KEYS = [
   "explicit.ids",
   "grantLanguage.fixed",
   "divineSkillIds",
+  "groupIds",
+  "damageTypeIds",
+  "itemIds",
+  "hasInstalledIds",
+  "itemId",
+  "baseItemId",
+  "unarmedAttackIds",
 ];
 const CLOSURE_KEY_SET = new Set(CLOSURE_KEYS);
 // Id-shaped keys that name something local to an entity (or a source), not an entity.
@@ -584,12 +617,18 @@ function collectRefs(
     ["trait.holy", "trait.unholy"].forEach((r) => out.add(r));
   for (const [k, v] of Object.entries(obj)) {
     if (CLOSURE_KEY_SET.has(k) || CLOSURE_KEY_SET.has(`${parent}.${k}`)) add(v);
-    else if ((k === "traits" || k === "featTraits") && Array.isArray(v))
-      v.forEach(addTrait);
     else if (
-      (k === "trait" || k === "lineageTrait" || k === "classTrait") &&
-      typeof v === "string"
+      [
+        "traits",
+        "featTraits",
+        "occupantTraits",
+        "removeTraits",
+        "addTraits",
+      ].includes(k) &&
+      Array.isArray(v)
     )
+      v.forEach(addTrait);
+    else if (k === "trait" || k === "lineageTrait" || k === "classTrait")
       addTrait(v);
     else if (/Ids?$/.test(k) && !LOCAL_ID_KEYS.has(k)) stray.push(k);
     collectRefs(v, k, out, stray);
@@ -629,7 +668,21 @@ function walkObjects(
   }
 }
 
-type Sel = { target: string; key?: string };
+type Sel = {
+  target: string;
+  key?: string;
+  weapon?: unknown;
+  armor?: unknown;
+};
+
+// Selector targets that take a weapon match, and those that take an armor match, in place of a key.
+const WEAPON_TARGETS = [
+  "SELECTOR_TARGET_WEAPON_PROFICIENCY",
+  "SELECTOR_TARGET_STRIKE_ATTACK",
+  "SELECTOR_TARGET_STRIKE_DAMAGE",
+  "SELECTOR_TARGET_AREA_DC",
+];
+const ARMOR_TARGETS = ["SELECTOR_TARGET_ARMOR_PROFICIENCY"];
 
 /** Checks every Selector against the key conventions in docs/model.md ("Reference conventions"). */
 async function selectorProblems(value: unknown): Promise<string[]> {
@@ -650,8 +703,16 @@ async function selectorProblems(value: unknown): Promise<string[]> {
       !o.target.startsWith("SELECTOR_TARGET_")
     )
       return;
-    const { target, key } = o as Sel;
+    const { target, key, weapon: byWeapon, armor: byArmor } = o as Sel;
     const ok = (() => {
+      if (byWeapon !== undefined || byArmor !== undefined)
+        return (
+          [key, byWeapon, byArmor].filter((x) => x !== undefined).length ===
+            1 &&
+          (byWeapon !== undefined ? WEAPON_TARGETS : ARMOR_TARGETS).includes(
+            target,
+          )
+        );
       switch (target) {
         case "SELECTOR_TARGET_SAVE":
           return (
@@ -665,6 +726,8 @@ async function selectorProblems(value: unknown): Promise<string[]> {
           return key !== undefined && weapon.has(key);
         case "SELECTOR_TARGET_ARMOR_PROFICIENCY":
           return key !== undefined && armor.has(key);
+        case "SELECTOR_TARGET_BULK_LIMIT":
+          return key === "encumbered" || key === "maximum";
         case "SELECTOR_TARGET_ATTRIBUTE_CHECK":
           return key === undefined || attrs.has(key);
         case "SELECTOR_TARGET_SPELL_ATTACK":
@@ -682,34 +745,44 @@ async function selectorProblems(value: unknown): Promise<string[]> {
   return problems;
 }
 
+/** Loads a ReleaseBundle fixture after checking that it validates and that every reference in it resolves. */
+async function closedBundle(name: string): Promise<{
+  value: BundleValue;
+  byId: Map<string, Record<string, unknown>>;
+}> {
+  const { message, value } = loadYaml(`valid/${name}/bundle.yaml`) as {
+    message: string;
+    value: BundleValue;
+  };
+  expect(message).toBe("ReleaseBundle");
+  const schema = await messageSchema(message);
+  const r = checkBoth(schema, message, value);
+  expect(r.schemaOk, r.schemaErrors).toBe(true);
+  expect(r.fromJsonOk, r.fromJsonError).toBe(true);
+  expect(r.roundTripOk).toBe(true);
+  expect(protovalidateViolations(schema, value), "protovalidate").toEqual([]);
+
+  const byId = new Map(
+    value.entities.map((e) => [e.id, e as Record<string, unknown>]),
+  );
+  expect(byId.size, "unique ids").toBe(value.entities.length);
+  for (const e of value.entities)
+    expect(e.provenance?.sourceId, e.id).toBe(value.source.id);
+  expect(value.release.sourceId).toBe(value.source.id);
+
+  const { refs, stray, unresolved } = closureReport(value);
+  expect(stray, "id-shaped keys missing from the allowlist").toEqual([]);
+  expect(refs.size).toBeGreaterThan(10);
+  expect(unresolved, "unresolved references").toEqual([]);
+  expect(await selectorProblems(value), "selector key conventions").toEqual([]);
+  return { value, byId };
+}
+
 describe("level-1 caster bundle", () => {
   it("[MODEL-011] l1 caster bundle validates and is closed", async () => {
-    const { message, value } = loadYaml("valid/l1-caster/bundle.yaml") as {
-      message: string;
-      value: BundleValue;
-    };
-    expect(message).toBe("ReleaseBundle");
-    const r = checkBoth(await messageSchema(message), message, value);
-    expect(r.schemaOk, r.schemaErrors).toBe(true);
-    expect(r.fromJsonOk, r.fromJsonError).toBe(true);
-    expect(r.roundTripOk).toBe(true);
-
-    const ids = new Set(value.entities.map((e) => e.id));
-    expect(ids.size).toBe(value.entities.length);
-    for (const e of value.entities)
-      expect(e.provenance?.sourceId, e.id).toBe(value.source.id);
-    expect(value.release.sourceId).toBe(value.source.id);
-
-    const { refs, stray, unresolved } = closureReport(value);
-    expect(stray, "id-shaped keys missing from the allowlist").toEqual([]);
-    expect(refs.size).toBeGreaterThan(10);
-    expect(unresolved, "unresolved references").toEqual([]);
+    const { value, byId } = await closedBundle("l1-caster");
     for (const o of value.overrides)
       if (o.entity) expect(o.entity.id).toBe(o.targetId);
-
-    const byId = new Map(
-      value.entities.map((e) => [e.id, e as Record<string, unknown>]),
-    );
     expect(
       [...byId.keys()].filter((id) => id.includes("free-archetype")),
       "made-up names only",
@@ -729,9 +802,118 @@ describe("level-1 caster bundle", () => {
     expect(prog.maxRankByLevel.map((m) => m.level)).toEqual(
       Array.from({ length: 20 }, (_, i) => i + 1),
     );
-    expect(await selectorProblems(value), "selector key conventions").toEqual(
-      [],
+  });
+});
+
+describe("level-1 gear bundle", () => {
+  it("[MODEL-063] l1 gear bundle validates, is closed and has one item of each kind", async () => {
+    const { byId } = await closedBundle("l1-gear");
+    const item = (id: string) => byId.get(`item.example-${id}`)?.item;
+
+    expect(item("fist")).toMatchObject({
+      weapon: { category: "WEAPON_CATEGORY_UNARMED" },
+    });
+    expect(byId.get("progression.standard")).toMatchObject({
+      progression: { unarmedAttackIds: ["item.example-fist"] },
+    });
+    expect(item("pistol")).toMatchObject({
+      weapon: { magazine: 10, reload: 1, upgradeSlots: 1 },
+    });
+    expect(item("light-armor")).toMatchObject({
+      armor: { category: "ARMOR_CATEGORY_LIGHT", upgradeSlots: 1 },
+    });
+    expect(item("pack")).toMatchObject({
+      slots: [{ kind: "SLOT_KIND_STORAGE", ignoredBulk: { value: 2 } }],
+    });
+    expect(item("armor-upgrade")).toMatchObject({
+      installsInto: ["SLOT_KIND_UPGRADE"],
+      installHost: [{ kinds: ["ITEM_KIND_ARMOR"] }],
+    });
+    expect(item("shield")).toMatchObject({
+      shield: { hardness: 5, hp: 20, brokenThreshold: 10 },
+    });
+
+    // The launcher fires what has its grenade trait, and the grenade has it.
+    expect(item("grenade")).toMatchObject({
+      weapon: { area: { shape: "AREA_SHAPE_BURST" } },
+      variants: [
+        { grade: "ITEM_GRADE_COMMERCIAL", level: 0, price: { credits: 10 } },
+        { grade: "ITEM_GRADE_TACTICAL", level: 2, price: { credits: 80 } },
+      ],
+    });
+    expect(item("launcher")).toMatchObject({
+      weapon: { launches: { items: { traits: [{ name: "grenade" }] } } },
+    });
+    expect(byId.get("item.example-grenade")!.traits).toContainEqual({
+      name: "grenade",
+    });
+  });
+
+  it("[MODEL-063] it declares the schema version it needs", async () => {
+    const { value } = await closedBundle("l1-gear");
+    expect(value).toMatchObject({ schemaVersion: "0.10.0" });
+  });
+
+  it("[MODEL-063] each effect of the armor upgrade needs the upgrade worn at the effect's grade", async () => {
+    const { byId } = await closedBundle("l1-gear");
+    const id = "item.example-armor-upgrade";
+    const { effects, item } = byId.get(id) as {
+      effects: Obj[];
+      item: { variants: { grade: string; effects?: Obj[] }[] };
+    };
+    // A grade without effects of its own has the item's.
+    expect(item.variants.map((v) => [v.grade, v.effects?.length])).toEqual([
+      ["ITEM_GRADE_COMMERCIAL", undefined],
+      ["ITEM_GRADE_TACTICAL", 2],
+    ]);
+    expect(effects).toHaveLength(2);
+    for (const { grade, effects: own = effects } of item.variants)
+      for (const e of own)
+        expect(e.when).toEqual({
+          all: {
+            items: [
+              { term: { kind: "TERM_KIND_EFFECT_TRAIT", value: "radiation" } },
+              {
+                term: {
+                  kind: "TERM_KIND_GEAR",
+                  items: { itemIds: [id], grades: [grade] },
+                  states: ["ITEM_STATE_WORN"],
+                },
+              },
+            ],
+          },
+        });
+  });
+
+  it("[MODEL-063] its class feature configures a weapon and its heritage grants natural armor", async () => {
+    const { byId } = await closedBundle("l1-gear");
+    const effects = (id: string) =>
+      byId.get(id)!.effects as Record<string, unknown>[];
+
+    const feature = effects("class-feature.example-forged-weapon");
+    const choices = feature.flatMap((e) =>
+      e.choiceSet ? [(e.choiceSet as { id: string }).id] : [],
     );
+    const grant = feature.find((e) => e.grantEntity)!.grantEntity as {
+      entityId: string;
+      weaponConfig: Record<string, string>;
+    };
+    expect(Object.keys(grant.weaponConfig).sort()).toEqual([
+      "damageTypeChoice",
+      "groupChoice",
+      "traitsChoice",
+    ]);
+    expect(Object.values(grant.weaponConfig).sort()).toEqual(choices.sort());
+    expect(byId.get(grant.entityId)).toMatchObject({
+      item: { weapon: { category: "WEAPON_CATEGORY_MARTIAL" } },
+    });
+
+    expect(effects("heritage.example-plated")).toMatchObject([
+      { grantEntity: { entityId: "item.example-plates" } },
+    ]);
+    expect(byId.get("item.example-plates")).toMatchObject({
+      item: { armor: { category: "ARMOR_CATEGORY_MEDIUM", exclusive: true } },
+    });
   });
 });
 
@@ -1027,6 +1209,29 @@ describe("entity kinds (MODEL-017)", () => {
 });
 
 describe("reference closure (MODEL-018)", () => {
+  it("[MODEL-018] every Trait-valued field is in the published lists of trait references", async () => {
+    const fields = (await schemaFiles()).flatMap((f) =>
+      f.messages.flatMap((m) =>
+        m.fields
+          .filter((x) => x.message?.typeName === "sf2e.v1.Trait")
+          .map((x) =>
+            m.name === "Entity"
+              ? "Entity.traits[].name"
+              : `${m.name}.${x.jsonName}`,
+          ),
+      ),
+    );
+    expect(fields).toContain("ItemVariant.traits");
+    const lines = readDoc("model.md").split("\n");
+    for (const start of ["Trait names elsewhere (", "- trait names, as "]) {
+      const line = lines.find((l) => l.startsWith(start)) ?? "";
+      expect(
+        fields.filter((f) => !line.includes(`\`${f}\``)),
+        start,
+      ).toEqual([]);
+    }
+  });
+
   it("[MODEL-018] the published closure list in docs/model.md equals the test's list", () => {
     const layers = docSection(readDoc("model.md"), "## Validation layers");
     const list = /Entity-id keys:([^\n]*)/.exec(layers);
@@ -1198,6 +1403,231 @@ describe("reference closure (MODEL-018)", () => {
   });
 });
 
+describe("gear references in the closure (MODEL-018)", () => {
+  // One effect on a feat, or one item, holding the reference under test.
+  const withEffect = (effect: Obj) => (b: L1) =>
+    void b.entities.push({
+      id: "feat.example-gear",
+      feat: { level: 1 },
+      effects: [{ activation: "ACTIVATION_PASSIVE", ...effect }],
+    });
+  const withItem = (item: Obj) => (b: L1) =>
+    void b.entities.push({ id: "item.example-gear", item });
+  const modifyItem = (m: Obj) => withEffect({ modifyItem: m });
+  const grantItem = (g: Obj) =>
+    withEffect({ grantEntity: { entityId: "item.example-blaster", ...g } });
+  const report = (mutate: (b: L1) => void) => {
+    const b = structuredClone(l1());
+    mutate(b);
+    const { stray, unresolved } = closureReport(b);
+    return { stray, unresolved };
+  };
+
+  it("[MODEL-018] every field that holds an entity id is in the published list", async () => {
+    const messages = (await schemaFiles()).flatMap((file) => file.messages);
+    const holders: string[] = [];
+    // The keys a field can be listed under: its own name, or `parent.name` for each field that holds its message.
+    const missing: string[] = [];
+    for (const m of messages) {
+      const parents = messages.flatMap((p) =>
+        p.fields.filter((f) => f.message?.typeName === m.typeName),
+      );
+      for (const f of m.fields) {
+        const { type } = getOption(f, fieldRules);
+        const rules = type.case === "repeated" ? type.value.items?.type : type;
+        if (
+          rules?.case !== "string" ||
+          !rules.value.pattern.includes("(\\.") ||
+          `${m.name}.${f.jsonName}` === "Entity.id"
+        )
+          continue;
+        holders.push(`${m.name}.${f.jsonName}`);
+        if (CLOSURE_KEY_SET.has(f.jsonName)) continue;
+        const paths = parents.map((p) => `${p.jsonName}.${f.jsonName}`);
+        if (paths.length === 0) paths.push(`${m.name}.${f.jsonName}`);
+        missing.push(...paths.filter((k) => !CLOSURE_KEY_SET.has(k)));
+      }
+    }
+    expect(holders).toContain("GrantPlace.itemId");
+    expect(holders).toContain("EntityIdList.ids");
+    expect(holders).toContain("GrantLanguage.fixed");
+    expect(missing).toEqual([]);
+  });
+
+  const ids: [string, string, (b: L1) => void][] = [
+    [
+      "WeaponMatch.groupIds",
+      "weapon-group.missing",
+      modifyItem({
+        items: { weapon: [{ groupIds: ["weapon-group.missing"] }] },
+      }),
+    ],
+    [
+      "WeaponMatch.damageTypeIds",
+      "damage-type.missing",
+      modifyItem({
+        items: { weapon: [{ damageTypeIds: ["damage-type.missing"] }] },
+      }),
+    ],
+    [
+      "WeaponMatch.itemIds",
+      "item.missing",
+      modifyItem({ items: { weapon: [{ itemIds: ["item.missing"] }] } }),
+    ],
+    [
+      "ArmorMatch.itemIds",
+      "item.missing",
+      modifyItem({ items: { armor: [{ itemIds: ["item.missing"] }] } }),
+    ],
+    [
+      "ItemMatch.itemIds",
+      "item.missing",
+      modifyItem({ items: { itemIds: ["item.missing"] } }),
+    ],
+    [
+      "ItemMatch.hasInstalledIds",
+      "item.missing",
+      modifyItem({ items: { hasInstalledIds: ["item.missing"] } }),
+    ],
+    [
+      "ModifyItem.damageTypeId",
+      "damage-type.missing",
+      modifyItem({ items: {}, damageTypeId: "damage-type.missing" }),
+    ],
+    [
+      "ModifyItem.groupId",
+      "weapon-group.missing",
+      modifyItem({ items: {}, groupId: "weapon-group.missing" }),
+    ],
+    [
+      "ExtraDamage.damageTypeId",
+      "damage-type.missing",
+      modifyItem({
+        items: {},
+        extraDamage: [{ dice: 1, damageTypeId: "damage-type.missing" }],
+      }),
+    ],
+    [
+      "GrantPlace.itemId",
+      "item.missing",
+      grantItem({ place: { itemId: "item.missing", slot: "upgrade" } }),
+    ],
+    [
+      "ItemBody.baseItemId",
+      "item.missing",
+      withItem({ baseItemId: "item.missing" }),
+    ],
+    [
+      "BuiltIn.itemId",
+      "item.missing",
+      withItem({ builtIn: [{ id: "ram", itemId: "item.missing" }] }),
+    ],
+    [
+      "WeaponMode.groupId",
+      "weapon-group.missing",
+      withItem({
+        weapon: { modes: [{ id: "alt", groupId: "weapon-group.missing" }] },
+      }),
+    ],
+    [
+      "WeaponMode.damage",
+      "damage-type.missing",
+      withItem({
+        weapon: {
+          modes: [
+            { id: "alt", damage: { damageTypeId: "damage-type.missing" } },
+          ],
+        },
+      }),
+    ],
+    [
+      "ProgressionBody.unarmedAttackIds",
+      "item.missing",
+      (b) => {
+        const p = b.entities.find((e) => e.id === "progression.standard")!;
+        (p.progression as Obj).unarmedAttackIds = ["item.missing"];
+      },
+    ],
+  ];
+  it.each(ids)(
+    "[MODEL-018] a dangling id in %s is reported once, by name",
+    (_, ref, mutate) => {
+      expect(report(mutate)).toEqual({ stray: [], unresolved: [ref] });
+    },
+  );
+
+  const missing = [{ name: "missing" }];
+  const traits: [string, (b: L1) => void][] = [
+    [
+      "WeaponMatch.traits",
+      modifyItem({ items: { weapon: [{ traits: missing }] } }),
+    ],
+    [
+      "ArmorMatch.traits",
+      modifyItem({ items: { armor: [{ traits: missing }] } }),
+    ],
+    ["ItemMatch.traits", modifyItem({ items: { traits: missing } })],
+    [
+      "ModifyItem.removeTraits",
+      modifyItem({ items: {}, removeTraits: missing }),
+    ],
+    ["ModifyItem.addTraits", modifyItem({ items: {}, addTraits: missing })],
+    [
+      "ChoiceOption.trait",
+      withEffect({
+        choiceSet: {
+          id: "pick",
+          optionList: { options: [{ id: "a", trait: missing[0] }] },
+        },
+      }),
+    ],
+    [
+      "Slot.occupantTraits",
+      withItem({ slots: [{ id: "upgrade", occupantTraits: missing }] }),
+    ],
+    [
+      "WeaponMode.traits",
+      withItem({ weapon: { modes: [{ id: "alt", traits: missing }] } }),
+    ],
+    ["ItemVariant.traits", withItem({ variants: [{ traits: missing }] })],
+    [
+      "ItemVariant.slots",
+      withItem({
+        variants: [{ slots: [{ id: "x", occupantTraits: missing }] }],
+      }),
+    ],
+  ];
+  it.each(traits)(
+    "[MODEL-018] a trait without an entity in %s is reported once, by name",
+    (_, mutate) => {
+      expect(report(mutate)).toEqual({
+        stray: [],
+        unresolved: ["trait.missing"],
+      });
+    },
+  );
+
+  it("[MODEL-018] fromChoice, the weapon config's choices and slot ids are local, not entity ids", () => {
+    const local = (b: L1) => {
+      grantItem({
+        place: { slot: "nowhere" },
+        weaponConfig: {
+          damageTypeChoice: "nowhere",
+          groupChoice: "nowhere",
+          traitsChoice: "nowhere",
+        },
+      })(b);
+      effectsOf(b.entities.at(-1)!).push({
+        modifyItem: {
+          items: { weapon: [{ fromChoice: "nowhere" }] },
+          traitsChoice: "nowhere",
+        },
+      });
+    };
+    expect(report(local)).toEqual({ stray: [], unresolved: [] });
+  });
+});
+
 describe("class trait in the closure (MODEL-018)", () => {
   it("[MODEL-018] ClassBody.classTrait resolves when its trait entity exists and is reported when it does not", () => {
     const b = structuredClone(l1());
@@ -1289,10 +1719,11 @@ describe("immunity (MODEL-019)", () => {
 });
 
 describe("ancestry (MODEL-020)", () => {
-  it("[MODEL-020] AncestryBody keeps hp, size and featTraits only; the rest are effects", async () => {
+  it("[MODEL-020] AncestryBody keeps hp, size, featTraits and hands only; the rest are effects", async () => {
     const schema = await messageSchema("AncestryBody");
     expect(schema.fields.map((f) => f.name).sort()).toEqual([
       "feat_traits",
+      "hands",
       "hp",
       "size",
     ]);
@@ -2092,7 +2523,7 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
     release,
   };
 
-  it("[MODEL-007] [MODEL-040] [MODEL-041] [MODEL-042] [MODEL-043] [MODEL-045] [MODEL-047] the valid effect fixtures are exactly these", () => {
+  it("[MODEL-007] [MODEL-040] [MODEL-041] [MODEL-042] [MODEL-043] [MODEL-045] [MODEL-047] [MODEL-057] [MODEL-058] [MODEL-059] [MODEL-060] the valid effect fixtures are exactly these", () => {
     const names = [
       "attribute-boosts",
       "attribute-boosts-from-deity",
@@ -2122,6 +2553,25 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
       "resistance",
       "resource",
       "set-speed",
+      "grant-entity-item",
+      "choice-set-item-filter",
+      "grant-slot",
+      "modify-item-traits",
+      "modify-item-damage",
+      "modify-item-extra-damage",
+      "modify-item-armor",
+      "modify-item-shield",
+      "modify-item-bulk-grade",
+      "modify-item-kickback",
+      "modify-item-firing",
+      "modify-item-area",
+      "modify-item-strike-when",
+      "weapon-familiarity",
+      "armor-familiarity",
+      "mirror-proficiency",
+      "grant-hands",
+      "set-size",
+      "armor-strength",
       "toggled",
       "weakness",
     ];
@@ -2838,9 +3288,24 @@ describe("model.md conventions (MODEL-024)", () => {
 describe("file layout (MODEL-025)", () => {
   it("[MODEL-025] types live in their frozen files and gen/ has no stale output", async () => {
     const file = async (m: string) => (await messageSchema(m)).file.name;
-    expect(await file("ItemBody")).toBe("sf2e/v1/item");
-    expect(await file("ItemVariant")).toBe("sf2e/v1/item");
+    for (const m of [
+      "ItemBody",
+      "ItemVariant",
+      "WeaponMode",
+      "Launches",
+      "BuiltIn",
+      "ImplantExemption",
+    ])
+      expect(await file(m), m).toBe("sf2e/v1/item");
     expect(await file("AncestryBody")).toBe("sf2e/v1/bodies");
+    for (const m of [
+      "WeaponMatch",
+      "ArmorMatch",
+      "ItemMatch",
+      "Slot",
+      "AreaStats",
+    ])
+      expect(await file(m), m).toBe("sf2e/v1/match");
     for (const e of [
       "FeatCategory",
       "EntityKind",
@@ -2849,6 +3314,7 @@ describe("file layout (MODEL-025)", () => {
     ]) {
       expect((await enumSchema(e)).file.name, e).toBe("sf2e/v1/common");
     }
+    expect((await enumSchema("ItemState")).file.name).toBe("sf2e/v1/match");
     const protos = protoFiles().map((f) => f.name);
     const gen = readdirSync(join(repoRoot, "gen", "ts", "sf2e", "v1"))
       .filter((n) => n.endsWith("_pb.js"))
@@ -3091,16 +3557,40 @@ describe("review fixes: documented rules", () => {
       expectLine(duties, [
         "`Effect.id`",
         "`ChoiceSet.id`",
-        "unique within an entity",
+        "unique within an `effects` list",
       ]);
       expectLine(duties, [
         "`ChoicePreset.choiceId`",
         "`GrantFeatPool.fromChoice`",
         "`GrantProficiency.choiceId`",
         "`AttributeChoice.fromDeity`",
+        "`WeaponMatch.fromChoice`",
+        "WeaponConfig",
+        "`ModifyItem.traitsChoice`",
       ]);
+      for (const duty of [
+        ["`installsInto`", "`SLOT_KIND_STORAGE`", "mount"],
+        ["`GrantSlot`", "`SLOT_KIND_UPGRADE`", "shield"],
+        ["`GrantPlace.itemId`", "granted"],
+        ["`GrantPlace.slot`", "names a slot of"],
+      ])
+        expectLine(duties, duty);
     },
   );
+
+  it("[MODEL-012] the requirement lists the choice references and gear duties of S2", () => {
+    const line = readDoc("specs", "data-model.md")
+      .split("\n")
+      .find((l) => l.includes("**[MODEL-012]**"));
+    expectTokens(line ?? "", [
+      "`WeaponMatch.fromChoice`",
+      "`WeaponConfig`",
+      "`ModifyItem.traitsChoice`",
+      "`installsInto`",
+      "`GrantSlot`",
+      "`GrantPlace`",
+    ]);
+  });
 
   it("[MODEL-014] the package ships buf.yaml and buf.lock and documents the protovalidate dependency", () => {
     const root = join(import.meta.dirname, "..");
@@ -3352,6 +3842,396 @@ const VALUE_ANNOTATIONS: Record<string, string[][]> = {
   ],
 };
 
+const AREA_FIRE =
+  "Player Core › Playing the Game › Actions › Basic Actions › Specialty Basic Actions › Area Fire";
+
+const PLATED_VESK =
+  "Player Core › Ancestries & Backgrounds › Vesk › Vesk Heritages › Plated Vesk";
+
+/** Declarations whose exact citations are pinned, in order, each without the leading "Starfinder ". */
+const MATCH_RULES: Record<string, string[]> = {
+  WeaponRange: [
+    "Player Core › Equipment › Weapons › Weapon Statistics",
+    "Player Core › Equipment › Weapons › Weapon Statistics › Range",
+  ],
+  "WeaponMatch.range": [
+    "Player Core › Equipment › Weapons › Weapon Statistics › Range",
+    "Player Core › Equipment › Weapons › Weapon Traits",
+  ],
+  "ArmorMatch.removable": [
+    "Player Core › Ancestries & Backgrounds › Vesk › Vesk Ancestry Feats › 1st Level › Armor Ace",
+  ],
+  "ItemMatch.has_installed_ids": [
+    "Player Core › Equipment › Armor Upgrades › Armor Upgrades › Adaptive Energy Shielding",
+  ],
+  "SlotKind.SLOT_KIND_UPGRADE": [
+    "Player Core › Equipment › Armor Upgrades",
+    "Player Core › Equipment › Weapon Upgrades",
+    "Player Core › Equipment › Shields › Attacking with a Shield",
+    "Player Core › Equipment › Shields › Attacking with a Shield › Shield Traits",
+    "Tech Core › Tech Gear › Weapon Upgrades › Installed Weapons",
+  ],
+  "AreaSave.AREA_SAVE_FORTITUDE": [
+    "Player Core › Equipment › Grenades › Grenades › Flash Grenade",
+  ],
+  "AreaSave.AREA_SAVE_NONE": [
+    "Player Core › Equipment › Grenades › Grenades › Smoke Grenade",
+  ],
+  "AreaStats.size": ["Player Core › Playing the Game › Area", AREA_FIRE],
+  "AreaStats.actions": [
+    AREA_FIRE,
+    "Player Core › Equipment › Grenades",
+    "Player Core › Equipment › Grenades › Grenade Launchers",
+  ],
+  WeaponMode: [
+    "Player Core › Equipment › Weapons › Weapon Traits",
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Flare",
+    "Tech Core › Tech Classes › Mechanic › Class Features › Exocortex › Turret",
+  ],
+  "WeaponMode.area": [
+    "Tech Core › Tech Gear › Weapons › Advanced Ranged Weapons › Frostmaw",
+  ],
+  "WeaponMode.when": [
+    "Tech Core › Tech Gear › Weapons › Martial Ranged Weapons › Subliminator",
+  ],
+  "WeaponStats.area": [AREA_FIRE, "Player Core › Equipment › Grenades"],
+  Launches: ["Player Core › Equipment › Grenades › Grenade Launchers"],
+  "Launches.actions": [
+    AREA_FIRE,
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Undermounted Grenade Launcher",
+  ],
+  "ArmorStats.allowed_beside": [PLATED_VESK],
+  "ArmorStats.exclusive": [
+    PLATED_VESK,
+    "Galactic Ancestries › New Ancestries › Copaxi › Copaxi Ancestry Feats › 1st Level › Armored Shell",
+  ],
+  "ShieldStats.speed_penalty": [
+    "Player Core › Equipment › Shields",
+    "Player Core › Equipment › Shields › Shield Statistics",
+  ],
+  "ShieldStats.cover_ac_bonus": ["Player Core › Equipment › Shields"],
+  "Price.not_for_sale": ["Player Core › Equipment › Price"],
+  "ItemBody.installs_into": [
+    "Player Core › Equipment › Weapon Upgrades",
+    "Player Core › Equipment › Armor Upgrades › Install Upgrade",
+  ],
+  "ItemBody.install_host": [
+    "Player Core › Equipment › Armor Upgrades › Environmental Protection Upgrades › Basic Environmental Protection",
+  ],
+  "ItemBody.exclusive_groups": [
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrade Limitations",
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Loudener",
+    "Tech Core › Tech Gear › Weapon Upgrades › Installed Weapons",
+  ],
+  "ItemBody.upgrades_apply_to": [
+    "Player Core › Equipment › Magic Items › Specific Magic Items › Hardlight Handwraps",
+    "Tech Core › Tech Gear › Weapons › Advanced Melee Weapons › Supercharged Dynafan",
+    "Tech Core › Tech Classes › Mechanic › Class Features › Exocortex › Turret",
+  ],
+  "ItemBody.augmentation": ["Player Core › Equipment › Augmentations"],
+  "ItemBody.light_when_not_worn": [
+    "Player Core › Equipment › Tech Gear › Adventuring Gear",
+  ],
+  "ItemBody.unit_size": ["Player Core › Equipment › Tech Gear"],
+  "ItemBody.base_item_id": [
+    "Tech Core › Tech Gear › Weapons",
+    "Absalom Station: Center of the Galaxy › Ancestries › Gnarefuroid (Rare) › Gnarefuroid Ancestry Feats › 1st Level › Scrap Shield",
+  ],
+  "ItemBody.base_grade": ["Tech Core › Tech Gear › Weapons"],
+  "ItemBody.strike_when": [
+    "Galaxy Guide › Ancestries › Sarcesian › Ancestry Feats › 1st Level › Coronal Flare",
+  ],
+  BuiltIn: [
+    "Tech Core › Tech Gear › Armor › High-Grade Armor",
+    "Tech Core › Tech Gear › Shields › Shield Traits",
+  ],
+  "BuiltIn.grade": [
+    "Player Core › Equipment › Improving Equipment › Grades of Equipment",
+  ],
+  "BuiltIn.presets": ["Tech Core › Tech Gear › Armor › Armor Descriptions"],
+  ImplantExemption: [
+    "Player Core › Equipment › Augmentations › Implantation › Implant Limit",
+    "Tech Core › Tech Gear › Augmentations › Cybernetics › Memory Expansion",
+    "Tech Core › Tech Gear › Augmentations › Necrografts › Necrolung",
+  ],
+  "AncestryBody.hands": [
+    "Player Core › Ancestries & Backgrounds › Skittermander › Six-Armed",
+    "Player Core › Equipment › Carrying and Using Items",
+  ],
+  "ProgressionBody.implant_limit": [
+    "Player Core › Equipment › Augmentations › Implantation › Implant Limit",
+  ],
+  "ProgressionBody.invested_limit": [
+    "Player Core › Equipment › Magic Items › Investing Magic Items",
+  ],
+  "ProgressionBody.unarmed_attack_ids": [
+    "Player Core › Equipment › Weapons › Weapon Descriptions › Advanced Ranged Weapons › Unarmed Attacks",
+  ],
+  "VariantBody.removes_item_bonuses": [
+    "GM Core › Building Games › Variant Rules › Automatic Bonus Progression",
+    "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Adjusting Items and Treasure",
+  ],
+  "GrantEntity.state": [
+    "Player Core › Equipment › Carrying and Using Items",
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Weapon",
+  ],
+  "GrantEntity.grade": [
+    "Absalom Station: Center of the Galaxy › Ancestries › Gnarefuroid (Rare) › Gnarefuroid Ancestry Feats › 5th Level › Sturdy Scrap",
+    "Player Core › Equipment › Improving Equipment › Grades of Equipment",
+  ],
+  "GrantEntity.invested": [
+    "Player Core › Equipment › Magic Items › Investing Magic Items",
+  ],
+  "GrantEntity.separate": [
+    "Player Core › Classes › Solarian › Solarian Feats › 1st Level › Twin Weapons",
+  ],
+  "GrantEntity.implant_exempt": [
+    "Galaxy Guide › Ancestries › Kalo › Kalo Ancestry Feats › 1st Level › Body Art",
+    "Player Core › Feats › Augmented Body",
+  ],
+  "GrantEntity.charge": ["Player Core › Feats › Augmented Body"],
+  "GrantEntity.weapon_config": [
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Weapon",
+  ],
+  WeaponConfig: [
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Weapon",
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Re-Forge Solar Weapon",
+  ],
+  "ChoiceOption.trait": [
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Weapon",
+  ],
+  "ChoiceFilter.item": [
+    "Galactic Ancestries › Legacy Ancestries › Dwarf › Heritages › Salvation’s End Dwarf",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
+  ],
+  "ChoiceFilter.owned": [
+    "Galaxy Guide › Ancestries › Kalo › Kalo Ancestry Feats › 1st Level › Check It Out!",
+  ],
+  "ChoiceFilter.min_rank": [
+    "Absalom Station: Center of the Galaxy › Factions › Stewards › Peacekeeper › Peacekeeper’s Armory",
+  ],
+  GrantSlot: [
+    "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Upgrade Slots",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
+    "Player Core › Ancestries & Backgrounds › Ysoki › Ysoki Ancestry Feats › 9th Level › Big Mouth",
+  ],
+  "GrantSlot.body": [
+    "Player Core › Ancestries & Backgrounds › Ysoki › Ysoki Ancestry Feats › 9th Level › Big Mouth",
+  ],
+  "GrantSlot.worn_armor": [
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
+  ],
+  "GrantSlot.items": [
+    "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Upgrade Slots",
+  ],
+  "ModifyItem.remove_traits": [
+    "Galaxy Guide › Ancestries › Vlaka › Ancestry Feats › 1st Level › Natural Hunter",
+    "Player Core › Classes › Operative › Class Features › Operative’s Specialization › Sniper",
+  ],
+  "ModifyItem.add_traits": [
+    "Player Core › Ancestries & Backgrounds › Vesk › Vesk Ancestry Feats › 1st Level › Armor Ace",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Infernal Bulwark",
+  ],
+  "ModifyItem.traits_choice": [
+    "Galaxy Guide › Ancestries › Contemplative › Ancestry Feats › 9th Level › Intensified Psychic Shock",
+  ],
+  "ModifyItem.die": [
+    "Galactic Ancestries › Core Ancestries › Ysoki › Ysoki Heritages › Fierce Ysoki",
+  ],
+  "ModifyItem.die_steps": [
+    "Tech Core › Tech Classes › Archetype › Pharmacologist › Medical Weapon Familiarity",
+    "Player Core › Equipment › Weapons › Damage Dice › Increasing Die Size",
+  ],
+  "ModifyItem.dice": [
+    "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Devastating Attacks",
+  ],
+  "ModifyItem.damage_type_id": [
+    "Galaxy Guide › Ancestries › Contemplative › Ancestry Feats › 9th Level › Intensified Psychic Shock",
+  ],
+  "ModifyItem.group_id": [
+    "Galactic Ancestries › Core Ancestries › Ysoki › Ysoki Heritages › Fierce Ysoki",
+  ],
+  "ModifyItem.range_bonus": [
+    "Galactic Ancestries › New Ancestries › Novian › Novian Ancestry Feats › 9th Level › Fire Fighter",
+  ],
+  "ModifyItem.bulk": [
+    "Player Core › Equipment › Carrying and Using Items › Bulk › Bulk Values",
+  ],
+  "ModifyItem.grade": [
+    "Absalom Station: Center of the Galaxy › Ancestries › Gnarefuroid (Rare) › Gnarefuroid Ancestry Feats › 5th Level › Sturdy Scrap",
+  ],
+  "ModifyItem.ignore_kickback_penalty": [
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Bipod",
+    "Absalom Station: Center of the Galaxy › Ancestries › Nuar (Uncommon) › Nuar Ancestry Feats › 5th Level › Broad Shoulders",
+  ],
+  "ModifyItem.allow_area_strike": [
+    "Player Core › Classes › Soldier › Class Features › Primary Target",
+  ],
+  "ModifyItem.full_range_auto_fire": [
+    "Player Core › Classes › Soldier › Class Features › Soldier Fighting Style › Action Hero",
+  ],
+  "ModifyItem.area": [
+    "Player Core › Classes › Soldier › Soldier Feats › 1st Level › Whirling Swipe",
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Fireburst Chamber",
+  ],
+  "ModifyItem.strike_when": [
+    "Galaxy Guide › Ancestries › Astrazoan › Astrazoan Ancestry Feats › 1st Level › Ancestral Physiology",
+  ],
+  ExtraDamage: [
+    "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Shock Module",
+  ],
+  "ExtraDamage.value": [
+    "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Weapon",
+  ],
+  "ExtraDamage.persistent": [
+    "Galactic Ancestries › New Ancestries › Formian › Formian Ancestry Feats › 5th Level › Formian Biotoxin",
+  ],
+  ArmorChange: [
+    "Galactic Ancestries › Core Ancestries › Android › Android Ancestry Feats › 1st Level › Hardened Plates",
+    "Galactic Ancestries › New Ancestries › Trox › Trox Ancestry Feats › 9th Level › Heavy Exoskeleton",
+  ],
+  "ArmorChange.category": [
+    "Galactic Ancestries › New Ancestries › Trox › Trox Ancestry Feats › 9th Level › Heavy Exoskeleton",
+  ],
+  "ArmorChange.ac_bonus_increase": [
+    "Galactic Ancestries › Core Ancestries › Android › Android Ancestry Feats › 1st Level › Hardened Plates",
+    "Player Core › Ancestries & Backgrounds › Vesk › Vesk Heritages › Plated Vesk",
+    "Player Core › Equipment › Armor › Armor Statistics › AC Bonus",
+  ],
+  "ArmorChange.dex_cap": [
+    "Player Core › Equipment › Armor › Armor Statistics › Dexterity Modifier Cap (Dex Cap)",
+  ],
+  "ArmorChange.check_penalty": [
+    "Player Core › Equipment › Armor › Armor Statistics › Check Penalty",
+  ],
+  "ArmorChange.speed_penalty": [
+    "Player Core › Equipment › Armor › Armor Statistics › Speed Penalty",
+  ],
+  "ArmorChange.strength_requirement": [
+    "Player Core › Equipment › Armor › Armor Statistics › Strength",
+  ],
+  ShieldChange: [
+    "Galactic Ancestries › New Ancestries › Osharu › Osharu Ancestry Feats › 5th Level › Bulky Armplates",
+  ],
+  WeaponFamiliarity: [
+    "Player Core › Ancestries & Backgrounds › Shirren › Shirren Ancestry Feats › 1st Level › Unconventional Weaponry",
+    "Absalom Station: Center of the Galaxy › Factions › Stewards › Peacekeeper › Peacekeeper Dedication",
+  ],
+  ArmorFamiliarity: [
+    "Absalom Station: Center of the Galaxy › Factions › Stewards › Peacekeeper › Peacekeeper Adornments",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
+  ],
+  MirrorProficiency: [
+    "Galactic Ancestries › New Ancestries › Worlanisi › Worlanisi Ancestry Feats › 5th Level › Vault Guard",
+    "Galactic Ancestries › New Ancestries › Trox › Trox Ancestry Feats › 9th Level › Heavy Exoskeleton",
+  ],
+  "MirrorProficiency.min_rank": [
+    "Galactic Ancestries › New Ancestries › Worlanisi › Worlanisi Ancestry Feats › 5th Level › Vault Guard",
+  ],
+  "MirrorProficiency.class_features_only": [
+    "Galactic Ancestries › New Ancestries › Worlanisi › Worlanisi Ancestry Feats › 5th Level › Vault Guard",
+  ],
+  GrantHands: [
+    "Player Core › Ancestries & Backgrounds › Skittermander › Six-Armed",
+  ],
+  "GrantHands.add": [
+    "Player Core › Ancestries & Backgrounds › Barathu › Barathu Ancestry Feats › 1st Level › Grasping Tendrils",
+  ],
+  "GrantHands.set": [
+    "Galaxy Guide › Ancestries › Astrazoan › Astrazoan Ancestry Feats › 5th Level › Ambidextrous Shifter",
+  ],
+  "GrantHands.max_bulk": [
+    "Galaxy Guide › Ancestries › Contemplative › Ancestry Feats › 5th Level › Mind Over Matter",
+  ],
+  "GrantHands.hold_only": [
+    "Galactic Ancestries › New Ancestries › Trox › Traits",
+  ],
+  SetSize: [
+    "Galactic Ancestries › Core Ancestries › Pahtra › Heritages › Proudhome Pahtra",
+  ],
+  "SetSize.steps": [
+    "Galactic Ancestries › Versatile Heritages › Xenometric Android › Xenometric Android Feats › Lineages › Homebrewed Core",
+  ],
+  "SetSize.limit": [
+    "Galactic Ancestries › Versatile Heritages › Xenometric Android › Xenometric Android Feats › Lineages › Homebrewed Core",
+  ],
+  ArmorStrength: [
+    "Player Core › Classes › Soldier › Class Features › Walking Armory",
+  ],
+  "ArmorStrength.penalty_alternatives": [
+    "Player Core › Classes › Soldier › Class Features › Walking Armory",
+  ],
+  "ArmorStrength.bonus": [
+    "Tech Core › Tech Ancestries › Cyborg › Cyborg Feats › Lineages › Thresher Ko-1 Frame",
+  ],
+  "ArmorStrength.reduce_worn_bulk": [
+    "Player Core › Classes › Soldier › Class Features › Walking Armory",
+  ],
+  "Activation.ACTIVATION_WHILE_HELD": [
+    "Player Core › Equipment › Carrying and Using Items",
+    "Galactic Ancestries › New Ancestries › Brenneri › Brenneri Ancestry Feats › 1st Level › Personal Trinket",
+  ],
+  ItemCharge: ["Player Core › Feats › Augmented Body"],
+  "ItemCharge.ITEM_CHARGE_FREE_FIRST_INSTANCE": [
+    "Player Core › Feats › Augmented Body",
+  ],
+  "RefKind.REF_KIND_FREE_HANDS": [
+    "Galactic Ancestries › New Ancestries › Orocoran › Orocoran Ancestry Feats › 1st Level › Quadrupedal Speed",
+  ],
+  "RefKind.REF_KIND_HANDS": [
+    "Galactic Ancestries › Standardized Ancestry Feats › Standardized Ancestry Feats › 5th Level › Double Draw",
+  ],
+  "RefKind.REF_KIND_WEAPON_DICE": [
+    "Galactic Ancestries › Legacy Ancestries › Dwarf › Dwarf Ancestry Feats › 9th Level › Spacewyrm Slayer",
+  ],
+  "RefKind.REF_KIND_TRACKING": [
+    "Player Core › Equipment › Improving Equipment › Grades of Equipment",
+  ],
+  "RefKind.REF_KIND_RESILIENCE": [
+    "Player Core › Equipment › Improving Equipment › Grades of Equipment",
+  ],
+  ItemState: ["Player Core › Equipment › Carrying and Using Items"],
+  "ItemState.ITEM_STATE_WORN": [
+    "Player Core › Equipment › Carrying and Using Items",
+  ],
+  "ItemState.ITEM_STATE_HELD": [
+    "Player Core › Equipment › Carrying and Using Items",
+  ],
+  "ItemState.ITEM_STATE_WIELDED": [
+    "Player Core › Equipment › Carrying and Using Items",
+    "Player Core › Equipment › Items and Sizes › Wielding Items",
+  ],
+  "ItemState.ITEM_STATE_CARRIED": [
+    "Player Core › Equipment › Carrying and Using Items",
+  ],
+  "ItemState.ITEM_STATE_IMPLANTED": [
+    "Player Core › Equipment › Augmentations › Implantation",
+  ],
+  "Term.states": ["Player Core › Equipment › Carrying and Using Items"],
+  "Term.size": [
+    "Galaxy Guide › Ancestries › Astrazoan › Astrazoan Ancestry Feats › 1st Level › Shifting Smuggler",
+  ],
+  "TermKind.TERM_KIND_GEAR": [
+    "Galaxy Guide › Ancestries › Kalo › Kalo Ancestry Feats › 1st Level › Check It Out!",
+  ],
+  "TermKind.TERM_KIND_SIZE": [
+    "Galaxy Guide › Ancestries › Astrazoan › Astrazoan Ancestry Feats › 1st Level › Shifting Smuggler",
+  ],
+};
+
+/** The rulings each requirement on matches, slots, areas, items and gear effects links. */
+const REQUIREMENT_RULINGS: Record<string, string[]> = {
+  "MODEL-051": ["029", "030", "041", "042", "047"],
+  "MODEL-052": ["033", "036"],
+  "MODEL-053": ["035"],
+  "MODEL-054": ["040", "059"],
+  "MODEL-056": ["043", "046", "050", "054", "059"],
+  "MODEL-057": ["012", "021", "039", "056"],
+  "MODEL-059": ["041", "042"],
+  "MODEL-060": ["032", "036", "038", "047", "052", "053"],
+  "MODEL-062": ["021", "042", "057", "060"],
+};
+
 describe("rules citations (MODEL-033)", async () => {
   const files = (await schemaFiles()).map((f) => fileAnnotations(f));
   const top = files.flatMap((f) => f.top);
@@ -3503,22 +4383,171 @@ describe("rules citations (MODEL-033)", async () => {
           : [];
       }),
     );
-    expect(suffixed.sort(([a], [b]) => (a < b ? -1 : 1))).toEqual([
+    expect(
+      suffixed.sort((a, b) => (a.join(" ") < b.join(" ") ? -1 : 1)),
+    ).toEqual([
+      ["Activation.ACTIVATION_PASSIVE", "057"],
       ["Activation.ACTIVATION_WHILE_EQUIPPED", "021"],
+      ["Activation.ACTIVATION_WHILE_HELD", "021"],
+      ["AreaStats.actions", "035"],
+      ["ArmorMatch.removable", "041"],
+      ["ArmorStats.allowed_beside", "040"],
+      ["ArmorStrength.penalty_alternatives", "038"],
+      ["ArmorStrength.reduce_worn_bulk", "038"],
+      ["ArmorStrength.reduce_worn_bulk", "053"],
       ["BonusType.BONUS_TYPE_UNTYPED", "004"],
+      ["ChoiceFilter.item", "012"],
       ["ChoiceOption.when", "007"],
       ["ConditionBody.max_value", "022"],
       ["DeityBody.divine_skill_ids", "023"],
       ["FeatBody.repeatable", "013"],
+      ["GrantEntity.charge", "056"],
+      ["GrantHands.max_bulk", "047"],
       ["HeritageBody", "020"],
+      ["ItemMatch.max_bulk", "047"],
+      ["ItemMatch.min_bulk", "047"],
+      ["ItemState.ITEM_STATE_CARRIED", "039"],
+      ["ItemState.ITEM_STATE_ELSEWHERE", "021"],
+      ["ModifyItem.add_traits", "041"],
+      ["ModifyItem.add_traits", "042"],
       ["OnRedundant", "025"],
       ["OnRedundant.ON_REDUNDANT_CHOOSE_SKILL", "001"],
       ["OnRedundant.ON_REDUNDANT_NONE", "019"],
       ["PhilosophyBody", "024"],
+      ["RefKind.REF_KIND_FREE_HANDS", "060"],
       ["SelectorTarget.SELECTOR_TARGET_ATTRIBUTE_CHECK", "018"],
       ["SelectorTarget.SELECTOR_TARGET_INITIATIVE", "017"],
+      ["SelectorTarget.SELECTOR_TARGET_STRIKE_DAMAGE", "033"],
+      ["SelectorTarget.SELECTOR_TARGET_UNARMORED", "042"],
+      ["SelectorTarget.SELECTOR_TARGET_WEAPON_PROFICIENCY", "036"],
+      ["SetSize.limit", "052"],
+      ["ShieldStats", "059"],
+      ["Slot.bulk_included", "054"],
+      ["Slot.capacity_bulk", "046"],
+      ["Slot.capacity_bulk", "050"],
+      ["Slot.ignored_bulk", "046"],
+      ["Slot.ignored_bulk", "050"],
+      ["Slot.wield_hands", "043"],
+      ["SlotKind.SLOT_KIND_UPGRADE", "059"],
+      ["TermKind.TERM_KIND_ARMOR_CATEGORY", "060"],
+      ["TermKind.TERM_KIND_GEAR", "060"],
+      ["WeaponFamiliarity", "032"],
+      ["WeaponMatch.categories", "029"],
+      ["WeaponMatch.range", "030"],
     ]);
   });
+
+  it("[MODEL-033] the named match, slot, area, selector, item and gear effect declarations cite exactly these rules", () => {
+    for (const [name, want] of Object.entries(MATCH_RULES)) {
+      const got = all
+        .find((d) => d.where.endsWith(` sf2e.v1.${name}`))
+        ?.annotations.flatMap((a) =>
+          a.kind.case === "rules"
+            ? [[a.kind.value.book, ...a.kind.value.headings].join(" › ")]
+            : [],
+        );
+      expect(got, name).toEqual(want.map((c) => `Starfinder ${c}`));
+    }
+  });
+
+  it("[MODEL-033] exactly these match, slot, area, item part and gear effect fields carry no annotation", async () => {
+    const bare: string[] = [];
+    for (const m of [
+      "WeaponMatch",
+      "ArmorMatch",
+      "ItemMatch",
+      "Slot",
+      "AreaStats",
+      "WeaponMode",
+      "Launches",
+      "BuiltIn",
+      "ImplantExemption",
+      "GrantPlace",
+      "WeaponConfig",
+      "GrantSlot",
+      "ModifyItem",
+      "ExtraDamage",
+      "ArmorChange",
+      "ShieldChange",
+      "WeaponFamiliarity",
+      "ArmorFamiliarity",
+      "MirrorProficiency",
+      "GrantHands",
+      "SetSize",
+      "ArmorStrength",
+    ])
+      for (const f of (await messageSchema(m)).fields) {
+        const d = all.find((x) => x.where.endsWith(` sf2e.v1.${m}.${f.name}`));
+        if (!d?.annotations.length) bare.push(`${m}.${f.name}`);
+      }
+    expect(bare, "cite the rule the field states").toEqual([
+      "WeaponMatch.traits_match",
+      "WeaponMatch.item_ids",
+      "WeaponMatch.from_choice",
+      "ArmorMatch.traits_match",
+      "ItemMatch.kinds",
+      "ItemMatch.weapon",
+      "ItemMatch.armor",
+      "ItemMatch.traits",
+      "ItemMatch.traits_match",
+      "ItemMatch.item_ids",
+      "Slot.id",
+      "Slot.kind",
+      "Slot.count",
+      "Slot.accepts",
+      "AreaStats.shape",
+      "AreaStats.save",
+      "WeaponMode.id",
+      "WeaponMode.label",
+      "WeaponMode.damage",
+      "WeaponMode.group_id",
+      "WeaponMode.range",
+      "WeaponMode.traits",
+      "WeaponMode.magazine",
+      "WeaponMode.expend",
+      "Launches.items",
+      "BuiltIn.id",
+      "BuiltIn.item_id",
+      "ImplantExemption.when",
+      "ImplantExemption.copies",
+      "ImplantExemption.grades",
+      "GrantPlace.body",
+      "GrantPlace.item_id",
+      "GrantPlace.slot",
+      "WeaponConfig.damage_type_choice",
+      "WeaponConfig.group_choice",
+      "WeaponConfig.traits_choice",
+      "GrantSlot.slot",
+      "ModifyItem.items",
+      "ModifyItem.extra_damage",
+      "ModifyItem.armor",
+      "ModifyItem.shield",
+      "ExtraDamage.dice",
+      "ExtraDamage.die",
+      "ExtraDamage.damage_type_id",
+      "ShieldChange.cover_ac_bonus",
+      "WeaponFamiliarity.weapon",
+      "ArmorFamiliarity.armor",
+      "MirrorProficiency.from",
+      "MirrorProficiency.to",
+      "SetSize.size",
+    ]);
+  });
+
+  it.each(Object.entries(REQUIREMENT_RULINGS))(
+    "[MODEL-033] %s links exactly its rulings, and docs/model.md links them too",
+    (id, want) => {
+      const links = (text: string) =>
+        new Set(
+          [...text.matchAll(/\[RULING-(\d{3})\]\([^)]*#ruling-(\d{3})\)/g)].map(
+            (m) => (m[1] === m[2] ? m[1] : m[0]),
+          ),
+        );
+      expect([...links(requirement(id))].sort()).toEqual(want);
+      const doc = links(readDoc("model.md"));
+      expect(want.filter((r) => !doc.has(r))).toEqual([]);
+    },
+  );
 
   it("[MODEL-033] no proto comment cites a rule", () => {
     const bad = protoFiles().flatMap((f) =>
@@ -3619,6 +4648,7 @@ describe("book text carries its origin (MODEL-050)", () => {
     ["Effect", "label"],
     ["Modifier", "label"],
     ["SubclassSlot", "label"],
+    ["WeaponMode", "label"],
     ["ChoiceSet", "prompt"],
     ["ChoiceOption", "label"],
     ["ItemBody", "usage"],
@@ -3638,4 +4668,2165 @@ describe("book text carries its origin (MODEL-050)", () => {
       expect(f?.scalar).toBe(ScalarType.STRING);
     },
   );
+});
+
+describe("matches, slots and areas (MODEL-051, MODEL-052, MODEL-053, MODEL-056)", () => {
+  /** A valid match fixture passes both layers and protovalidate. */
+  const expectValid = async (name: string) => {
+    const f = `valid/match/${name}.yaml`;
+    const r = await runFixture(f);
+    expect(
+      r.schemaOk && r.fromJsonOk && r.roundTripOk,
+      `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`,
+    ).toBe(true);
+    const { message, value } = loadYaml(f) as { message: string; value: Obj };
+    expect(
+      protovalidateViolations(await messageSchema(message), value),
+      f,
+    ).toEqual([]);
+    expect(await selectorProblems(value), f).toEqual([]);
+  };
+  const valueNames = async (e: string) =>
+    (await enumSchema(e)).values.slice(1).map((v) => v.name);
+  const violations = async (message: string, value: Obj) =>
+    protovalidateViolations(await messageSchema(message), value);
+
+  it.each(["weapon-match", "armor-match", "item-match"])(
+    "[MODEL-051] %s: every field is accepted",
+    async (name) => {
+      await expectValid(name);
+      const { message, value } = loadYaml(`valid/match/${name}.yaml`) as {
+        message: string;
+        value: Obj;
+      };
+      const fields = (await messageSchema(message)).fields
+        .map((f) => f.jsonName)
+        .filter((f) => message !== "WeaponMatch" || f !== "categories");
+      expect(Object.keys(value).sort()).toEqual(fields.sort());
+    },
+  );
+
+  it("[MODEL-051] include_unarmed is legal only without categories", async () => {
+    const categories = ["WEAPON_CATEGORY_SIMPLE"];
+    await expectOneViolation(
+      "WeaponMatch",
+      { includeUnarmed: true, categories },
+      "weapon_match.include_unarmed_needs_no_categories",
+    );
+    expect(await violations("WeaponMatch", { includeUnarmed: true })).toEqual(
+      [],
+    );
+    expect(
+      await violations("WeaponMatch", { includeUnarmed: false, categories }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-051] enum fields reject the unspecified value", async () => {
+    for (const [message, value] of [
+      ["WeaponMatch", { categories: ["WEAPON_CATEGORY_UNSPECIFIED"] }],
+      ["WeaponMatch", { range: "WEAPON_RANGE_UNSPECIFIED" }],
+      ["WeaponMatch", { traitsMatch: "TRAIT_MODE_UNSPECIFIED" }],
+      ["ArmorMatch", { categories: ["ARMOR_CATEGORY_UNSPECIFIED"] }],
+      ["ArmorMatch", { traitsMatch: "TRAIT_MODE_UNSPECIFIED" }],
+      ["ItemMatch", { kinds: ["ITEM_KIND_UNSPECIFIED"] }],
+      ["ItemMatch", { installsOn: ["ITEM_KIND_UNSPECIFIED"] }],
+      ["ItemMatch", { grades: ["ITEM_GRADE_UNSPECIFIED"] }],
+      ["ItemMatch", { traitsMatch: "TRAIT_MODE_UNSPECIFIED" }],
+    ] as [string, Obj][]) {
+      const label = `${message} ${JSON.stringify(value)}`;
+      expect(await violations(message, value), label).toHaveLength(1);
+      expect(strictValidator(message)(value), label).toBe(false);
+    }
+  });
+
+  it("[MODEL-051] docs/model.md defines the match fields and the item kinds", async () => {
+    const doc = docSection(readDoc("model.md"), "## Matches, slots and areas");
+    const names = new Set<string>();
+    for (const m of ["WeaponMatch", "ArmorMatch", "ItemMatch"])
+      for (const f of (await messageSchema(m)).fields) names.add(f.jsonName);
+    expectTokens(
+      doc,
+      [...names, ...(await valueNames("ItemKind"))].map((n) => `\`${n}\``),
+    );
+  });
+
+  it.each([
+    "proficiency-ranged-analog",
+    "proficiency-armor-by-item",
+    "modifier-bulk-limit",
+    "modifier-area-dc",
+  ])("[MODEL-052] the selector in %s is valid", expectValid);
+
+  it.each([
+    "STARTING_WEALTH",
+    "CONTAINER_IGNORED_BULK",
+    "AUGMENTATION_LIMIT",
+    "AREA_DC",
+  ])("[MODEL-052] SELECTOR_TARGET_%s needs no key", async (name) => {
+    const selector = { target: `SELECTOR_TARGET_${name}` };
+    expect(strictValidator("Selector")(selector)).toBe(true);
+    expect(await violations("Selector", selector)).toEqual([]);
+  });
+
+  it("[MODEL-052] weapon and armor each narrow only their targets", async () => {
+    for (const target of await valueNames("SelectorTarget")) {
+      // BULK_LIMIT without its key breaks a rule of its own, which a match must not add to.
+      for (const [field, targets] of [
+        ["weapon", WEAPON_TARGETS],
+        ["armor", ARMOR_TARGETS],
+      ] as const) {
+        const got = await violations("Selector", { target, [field]: {} });
+        if (targets.includes(target)) expect(got, target).toEqual([]);
+        else {
+          expect(got, `${field} on ${target}`).toHaveLength(1);
+          expect(got[0]).toContain(`selector.${field}_target`);
+        }
+      }
+    }
+  });
+
+  it("[MODEL-052] at most one of key, weapon and armor", async () => {
+    for (const [target, rest] of [
+      ["WEAPON_PROFICIENCY", { key: "WEAPON_CATEGORY_SIMPLE", weapon: {} }],
+      ["ARMOR_PROFICIENCY", { key: "ARMOR_CATEGORY_LIGHT", armor: {} }],
+      ["WEAPON_PROFICIENCY", { weapon: {}, armor: {} }],
+      ["SKILL", { key: "skill.example", weapon: {}, armor: {} }],
+      ["BULK_LIMIT", { key: "heavy", weapon: {} }],
+    ] as [string, Obj][])
+      await expectOneViolation(
+        "Selector",
+        { target: `SELECTOR_TARGET_${target}`, ...rest },
+        "selector.one_narrowing",
+      );
+  });
+
+  it("[MODEL-052] BULK_LIMIT needs the key encumbered or maximum", async () => {
+    const target = "SELECTOR_TARGET_BULK_LIMIT";
+    expect(await violations("Selector", { target, key: "maximum" })).toEqual(
+      [],
+    );
+    for (const key of [{ key: "heavy" }, {}])
+      await expectOneViolation(
+        "Selector",
+        { target, ...key },
+        "selector.bulk_limit_key",
+      );
+  });
+
+  it("[MODEL-052] docs/model.md lists the matches and the bulk keys", () => {
+    const keys = docSubsection(readDoc("model.md"), "### `Selector.key`");
+    expectTokens(keys, [
+      "`SELECTOR_TARGET_BULK_LIMIT`",
+      "`encumbered` or `maximum`",
+      "`weapon`",
+      "`armor`",
+      "`SELECTOR_TARGET_AREA_DC`",
+      "both the attack and the damage",
+    ]);
+    expectLine(keys, ["weapon specialization", "isn't decided", "#ruling-033"]);
+  });
+
+  it.each(["area-burst", "area-burst-reach", "area-cone", "area-line"])(
+    "[MODEL-053] %s is valid",
+    expectValid,
+  );
+
+  it("[MODEL-053] an area needs only its shape, and any save or none", async () => {
+    const shape = "AREA_SHAPE_CONE";
+    expect(await violations("AreaStats", { shape })).toEqual([]);
+    expect(await valueNames("AreaShape")).toEqual([
+      "AREA_SHAPE_BURST",
+      "AREA_SHAPE_CONE",
+      "AREA_SHAPE_LINE",
+    ]);
+    expect(await valueNames("AreaSave")).toEqual([
+      "AREA_SAVE_REFLEX",
+      "AREA_SAVE_FORTITUDE",
+      "AREA_SAVE_WILL",
+      "AREA_SAVE_NONE",
+    ]);
+    await expectOneViolation("AreaStats", { size: 10 }, "shape");
+    await expectOneViolation(
+      "AreaStats",
+      { shape, save: "AREA_SAVE_UNSPECIFIED" },
+      "save",
+    );
+  });
+
+  it("[MODEL-053] a burst needs a radius or the weapon's reach", async () => {
+    const shape = "AREA_SHAPE_BURST";
+    for (const size of [{}, { sizeFromReach: false }])
+      await expectOneViolation(
+        "AreaStats",
+        { shape, ...size },
+        "area_stats.burst_size",
+      );
+    for (const size of [{ size: 10 }, { sizeFromReach: true }])
+      expect(await violations("AreaStats", { shape, ...size })).toEqual([]);
+    for (const other of ["AREA_SHAPE_CONE", "AREA_SHAPE_LINE"])
+      expect(await violations("AreaStats", { shape: other })).toEqual([]);
+  });
+
+  it("[MODEL-053] an area sets a size or takes the weapon's reach, not both", async () => {
+    for (const shape of [
+      "AREA_SHAPE_BURST",
+      "AREA_SHAPE_CONE",
+      "AREA_SHAPE_LINE",
+    ]) {
+      await expectOneViolation(
+        "AreaStats",
+        { shape, size: 10, sizeFromReach: true },
+        "area_stats.one_size",
+      );
+      for (const size of [
+        { size: 10 },
+        { size: 10, sizeFromReach: false },
+        { sizeFromReach: true },
+      ])
+        expect(await violations("AreaStats", { shape, ...size })).toEqual([]);
+    }
+  });
+
+  it("[MODEL-053] docs/model.md defines the area defaults", async () => {
+    const doc = docSubsection(readDoc("model.md"), "### Areas");
+    const fields = (await messageSchema("AreaStats")).fields;
+    expectTokens(doc, [
+      ...fields.map((f) => `\`${f.jsonName}\``),
+      "range increment",
+      "A burst must set `size` or `sizeFromReach`",
+      "Reflex",
+      "10 feet",
+      "5 feet",
+    ]);
+  });
+
+  it("[MODEL-056] every SlotKind has a valid fixture and a row in docs/model.md", async () => {
+    const slots = fixtureFiles("valid", "match").filter((f) =>
+      /\/slot-/.test(f),
+    );
+    const kinds = new Set<string>();
+    for (const f of slots) {
+      await expectValid(f.replace(/^.*\/|\.yaml$/g, ""));
+      kinds.add((loadYaml(f) as { value: { kind: string } }).value.kind);
+    }
+    const all = await valueNames("SlotKind");
+    expect([...kinds].sort()).toEqual([...all].sort());
+    const doc = docSubsection(readDoc("model.md"), "### Slots");
+    const fields = (await messageSchema("Slot")).fields;
+    expectTokens(
+      doc,
+      [...all, ...fields.map((f) => f.jsonName)].map((n) => `\`${n}\``),
+    );
+  });
+
+  it("[MODEL-056] a slot needs a slug id and a kind", async () => {
+    const kind = "SLOT_KIND_STORAGE";
+    await expectOneViolation("Slot", { id: "example-slot" }, "kind");
+    await expectOneViolation("Slot", { kind }, "id");
+    await expectOneViolation("Slot", { id: "Bad.Slug", kind }, "id");
+    await expectOneViolation(
+      "Slot",
+      { id: "example-slot", kind, standsFor: "ITEM_KIND_UNSPECIFIED" },
+      "stands_for",
+    );
+  });
+
+  it("[MODEL-018] the closure covers the ids and traits of matches and slots", () => {
+    const refs = new Set<string>();
+    const stray: string[] = [];
+    for (const name of ["weapon-match", "item-match", "slot-full"])
+      collectRefs(
+        (loadYaml(`valid/match/${name}.yaml`) as { value: Obj }).value,
+        "",
+        refs,
+        stray,
+      );
+    expect(stray).toEqual([]);
+    expect([...refs].sort()).toEqual([
+      "damage-type.example",
+      "item.example-blade",
+      "item.example-mount",
+      "item.example-scope",
+      "trait.example",
+      "trait.free-hand",
+      "trait.installed",
+      "trait.professional",
+      "weapon-group.example",
+    ]);
+  });
+});
+
+describe("items (MODEL-053, MODEL-054, MODEL-055)", () => {
+  const ITEM_FIXTURES: [string, string][] = [
+    ["MODEL-053", "weapon-two-modes"],
+    ["MODEL-053", "weapon-area-mode"],
+    ["MODEL-053", "weapon-trained-modes"],
+    ["MODEL-053", "launcher"],
+    ["MODEL-054", "grenade"],
+    ["MODEL-054", "natural-armor"],
+    ["MODEL-054", "variant-slots"],
+    ["MODEL-055", "container"],
+    ["MODEL-055", "briefcase-mount"],
+    ["MODEL-055", "shield-built-in-weapon"],
+    ["MODEL-055", "item-fields"],
+  ];
+  const itemBody = (name: string) =>
+    loadYaml(`valid/item/${name}.yaml`) as { message: string; value: Obj };
+  const violations = async (message: string, value: Obj) =>
+    protovalidateViolations(await messageSchema(message), value);
+  const jsonNames = async (message: string) =>
+    (await messageSchema(message)).fields.map((f) => `\`${f.jsonName}\``);
+
+  it.each(ITEM_FIXTURES)("[%s] %s is valid", async (_id, name) => {
+    const f = `valid/item/${name}.yaml`;
+    const r = await runFixture(f);
+    expect(
+      r.schemaOk && r.fromJsonOk && r.roundTripOk,
+      `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`,
+    ).toBe(true);
+    const { message, value } = itemBody(name);
+    expect(await violations(message, value), f).toEqual([]);
+    expect(await selectorProblems(value), f).toEqual([]);
+  });
+
+  it("[MODEL-055] the fixtures here cover every file and every item field", async () => {
+    expect(
+      fixtureFiles("valid", "item").map((f) => f.replace(/^.*\/|\.yaml$/g, "")),
+    ).toEqual(ITEM_FIXTURES.map(([, n]) => n).sort());
+    const set = new Set(
+      [
+        ...ITEM_FIXTURES.map(([, n]) => itemBody(n).value),
+        (loadYaml("valid/entity/item.yaml") as { value: { item: Obj } }).value
+          .item,
+      ].flatMap((v) => Object.keys(v)),
+    );
+    const fields = (await messageSchema("ItemBody")).fields;
+    expect(fields.map((f) => f.jsonName).filter((n) => !set.has(n))).toEqual(
+      [],
+    );
+  });
+
+  it("[MODEL-053] [MODEL-054] [MODEL-055] the item fields have their published names and numbers", async () => {
+    const numbers = async (message: string, from = 1) =>
+      (await messageSchema(message)).fields
+        .filter((f) => f.number >= from)
+        .map((f) => `${f.name} = ${f.number}`);
+    expect(await numbers("WeaponStats", 9)).toEqual([
+      "modes = 9",
+      "area = 10",
+      "launches = 11",
+    ]);
+    expect(await numbers("WeaponMode")).toEqual([
+      "id = 1",
+      "label = 2",
+      "damage = 3",
+      "group_id = 4",
+      "range = 5",
+      "traits = 6",
+      "area = 7",
+      "when = 8",
+      "magazine = 9",
+      "expend = 10",
+    ]);
+    expect(await numbers("Launches")).toEqual(["items = 1", "actions = 2"]);
+    expect(await numbers("ItemVariant", 4)).toEqual([
+      "weapon = 4",
+      "armor = 5",
+      "shield = 6",
+      "bulk = 7",
+      "effects = 8",
+      "slots = 9",
+      "built_in = 10",
+      "traits = 11",
+    ]);
+    expect(await numbers("ArmorStats", 9)).toEqual([
+      "allowed_beside = 9",
+      "exclusive = 10",
+    ]);
+    expect(await numbers("ShieldStats", 5)).toEqual([
+      "speed_penalty = 5",
+      "cover_ac_bonus = 6",
+    ]);
+    expect(await numbers("Price", 3)).toEqual(["not_for_sale = 3"]);
+    expect(await numbers("ItemBody", 10)).toEqual([
+      "slots = 10",
+      "installs_into = 11",
+      "install_host = 12",
+      "exclusive_groups = 13",
+      "upgrades_apply_to = 14",
+      "built_in = 15",
+      "augmentation = 16",
+      "implant_exemption = 17",
+      "light_when_not_worn = 18",
+      "unit_size = 19",
+      "base_item_id = 20",
+      "base_grade = 21",
+      "strike_when = 22",
+    ]);
+    expect(await numbers("BuiltIn")).toEqual([
+      "id = 1",
+      "item_id = 2",
+      "grade = 3",
+      "presets = 4",
+    ]);
+    expect(await numbers("ImplantExemption")).toEqual([
+      "when = 1",
+      "copies = 2",
+      "grades = 3",
+    ]);
+  });
+
+  it("[MODEL-053] two modes of a weapon can't share an id", async () => {
+    const weapon = (...ids: string[]) => ({
+      category: "WEAPON_CATEGORY_SIMPLE",
+      modes: ids.map((id) => ({ id, label: "Example" })),
+    });
+    await expectOneViolation(
+      "WeaponStats",
+      weapon("example-mode", "example-mode"),
+      "weapon_stats.mode_ids_unique",
+    );
+    expect(await violations("WeaponStats", weapon("first", "second"))).toEqual(
+      [],
+    );
+    await expectOneViolation(
+      "WeaponMode",
+      { id: "Bad.Slug", label: "Example" },
+      "id",
+    );
+  });
+
+  it("[MODEL-054] an item that isn't for sale has no amount", async () => {
+    for (const amount of [{ credits: 10 }, { credits: 0 }, { upb: 1 }]) {
+      await expectOneViolation(
+        "Price",
+        { notForSale: true, ...amount },
+        "price.not_for_sale",
+      );
+      expect(
+        await violations("Price", { notForSale: false, ...amount }),
+      ).toEqual([]);
+      expect(await violations("Price", amount)).toEqual([]);
+    }
+    expect(await violations("Price", { notForSale: true })).toEqual([]);
+  });
+
+  it("[MODEL-054] only exclusive armor lists what can be worn beside it", async () => {
+    const category = "ARMOR_CATEGORY_MEDIUM";
+    const allowedBeside = { itemIds: ["item.example-suit"] };
+    for (const exclusive of [{}, { exclusive: false }])
+      await expectOneViolation(
+        "ArmorStats",
+        { category, allowedBeside, ...exclusive },
+        "armor_stats.allowed_beside_needs_exclusive",
+      );
+    expect(
+      await violations("ArmorStats", { category, exclusive: true }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-053] a weapon only a trained character can configure has `when` on every mode", () => {
+    const { weapon } = itemBody("weapon-trained-modes").value as {
+      weapon: { area?: Obj; modes: { area?: Obj; when?: Obj }[] };
+    };
+    expect(weapon.area).toBeUndefined();
+    expect(weapon.modes.map((m) => m.area !== undefined)).toEqual([
+      true,
+      false,
+    ]);
+    for (const { when } of weapon.modes)
+      expect(when).toEqual(weapon.modes[0]?.when);
+    expect(weapon.modes[0]?.when).toBeDefined();
+  });
+
+  it("[MODEL-054] an item lists each grade once", async () => {
+    const tactical = { grade: "ITEM_GRADE_TACTICAL" };
+    await expectOneViolation(
+      "ItemBody",
+      { variants: [tactical, { ...tactical, level: 2 }] },
+      "item_body.variant_grades_unique",
+    );
+    expect(
+      await violations("ItemBody", {
+        variants: [tactical, { grade: "ITEM_GRADE_ADVANCED" }],
+      }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-054] a variant has its own slots, built-in parts and traits", async () => {
+    const variant = { grade: "ITEM_GRADE_TACTICAL" };
+    const slot = (id: string) => ({ id, kind: "SLOT_KIND_UPGRADE" });
+    const part = (id: string) => ({ id, itemId: "item.example" });
+    await expectOneViolation(
+      "ItemVariant",
+      { ...variant, slots: [slot("same"), slot("same")] },
+      "item_variant.slot_ids_unique",
+    );
+    await expectOneViolation(
+      "ItemVariant",
+      { ...variant, builtIn: [part("same"), part("same")] },
+      "item_variant.built_in_ids_unique",
+    );
+    const own = {
+      slots: [slot("first"), slot("second")],
+      builtIn: [part("first"), part("second")],
+    };
+    const grade = { ...own, traits: [{ name: "example" }] };
+    expect(
+      await violations("ItemBody", {
+        ...own,
+        variants: [
+          { ...variant, ...grade },
+          { grade: "ITEM_GRADE_ADVANCED", ...grade },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-055] slots and built-in parts have unique ids", async () => {
+    const slots = (...ids: string[]) => ({
+      slots: ids.map((id) => ({ id, kind: "SLOT_KIND_STORAGE" })),
+    });
+    const parts = (...ids: string[]) => ({
+      builtIn: ids.map((id) => ({ id, itemId: "item.example" })),
+    });
+    await expectOneViolation(
+      "ItemBody",
+      slots("same", "same"),
+      "item_body.slot_ids_unique",
+    );
+    await expectOneViolation(
+      "ItemBody",
+      parts("same", "same"),
+      "item_body.built_in_ids_unique",
+    );
+    expect(
+      await violations("ItemBody", {
+        ...slots("first", "second"),
+        ...parts("first", "second"),
+      }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-056] a shield has no upgrade slot of its own at any grade", async () => {
+    const upgrade = [{ id: "upgrade", kind: "SLOT_KIND_UPGRADE" }];
+    const shield = { hardness: 5, hp: 20 };
+    const grade = "ITEM_GRADE_TACTICAL";
+    const weapon = { category: "WEAPON_CATEGORY_SIMPLE", upgradeSlots: 1 };
+    const armor = { category: "ARMOR_CATEGORY_MEDIUM", upgradeSlots: 1 };
+    for (const body of [
+      { shield, slots: upgrade },
+      { shield, variants: [{ grade, slots: upgrade }] },
+      { slots: upgrade, variants: [{ grade, shield }] },
+      { shield, weapon },
+      { shield, armor },
+      { shield, variants: [{ grade, weapon }] },
+      { shield, variants: [{ grade, armor }] },
+      { weapon, variants: [{ grade, shield }] },
+      { variants: [{ grade, armor, shield }] },
+    ])
+      await expectOneViolation(
+        "ItemBody",
+        body,
+        "item_body.shield_upgrade_slot",
+      );
+    for (const body of [
+      { slots: upgrade },
+      { shield, slots: [{ id: "pocket", kind: "SLOT_KIND_STORAGE" }] },
+      { shield, installsInto: ["SLOT_KIND_UPGRADE"] },
+      { shield, builtIn: [{ id: "blade", itemId: "item.example" }] },
+      { shield, weapon: { ...weapon, upgradeSlots: 0 } },
+      { shield, armor: { category: armor.category } },
+      { weapon, variants: [{ grade, armor }] },
+    ])
+      expect(await violations("ItemBody", body)).toEqual([]);
+  });
+
+  const area = { shape: "AREA_SHAPE_CONE" };
+  const slot = { id: "example-slot", kind: "SLOT_KIND_STORAGE" };
+  const mode = { id: "example-mode", label: "Example mode" };
+  it.each<[string, string, Obj, string, number]>([
+    ["[MODEL-051]", "WeaponMatch", {}, "hands", 0],
+    ["[MODEL-051]", "ItemMatch", {}, "max_level", 0],
+    ["[MODEL-051]", "ItemMatch", {}, "max_price", 0],
+    ["[MODEL-053]", "WeaponMode", mode, "range", 0],
+    ["[MODEL-053]", "WeaponMode", mode, "magazine", 0],
+    ["[MODEL-053]", "WeaponMode", mode, "expend", 0],
+    ["[MODEL-053]", "AreaStats", area, "size", 1],
+    ["[MODEL-053]", "AreaStats", area, "actions", 1],
+    ["[MODEL-053]", "Launches", {}, "actions", 1],
+    ["[MODEL-054]", "ShieldStats", {}, "speed_penalty", 0],
+    ["[MODEL-054]", "ShieldStats", {}, "cover_ac_bonus", 0],
+    ["[MODEL-055]", "ItemBody", {}, "unit_size", 1],
+    ["[MODEL-055]", "ImplantExemption", {}, "copies", 1],
+    ["[MODEL-056]", "Slot", slot, "count", 1],
+    ["[MODEL-056]", "Slot", slot, "max_items", 1],
+    ["[MODEL-056]", "Slot", slot, "wield_hands", 0],
+    ["[MODEL-059]", "ModifyItem", { items: {} }, "die", 1],
+    ["[MODEL-059]", "ModifyItem", { items: {} }, "die_steps", 1],
+    ["[MODEL-059]", "ModifyItem", { items: {} }, "dice", 1],
+    ["[MODEL-059]", "ExtraDamage", { die: 6 }, "dice", 1],
+    ["[MODEL-059]", "ExtraDamage", { dice: 1 }, "die", 1],
+    ["[MODEL-059]", "ArmorChange", {}, "dex_cap", 0],
+    ["[MODEL-059]", "ArmorChange", {}, "check_penalty", 0],
+    ["[MODEL-059]", "ArmorChange", {}, "speed_penalty", 0],
+    ["[MODEL-059]", "ShieldChange", {}, "cover_ac_bonus", 0],
+    ["[MODEL-060]", "ArmorStrength", {}, "reduce_worn_bulk", 0],
+  ])(
+    "%s %s with %j: the least %s is %i",
+    async (_id, message, value, field, least) => {
+      await expectOneViolation(
+        message,
+        { ...value, [field]: least - 1 },
+        field,
+      );
+      expect(await violations(message, { ...value, [field]: least })).toEqual(
+        [],
+      );
+    },
+  );
+
+  it("[MODEL-055] a built-in part names its item, and ids and enums are checked", async () => {
+    await expectOneViolation("BuiltIn", { id: "example-part" }, "item_id");
+    for (const [message, value, at] of [
+      ["BuiltIn", { id: "example-part", itemId: "Bad" }, "item_id"],
+      ["BuiltIn", { id: "Bad.Slug", itemId: "item.example" }, "id"],
+      [
+        "BuiltIn",
+        {
+          id: "example-part",
+          itemId: "item.example",
+          grade: "ITEM_GRADE_UNSPECIFIED",
+        },
+        "grade",
+      ],
+      ["ImplantExemption", { grades: ["ITEM_GRADE_UNSPECIFIED"] }, "grades[0]"],
+      ["ItemBody", { baseItemId: "Bad" }, "base_item_id"],
+      ["ItemBody", { baseGrade: "ITEM_GRADE_UNSPECIFIED" }, "base_grade"],
+      [
+        "ItemBody",
+        { installsInto: ["SLOT_KIND_UNSPECIFIED"] },
+        "installs_into[0]",
+      ],
+      ["ItemBody", { exclusiveGroups: ["Bad Group"] }, "exclusive_groups[0]"],
+    ] as [string, Obj, string][])
+      await expectOneViolation(message, value, at);
+  });
+
+  it("[MODEL-018] the closure covers the ids and traits of items", () => {
+    const refs = new Set<string>();
+    const stray: string[] = [];
+    for (const [, name] of ITEM_FIXTURES)
+      collectRefs(itemBody(name).value, "", refs, stray);
+    expect(stray).toEqual([]);
+    const got = [...refs];
+    for (const ref of [
+      "item.example-ram",
+      "item.example-base",
+      "item.example-suit",
+      "weapon-group.example-other",
+      "damage-type.example-other",
+      "trait.example",
+      "trait.example-grenade",
+    ])
+      expect(got).toContain(ref);
+  });
+
+  it("[MODEL-053] docs/model.md defines weapon modes and launchers", async () => {
+    const doc = docSubsection(
+      readDoc("model.md"),
+      "### Weapon modes and launchers",
+    );
+    expectTokens(doc, [
+      ...(await jsonNames("WeaponMode")),
+      ...(await jsonNames("Launches")),
+      "base statistics apply",
+      "both with the same `when`",
+      "Unset means two",
+    ]);
+  });
+
+  it("[MODEL-054] docs/model.md defines variants, armor, shields and prices", async () => {
+    const doc = readDoc("model.md");
+    expectTokens(docSubsection(doc, "### Variants"), [
+      "`weapon`",
+      "`armor`",
+      "`shield`",
+      "`bulk`",
+      "`effects`",
+      "`slots`",
+      "`builtIn`",
+      "`traits`",
+      "null space chamber",
+      "handwraps",
+      "the same slot or part",
+      "separate scopes",
+      "means the same choice",
+      "every grade the item's entry prints, the lowest included",
+    ]);
+    expectTokens(docSubsection(doc, "### Armor and shields"), [
+      "`ArmorStats.exclusive`",
+      "`ArmorStats.allowedBeside`",
+      "`ShieldStats.speedPenalty`",
+      "`ShieldStats.coverAcBonus`",
+      "`Price.notForSale`",
+    ]);
+  });
+
+  it("[MODEL-055] docs/model.md defines the item fields, built-in parts and exemptions", async () => {
+    const doc = readDoc("model.md");
+    const added = (await messageSchema("ItemBody")).fields
+      .filter((f) => f.number >= 10)
+      .map((f) => `\`${f.jsonName}\``);
+    expectTokens(docSubsection(doc, "### Item fields"), added);
+    expectTokens(
+      docSubsection(doc, "### Built-in parts"),
+      await jsonNames("BuiltIn"),
+    );
+    expectTokens(
+      docSubsection(doc, "### Implant exemption"),
+      await jsonNames("ImplantExemption"),
+    );
+  });
+
+  it("[MODEL-055] docs/model.md lists the trait value forms", () => {
+    const doc = docSubsection(readDoc("model.md"), "### Trait values");
+    expectLine(doc, ["`thrown`", "`volley`", "`reach`", "whole feet"]);
+    expectLine(doc, ["`two-hand`", "`deadly`", "`fatal`", "`d10`"]);
+    expectLine(doc, [
+      "`bulwark`",
+      "`hefty`",
+      "`tracking`",
+      "`resilient`",
+      "A number, without a sign",
+    ]);
+    expectLine(doc, ["`professional`", "skill"]);
+    expectTokens(doc, ["display text"]);
+  });
+});
+
+describe("gear effects (MODEL-057 to MODEL-062)", () => {
+  const GEAR_FIXTURES: [string, string][] = [
+    ["MODEL-057", "configured-weapon"],
+    ["MODEL-057", "separate-weapon"],
+    ["MODEL-057", "flare"],
+    ["MODEL-057", "free-implant"],
+    ["MODEL-057", "own-shield"],
+    ["MODEL-057", "owned-item-choice"],
+    ["MODEL-057", "turret-in-rig"],
+    ["MODEL-057", "weapon-kind-choice"],
+    ["MODEL-057", "weapon-mount"],
+    ["MODEL-058", "worn-armor-slot"],
+    ["MODEL-058", "every-item-slot"],
+    ["MODEL-058", "larger-pouch"],
+    ["MODEL-059", "die-step"],
+    ["MODEL-059", "launcher-second-attack"],
+    ["MODEL-059", "armor-trait-upgrade"],
+    ["MODEL-060", "armor-mirror"],
+    ["MODEL-060", "fewer-hands"],
+    ["MODEL-060", "hand-count"],
+    ["MODEL-060", "size-step"],
+    ["MODEL-060", "starting-wealth"],
+    ["MODEL-060", "bulk-maximum"],
+    ["MODEL-060", "container-ignored-bulk"],
+    ["MODEL-060", "augmentation-limit"],
+    ["MODEL-062", "wielding-heavy"],
+    ["MODEL-062", "implant-present"],
+    ["MODEL-062", "free-hands"],
+    ["MODEL-062", "three-hands"],
+    ["MODEL-062", "no-heavy-armor"],
+    ["MODEL-062", "size-storage"],
+    ["MODEL-062", "while-held"],
+    ["MODEL-062", "weapon-dice-damage"],
+    ["MODEL-062", "resilience"],
+  ];
+  /** The messages these effects use: each field is set in some fixture. */
+  const GEAR_MESSAGES = [
+    "GrantEntity",
+    "GrantPlace",
+    "WeaponConfig",
+    "ChoiceFilter",
+    "GrantSlot",
+    "ModifyItem",
+    "ExtraDamage",
+    "ArmorChange",
+    "ShieldChange",
+    "WeaponFamiliarity",
+    "ArmorFamiliarity",
+    "MirrorProficiency",
+    "GrantHands",
+    "SetSize",
+    "ArmorStrength",
+  ];
+  const gear = (name: string) =>
+    loadYaml(`valid/gear/${name}.yaml`) as { message: string; value: Obj };
+  const violations = async (message: string, value: Obj) =>
+    protovalidateViolations(await messageSchema(message), value);
+  const jsonNames = async (message: string, from = 1) =>
+    (await messageSchema(message)).fields
+      .filter((f) => f.number >= from)
+      .map((f) => `\`${f.jsonName}\``);
+  const numbers = async (message: string, from = 1) =>
+    (await messageSchema(message)).fields
+      .filter((f) => f.number >= from)
+      .map((f) => `${f.name} = ${f.number}`);
+  const values = async (name: string, from = 0) =>
+    (await enumSchema(name)).values
+      .filter((v) => v.number >= from)
+      .map((v) => `${v.name} = ${v.number}`);
+  const items = { itemIds: ["item.example"] };
+
+  it.each(GEAR_FIXTURES)("[%s] %s is valid", async (_id, name) => {
+    const f = `valid/gear/${name}.yaml`;
+    const r = await runFixture(f);
+    expect(
+      r.schemaOk && r.fromJsonOk && r.roundTripOk,
+      `${f}: ${r.schemaErrors} ${r.fromJsonError ?? ""}`,
+    ).toBe(true);
+    const { message, value } = gear(name);
+    expect(await violations(message, value), f).toEqual([]);
+    expect(await selectorProblems(value), f).toEqual([]);
+  });
+
+  it("[MODEL-057] [MODEL-058] [MODEL-059] [MODEL-060] the fixtures cover every file and every field", async () => {
+    expect(
+      fixtureFiles("valid", "gear").map((f) => f.replace(/^.*\/|\.yaml$/g, "")),
+    ).toEqual(GEAR_FIXTURES.map(([, n]) => n).sort());
+    const set = new Set<string>();
+    const visit = (schema: DescMessage, value: Obj) => {
+      for (const f of schema.fields) {
+        const v = value[f.jsonName];
+        if (v === undefined) continue;
+        set.add(`${schema.name}.${f.name}`);
+        if (f.message)
+          for (const x of Array.isArray(v) ? v : [v])
+            if (typeof x === "object") visit(f.message, x as Obj);
+      }
+    };
+    for (const f of [
+      ...fixtureFiles("valid", "gear"),
+      ...fixtureFiles("valid", "effect"),
+    ]) {
+      const { message, value } = loadYaml(f) as ReturnType<typeof gear>;
+      visit(await messageSchema(message), value);
+    }
+    const unset: string[] = [];
+    for (const m of GEAR_MESSAGES)
+      for (const f of (await messageSchema(m)).fields)
+        if (!set.has(`${m}.${f.name}`) && f.name !== "tradition_id")
+          unset.push(`${m}.${f.name}`);
+    expect(unset).toEqual([]);
+  });
+
+  it("[MODEL-059] the armor feat reaches only light, medium and heavy armor, and gives the trait only to removable armor", () => {
+    const categories = [
+      "ARMOR_CATEGORY_LIGHT",
+      "ARMOR_CATEGORY_MEDIUM",
+      "ARMOR_CATEGORY_HEAVY",
+    ];
+    const effects = gear("armor-trait-upgrade").value.effects as {
+      modifyItem: { items: Obj };
+    }[];
+    expect(effects.map((e) => e.modifyItem.items)).toEqual([
+      { armor: [{ categories, traits: [{ name: "bulwark" }] }] },
+      { armor: [{ categories, removable: true }] },
+    ]);
+  });
+
+  it("[MODEL-057] item grants and item choices have their published names and numbers", async () => {
+    expect(await numbers("GrantEntity", 5)).toEqual([
+      "state = 5",
+      "grade = 6",
+      "invested = 7",
+      "place = 8",
+      "separate = 9",
+      "implant_exempt = 10",
+      "charge = 11",
+      "weapon_config = 12",
+    ]);
+    expect(await numbers("GrantPlace")).toEqual([
+      "body = 1",
+      "item_id = 2",
+      "slot = 3",
+    ]);
+    expect(await numbers("WeaponConfig")).toEqual([
+      "damage_type_choice = 1",
+      "group_choice = 2",
+      "traits_choice = 3",
+    ]);
+    expect(await numbers("ChoiceFilter", 9)).toEqual([
+      "item = 9",
+      "owned = 10",
+      "min_rank = 11",
+    ]);
+    expect(await numbers("ChoiceOption", 5)).toEqual(["trait = 5"]);
+    expect(await values("ItemState")).toEqual([
+      "ITEM_STATE_UNSPECIFIED = 0",
+      "ITEM_STATE_WORN = 1",
+      "ITEM_STATE_HELD = 2",
+      "ITEM_STATE_WIELDED = 3",
+      "ITEM_STATE_CARRIED = 4",
+      "ITEM_STATE_IMPLANTED = 5",
+      "ITEM_STATE_ELSEWHERE = 6",
+    ]);
+    expect(await values("ItemCharge")).toEqual([
+      "ITEM_CHARGE_UNSPECIFIED = 0",
+      "ITEM_CHARGE_FREE = 1",
+      "ITEM_CHARGE_FREE_FIRST_INSTANCE = 2",
+    ]);
+  });
+
+  it("[MODEL-058] [MODEL-059] [MODEL-060] the gear effects have their published names and numbers", async () => {
+    expect(await numbers("Effect", 27)).toEqual([
+      "grant_slot = 27",
+      "modify_item = 28",
+      "weapon_familiarity = 29",
+      "armor_familiarity = 30",
+      "mirror_proficiency = 31",
+      "grant_hands = 32",
+      "set_size = 33",
+      "armor_strength = 34",
+    ]);
+    const published: Record<string, string[]> = {
+      GrantSlot: ["slot = 1", "body = 2", "worn_armor = 3", "items = 4"],
+      ModifyItem: [
+        "items = 1",
+        "remove_traits = 2",
+        "add_traits = 3",
+        "traits_choice = 4",
+        "die = 5",
+        "die_steps = 6",
+        "dice = 7",
+        "damage_type_id = 8",
+        "group_id = 9",
+        "range_bonus = 10",
+        "extra_damage = 11",
+        "armor = 12",
+        "shield = 13",
+        "bulk = 14",
+        "grade = 15",
+        "ignore_kickback_penalty = 16",
+        "allow_area_strike = 17",
+        "full_range_auto_fire = 18",
+        "area = 19",
+        "strike_when = 20",
+      ],
+      ExtraDamage: [
+        "dice = 1",
+        "die = 2",
+        "value = 3",
+        "damage_type_id = 4",
+        "persistent = 5",
+      ],
+      ArmorChange: [
+        "category = 1",
+        "ac_bonus_increase = 2",
+        "dex_cap = 3",
+        "check_penalty = 4",
+        "speed_penalty = 5",
+        "strength_requirement = 6",
+      ],
+      ShieldChange: ["cover_ac_bonus = 1"],
+      WeaponFamiliarity: ["weapon = 1"],
+      ArmorFamiliarity: ["armor = 1"],
+      MirrorProficiency: [
+        "from = 1",
+        "to = 2",
+        "min_rank = 3",
+        "class_features_only = 4",
+      ],
+      GrantHands: ["add = 1", "set = 2", "max_bulk = 3", "hold_only = 4"],
+      SetSize: ["size = 1", "steps = 2", "limit = 3"],
+      ArmorStrength: [
+        "penalty_alternatives = 1",
+        "bonus = 2",
+        "reduce_worn_bulk = 3",
+      ],
+    };
+    for (const [m, want] of Object.entries(published))
+      expect(await numbers(m), m).toEqual(want);
+  });
+
+  it("[MODEL-061] [MODEL-062] the body fields, terms, refs and activation have their published names and numbers", async () => {
+    expect(await numbers("AncestryBody", 7)).toEqual(["hands = 7"]);
+    expect(await numbers("ProgressionBody", 10)).toEqual([
+      "implant_limit = 10",
+      "invested_limit = 11",
+      "unarmed_attack_ids = 12",
+    ]);
+    expect(await numbers("VariantBody")).toEqual(["removes_item_bonuses = 1"]);
+    expect(await numbers("Term", 7)).toEqual([
+      "items = 7",
+      "states = 8",
+      "size = 9",
+    ]);
+    expect(await values("TermKind", 16)).toEqual([
+      "TERM_KIND_GEAR = 16",
+      "TERM_KIND_SIZE = 17",
+    ]);
+    expect(await values("RefKind", 8)).toEqual([
+      "REF_KIND_FREE_HANDS = 8",
+      "REF_KIND_HANDS = 9",
+      "REF_KIND_WEAPON_DICE = 10",
+      "REF_KIND_TRACKING = 11",
+      "REF_KIND_RESILIENCE = 12",
+    ]);
+    expect(await values("Activation", 6)).toEqual([
+      "ACTIVATION_WHILE_HELD = 6",
+    ]);
+  });
+
+  it("[MODEL-057] a filter's item fields need the kind item, and its item match reads no choice", async () => {
+    for (const set of [
+      { owned: true },
+      { item: { kinds: ["ITEM_KIND_WEAPON"] } },
+      { minRank: "PROFICIENCY_RANK_TRAINED" },
+    ]) {
+      for (const kind of [{ kind: "ENTITY_KIND_FEAT" }, {}])
+        await expectOneViolation(
+          "ChoiceFilter",
+          { ...kind, ...set },
+          "choice_filter.item_fields_need_item_kind",
+        );
+      expect(
+        await violations("ChoiceFilter", { kind: "ENTITY_KIND_ITEM", ...set }),
+      ).toEqual([]);
+    }
+    expect(
+      await violations("ChoiceFilter", {
+        kind: "ENTITY_KIND_FEAT",
+        owned: false,
+      }),
+    ).toEqual([]);
+    await expectOneViolation(
+      "ChoiceFilter",
+      {
+        kind: "ENTITY_KIND_ITEM",
+        item: { weapon: [{ fromChoice: "example-choice" }] },
+      },
+      "choice_filter.item_from_choice",
+    );
+  });
+
+  it("[MODEL-057] a grant's place names one host", async () => {
+    await expectOneViolation("GrantPlace", { slot: "example-slot" }, "host");
+    await expectOneViolation("GrantPlace", { body: false }, "body");
+    await expectOneViolation("GrantPlace", { itemId: "Bad" }, "item_id");
+    await expectOneViolation(
+      "GrantPlace",
+      { body: true, slot: "Bad.Slug" },
+      "slot",
+    );
+    expect(await violations("GrantPlace", { body: true })).toEqual([]);
+  });
+
+  it("[MODEL-057] beside a place, a grant's state is only wielded or carried", async () => {
+    const entityId = "item.example-blaster";
+    const places = [
+      { body: true },
+      { itemId: "item.example-rig", slot: "example-slot" },
+    ];
+    for (const place of places) {
+      for (const state of ["WORN", "HELD", "IMPLANTED", "ELSEWHERE"])
+        await expectOneViolation(
+          "GrantEntity",
+          { entityId, state: `ITEM_STATE_${state}`, place },
+          "grant_entity.state_in_place",
+        );
+      for (const state of ["WIELDED", "CARRIED"])
+        expect(
+          await violations("GrantEntity", {
+            entityId,
+            state: `ITEM_STATE_${state}`,
+            place,
+          }),
+        ).toEqual([]);
+      expect(await violations("GrantEntity", { entityId, place })).toEqual([]);
+    }
+    for (const state of ["WORN", "HELD", "IMPLANTED", "ELSEWHERE"])
+      expect(
+        await violations("GrantEntity", {
+          entityId,
+          state: `ITEM_STATE_${state}`,
+        }),
+      ).toEqual([]);
+  });
+
+  it("[MODEL-058] GrantSlot names exactly one target", async () => {
+    const slot = { id: "example-slot", kind: "SLOT_KIND_UPGRADE" };
+    await expectOneViolation("GrantSlot", { slot }, "target");
+    await expectOneViolation("GrantSlot", { slot, body: false }, "body");
+    await expectOneViolation(
+      "GrantSlot",
+      { slot, wornArmor: false },
+      "worn_armor",
+    );
+    const both = checkBoth(await messageSchema("GrantSlot"), "GrantSlot", {
+      slot,
+      body: true,
+      wornArmor: true,
+    });
+    expect(both.fromJsonOk).toBe(false);
+  });
+
+  it("[MODEL-059] ModifyItem needs a match", async () => {
+    await expectOneViolation("ModifyItem", { die: 8 }, "items");
+  });
+
+  it("[MODEL-059] ModifyItem sets the die or raises it, not both", async () => {
+    await expectOneViolation(
+      "ModifyItem",
+      { items, die: 8, dieSteps: 1 },
+      "modify_item.die_or_steps",
+    );
+    expect(await violations("ModifyItem", { items, die: 8 })).toEqual([]);
+    expect(await violations("ModifyItem", { items, dieSteps: 1 })).toEqual([]);
+  });
+
+  it("[MODEL-059] a grade change doesn't match by host or installed items", async () => {
+    const grade = "ITEM_GRADE_TACTICAL";
+    for (const match of [
+      { host: true },
+      { levelAtMostHost: true },
+      { gradeAtMostHost: true },
+      { hasInstalledIds: ["item.example"] },
+      { weapon: [{ range: "WEAPON_RANGE_MELEE" }, { host: true }] },
+    ]) {
+      await expectOneViolation(
+        "ModifyItem",
+        { items: match, grade },
+        "modify_item.grade_match",
+      );
+      expect(await violations("ModifyItem", { items: match, die: 8 })).toEqual(
+        [],
+      );
+    }
+    expect(
+      await violations("ModifyItem", {
+        items: { host: false, weapon: [{ range: "WEAPON_RANGE_MELEE" }] },
+        grade,
+      }),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-059] extra damage has dice of one size, a value, or both", async () => {
+    const value = { constant: 1 };
+    for (const bad of [
+      {},
+      { persistent: true },
+      { dice: 1 },
+      { die: 6 },
+      { dice: 1, value },
+      { die: 6, value },
+    ])
+      await expectOneViolation("ExtraDamage", bad, "extra_damage.amount");
+    for (const good of [
+      { dice: 1, die: 6 },
+      { value },
+      { dice: 1, die: 6, value },
+    ])
+      expect(await violations("ExtraDamage", good)).toEqual([]);
+  });
+
+  it("[MODEL-060] GrantHands names an amount, and can't set less than none", async () => {
+    await expectOneViolation("GrantHands", { holdOnly: true }, "amount");
+    await expectOneViolation("GrantHands", { set: -1 }, "set");
+    expect(await violations("GrantHands", { set: 0 })).toEqual([]);
+    expect(await violations("GrantHands", { add: -1 })).toEqual([]);
+  });
+
+  it("[MODEL-060] SetSize names a size, or steps with their limit", async () => {
+    const limit = "SIZE_SMALL";
+    await expectOneViolation("SetSize", {}, "to");
+    await expectOneViolation(
+      "SetSize",
+      { steps: -1 },
+      "set_size.steps_need_limit",
+    );
+    await expectOneViolation(
+      "SetSize",
+      { size: "SIZE_TINY", limit },
+      "set_size.steps_need_limit",
+    );
+    expect(await violations("SetSize", { steps: -1, limit })).toEqual([]);
+  });
+
+  it("[MODEL-061] an ancestry can have no hands", async () => {
+    expect(await violations("AncestryBody", { hands: 0 })).toEqual([]);
+    await expectOneViolation("AncestryBody", { hands: -1 }, "hands");
+    await expectOneViolation(
+      "ProgressionBody",
+      { unarmedAttackIds: ["Bad"] },
+      "unarmed_attack_ids[0]",
+    );
+  });
+
+  it("[MODEL-062] gear and size terms carry their own fields and no others do", async () => {
+    const term = "Term";
+    await expectOneViolation(
+      term,
+      { kind: "TERM_KIND_GEAR" },
+      "term.items_matches",
+    );
+    await expectOneViolation(
+      term,
+      { kind: "TERM_KIND_SELF_TRAIT", value: "example", items },
+      "term.items_matches",
+    );
+    await expectOneViolation(
+      term,
+      { kind: "TERM_KIND_SIZE" },
+      "term.size_matches",
+    );
+    await expectOneViolation(
+      term,
+      { kind: "TERM_KIND_GEAR", items, size: "SIZE_SMALL" },
+      "term.size_matches",
+    );
+    await expectOneViolation(
+      term,
+      {
+        kind: "TERM_KIND_SIZE",
+        size: "SIZE_SMALL",
+        states: ["ITEM_STATE_WORN"],
+      },
+      "term.states_need_gear",
+    );
+    await expectOneViolation(
+      term,
+      { kind: "TERM_KIND_GEAR", items, states: ["ITEM_STATE_UNSPECIFIED"] },
+      "states[0]",
+    );
+    expect(await violations(term, { kind: "TERM_KIND_GEAR", items })).toEqual(
+      [],
+    );
+  });
+
+  it("[MODEL-002] the gear effects reject *_UNSPECIFIED and malformed ids", async () => {
+    const slot = { id: "example-slot", kind: "SLOT_KIND_UPGRADE" };
+    const entityId = "item.example";
+    for (const [message, value, at] of [
+      ["GrantEntity", { entityId, state: "ITEM_STATE_UNSPECIFIED" }, "state"],
+      ["GrantEntity", { entityId, grade: "ITEM_GRADE_UNSPECIFIED" }, "grade"],
+      [
+        "GrantEntity",
+        { entityId, charge: "ITEM_CHARGE_UNSPECIFIED" },
+        "charge",
+      ],
+      ["WeaponConfig", { damageTypeChoice: "Bad.Slug" }, "damage_type_choice"],
+      ["WeaponConfig", { groupChoice: "Bad.Slug" }, "group_choice"],
+      ["WeaponConfig", { traitsChoice: "Bad.Slug" }, "traits_choice"],
+      [
+        "ChoiceFilter",
+        { kind: "ENTITY_KIND_ITEM", minRank: "PROFICIENCY_RANK_UNSPECIFIED" },
+        "min_rank",
+      ],
+      ["GrantSlot", { slot: { ...slot, id: "Bad" }, body: true }, "slot.id"],
+      ["ModifyItem", { items, traitsChoice: "Bad.Slug" }, "traits_choice"],
+      ["ModifyItem", { items, damageTypeId: "Bad" }, "damage_type_id"],
+      ["ModifyItem", { items, groupId: "Bad" }, "group_id"],
+      ["ModifyItem", { items, grade: "ITEM_GRADE_UNSPECIFIED" }, "grade"],
+      [
+        "ExtraDamage",
+        { value: { constant: 1 }, damageTypeId: "Bad" },
+        "damage_type_id",
+      ],
+      ["ArmorChange", { category: "ARMOR_CATEGORY_UNSPECIFIED" }, "category"],
+      [
+        "MirrorProficiency",
+        {
+          from: { target: "SELECTOR_TARGET_PERCEPTION" },
+          to: { target: "SELECTOR_TARGET_AC" },
+          minRank: "PROFICIENCY_RANK_UNSPECIFIED",
+        },
+        "min_rank",
+      ],
+      ["SetSize", { size: "SIZE_UNSPECIFIED" }, "size"],
+      ["SetSize", { steps: 1, limit: "SIZE_UNSPECIFIED" }, "limit"],
+      [
+        "ArmorStrength",
+        { penaltyAlternatives: ["ATTRIBUTE_UNSPECIFIED"] },
+        "penalty_alternatives[0]",
+      ],
+    ] as [string, Obj, string][])
+      await expectOneViolation(message, value, at);
+  });
+
+  it("[MODEL-018] the closure covers the ids and traits of the gear effects", () => {
+    const refs = new Set<string>();
+    const stray: string[] = [];
+    for (const f of [
+      ...fixtureFiles("valid", "gear"),
+      ...fixtureFiles("valid", "effect"),
+      "valid/entity/progression.yaml",
+    ])
+      collectRefs((loadYaml(f) as { value: Obj }).value, "", refs, stray);
+    expect(stray).toEqual([]);
+    const got = [...refs];
+    for (const ref of [
+      "item.example-forged-weapon",
+      "item.example-shield",
+      "item.example-rig",
+      "item.example-jaws",
+      "item.example-fist",
+      "damage-type.example-other",
+      "weapon-group.example",
+      "trait.sweep",
+      "trait.reach",
+      "trait.two-hand",
+      "trait.bulwark",
+    ])
+      expect(got).toContain(ref);
+  });
+
+  it("[MODEL-057] [MODEL-058] docs/model.md defines item grants, item choices and granted slots", async () => {
+    const doc = readDoc("model.md");
+    const grants = docSubsection(doc, "### Item grants");
+    expectTokens(grants, [
+      ...(await jsonNames("GrantEntity", 5)),
+      ...(await jsonNames("GrantPlace")),
+      ...(await jsonNames("WeaponConfig")),
+      "`ChoiceOption.trait`",
+    ]);
+    const { values: charges } = await enumSchema("ItemCharge");
+    expectTokens(
+      grants,
+      charges.slice(1).map((v) => `\`${v.name}\``),
+    );
+    const { values: states } = await enumSchema("ItemState");
+    for (const v of states.slice(1)) expectLine(grants, ["|", `\`${v.name}\``]);
+    expectLine(grants, [
+      "In any other slot of the body",
+      "`ITEM_STATE_IMPLANTED`",
+      "`ITEM_STATE_WIELDED`",
+      "`ITEM_STATE_WORN`",
+    ]);
+    expectTokens(
+      docSubsection(doc, "### Item choices"),
+      await jsonNames("ChoiceFilter", 9),
+    );
+    expectTokens(
+      docSubsection(doc, "### Granted slots"),
+      await jsonNames("GrantSlot"),
+    );
+  });
+
+  it("[MODEL-059] docs/model.md defines ModifyItem and the order it applies in", async () => {
+    const doc = docSubsection(readDoc("model.md"), "### Changes to items");
+    for (const m of [
+      "ModifyItem",
+      "ExtraDamage",
+      "ArmorChange",
+      "ShieldChange",
+    ])
+      expectTokens(doc, await jsonNames(m));
+    expectLine(doc, [
+      "`removeTraits`",
+      "`addTraits`",
+      "`traitsChoice`",
+      "then",
+    ]);
+    expectLine(doc, ["one step", "d12"]);
+  });
+
+  it("[MODEL-060] [MODEL-061] docs/model.md defines what changes a character's use of gear", async () => {
+    const doc = docSubsection(
+      readDoc("model.md"),
+      "### What a character can do with gear",
+    );
+    for (const m of [
+      "WeaponFamiliarity",
+      "ArmorFamiliarity",
+      "MirrorProficiency",
+      "GrantHands",
+      "SetSize",
+      "ArmorStrength",
+    ])
+      expectTokens(doc, [`\`${m}\``, ...(await jsonNames(m))]);
+    expectTokens(doc, [
+      "`AncestryBody.hands`",
+      "`ProgressionBody.implantLimit`",
+      "`ProgressionBody.investedLimit`",
+      "`ProgressionBody.unarmedAttackIds`",
+      "`VariantBody.removesItemBonuses`",
+    ]);
+  });
+
+  it("[MODEL-062] docs/model.md defines the activations, gear terms and gear refs", async () => {
+    const doc = readDoc("model.md");
+    const activations = docSubsection(doc, "### Activations");
+    for (const v of (await enumSchema("Activation")).values.slice(1))
+      expectLine(activations, ["|", `\`${v.name}\``]);
+    expectLine(activations, [
+      "`ACTIVATION_WHILE_EQUIPPED`",
+      "implanted",
+      "`ITEM_STATE_ELSEWHERE`",
+    ]);
+    expectLine(activations, [
+      "prerequisite",
+      "`ACTIVATION_WHILE_EQUIPPED`",
+      "not `ACTIVATION_PASSIVE`",
+    ]);
+    expect(activations).toContain("#ruling-057");
+    const terms = docSubsection(doc, "### `Term.value`");
+    expectLine(terms, ["`TERM_KIND_GEAR`", "`items`"]);
+    expectLine(terms, ["`TERM_KIND_SIZE`", "`size`"]);
+    const refs = docSubsection(doc, "### `Ref`");
+    for (const v of (await enumSchema("RefKind")).values.slice(8))
+      expectLine(refs, ["|", `\`${v.name}\``]);
+    expectTokens(docSubsection(doc, "### Gear terms"), [
+      "`items`",
+      "`states`",
+      "`choiceId`",
+      "`TERM_KIND_GEAR`",
+      "`TERM_KIND_SIZE`",
+      "unverified",
+    ]);
+  });
+
+  it.each<[string, string, string[]]>([
+    [
+      "[MODEL-051]",
+      "## Matches, slots and areas",
+      [
+        'The lists inside a match are any-of, the fields of one match combine as "and", and an unset field matches anything',
+      ],
+    ],
+    [
+      "[MODEL-051]",
+      "### Fields shared by the matches",
+      ["one whose `baseItemId` is listed"],
+    ],
+    [
+      "[MODEL-051]",
+      "### `WeaponMatch`",
+      ["Empty means every weapon and no unarmed attack"],
+    ],
+    [
+      "[MODEL-051]",
+      "### `WeaponMatch`",
+      ["judged for each Strike: a thrown Strike is ranged"],
+    ],
+    [
+      "[MODEL-051]",
+      "### `WeaponMatch`",
+      ["`range` then reads the weapon's printed type"],
+    ],
+    [
+      "[MODEL-051]",
+      "### `WeaponMatch`",
+      [
+        "Damage types, groups and traits match the weapon's base statistics or any of its modes",
+      ],
+    ],
+    ["[MODEL-051]", "### `ArmorMatch`", ["only armor that can be taken off"]],
+    [
+      "[MODEL-051]",
+      "### `ArmorMatch`",
+      [
+        "| `categories`",
+        "Empty matches armor of every category, a flight suit included",
+        "an effect that needs armor worn lists light, medium and heavy",
+        "[names the worn state](#gear-terms)",
+        "#ruling-042",
+      ],
+    ],
+    [
+      "[MODEL-051]",
+      "### `ArmorMatch`",
+      [
+        "| `removable`",
+        "A flight suit can be taken off, so it matches unless `categories` leaves it out",
+        "#ruling-041",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "Armor Ace needs light, medium or heavy armor, so both matches list those categories",
+        "A flight suit is none of these, worn alone or over a Plated Vesk's scales, so it never gains bulwark",
+        "The second match also asks for `removable` armor",
+        "#ruling-041",
+        "#ruling-042",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### `Selector.key`",
+      [
+        "Wearing armor means light, medium or heavy armor",
+        "decides only whether other effects and rules that ask for it apply",
+        "own statistics (check penalty, Speed penalty), traits and installed upgrades always apply while it is worn, whatever its category",
+        "a rescue suit",
+      ],
+    ],
+    [
+      "[MODEL-052]",
+      "### `Selector.key`",
+      [
+        "A character is unarmored when no armor counts for AC, or when the armor that counts for AC is in the unarmored category, such as a flight suit",
+        "`SELECTOR_TARGET_UNARMORED` modifiers apply in both cases",
+        "A flight suit worn over armor that counts for AC, such as a Plated Vesk's scales, leaves the character armored",
+        "#ruling-042",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### `Term.value`",
+      [
+        "| `TERM_KIND_ARMOR_CATEGORY`",
+        "the category of the armor that counts for AC, and `ARMOR_CATEGORY_UNARMORED` when none does",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Gear terms",
+      [
+        "An effect that needs the character to be wearing armor",
+        "`ARMOR_CATEGORY_LIGHT`, `ARMOR_CATEGORY_MEDIUM` and `ARMOR_CATEGORY_HEAVY`",
+        "and names `states: [ITEM_STATE_WORN]`",
+        "Without `categories` a flight suit matches too",
+        "without `states` so does armor that is only carried",
+      ],
+    ],
+    [
+      "[MODEL-058]",
+      "### Granted slots",
+      [
+        "the armor that counts for AC, a flight suit included when it is that armor",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "## Core formulas",
+      [
+        "capped by the `dexCap` of the armor that counts for AC",
+        "`ARMOR_CATEGORY_UNARMORED` when no armor counts",
+        "`SELECTOR_TARGET_UNARMORED` modifiers count only while the character is unarmored",
+      ],
+    ],
+    [
+      "[MODEL-051]",
+      "### `ItemMatch`",
+      [
+        "A Bulk bound compares the Bulk the item prints",
+        "whatever size it is made for and without the 1 Bulk armor adds when carried",
+      ],
+    ],
+    [
+      "[MODEL-052]",
+      "### `Selector.key`",
+      ["`SELECTOR_TARGET_STRIKE_DAMAGE` doesn't reach area attacks"],
+    ],
+    [
+      "[MODEL-052]",
+      "### `Selector.key`",
+      [
+        "An operative is expert in martial guns, but a Striker is only trained in them and stays expert in simple guns",
+      ],
+    ],
+    [
+      "[MODEL-052]",
+      "### `Selector.key`",
+      [
+        "A modifier on `SELECTOR_TARGET_UNARMED` applies to both the attack and the damage of unarmed Strikes",
+      ],
+    ],
+    [
+      "[MODEL-053]",
+      "### Weapon modes and launchers",
+      ["When a weapon has no mode left, its base statistics apply."],
+    ],
+    [
+      "[MODEL-053]",
+      "### Weapon modes and launchers",
+      ["A weapon or mode with `area` makes only that area attack"],
+    ],
+    [
+      "[MODEL-053]",
+      "### Weapon modes and launchers",
+      [
+        "adds none when another mode already gives a Strike with the same damage",
+      ],
+    ],
+    [
+      "[MODEL-053]",
+      "### Weapon modes and launchers",
+      ["makes no Strike and no area attack without a grenade"],
+    ],
+    [
+      "[MODEL-053]",
+      "### Areas",
+      [
+        "A grenade fired from a launcher uses the launcher's range, tracking bonus and number of actions. Its area, damage, traits and other effects are the grenade's",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      "### Variants",
+      ["each replace the item's own when set, whole and not field by field"],
+    ],
+    [
+      "[MODEL-054]",
+      "### Variants",
+      ["Unset, or an empty list, keeps the item's"],
+    ],
+    [
+      "[MODEL-054]",
+      "### Variants",
+      [
+        "The same id in two grades, or in a grade and the item, means the same slot or part, so what is installed there stays",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      "### Armor and shields",
+      ["a shield has no upgrade slots at any grade"],
+    ],
+    [
+      "[MODEL-056]",
+      "### Slots",
+      [
+        "A shield has no such slot at any grade; a weapon built into a shield has its own",
+      ],
+    ],
+    [
+      "[MODEL-056]",
+      "### Slots",
+      [
+        "`capacityBulk` with the size the container is made for, `ignoredBulk` with the character's. A slot in the body isn't made for a size and keeps both printed numbers",
+      ],
+    ],
+    [
+      "[MODEL-056]",
+      "### Slots",
+      [
+        "A slot whose printed `ignoredBulk` equals its whole printed `capacityBulk` is an extradimensional space",
+        "its content counts only toward its own capacity",
+        "its slot sets neither `ignoredBulk` nor `bulkIncluded`",
+      ],
+    ],
+    [
+      "[MODEL-056]",
+      "### Slots",
+      ["it takes what a host of this `ItemKind` takes"],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      ["it is the first one in application order"],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      [
+        "granted copies with the same item, grade and configured choices are one item",
+      ],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      [
+        "only the first instance of a repeatable feat gives its item for free, and only an item of level 1 or lower",
+      ],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      ["`state`", "wielded for an unarmed attack, which takes no hand"],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      ["`ITEM_STATE_WIELDED`", "An unarmed attack takes no hand"],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item choices",
+      ["a pick of one stands and is flagged as unverified"],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item choices",
+      ["A filter that names a `rarity` still limits the picks to it"],
+    ],
+    [
+      "[MODEL-058]",
+      "### Granted slots",
+      [
+        "A granted slot replaces an earlier slot of the same target with the same `Slot.id`, and what is in that slot stays there.",
+      ],
+    ],
+    [
+      "[MODEL-058]",
+      "### Granted slots",
+      [
+        "An item that fits only one slot kind goes into a granted slot of that kind as into any other",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "what they add is added up, and of several that replace the same value the last one wins",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "matched for each Strike and each mode",
+        "reaches a thrown analog weapon only when it is thrown",
+        "changes only that mode",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "`when` reads play state is situational",
+        "lines that name the condition",
+        "as a note",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "On a granted item it changes the statistics, never which `effects`, `slots`, `builtIn` or `traits` the item has",
+        "A bought item takes everything from the new grade.",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "Its name is the effect's `label`, or the entity's name when that is unset",
+      ],
+    ],
+    [
+      "[MODEL-060]",
+      "### What a character can do with gear",
+      ["A weapon moves one category at most"],
+    ],
+    [
+      "[MODEL-060]",
+      "### What a character can do with gear",
+      ["so a Tiny ancestry stays Tiny"],
+    ],
+    [
+      "[MODEL-060]",
+      "### What a character can do with gear",
+      ["for the check penalty, the Speed penalty and the ponderous trait"],
+    ],
+    [
+      "[MODEL-060]",
+      "### What a character can do with gear",
+      ["to a minimum of 1"],
+    ],
+    [
+      "[MODEL-060]",
+      "### What a character can do with gear",
+      [
+        "The Striker operative is expert in simple guns and trained in martial guns",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "`ACTIVATION_PASSIVE`",
+        "An item's passive effects apply in every state but `ITEM_STATE_ELSEWHERE`.",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      ["only a passive effect can meet a prerequisite"],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      ["`ACTIVATION_WHILE_HELD`", "While the item is held or wielded."],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "`ACTIVATION_WHILE_EQUIPPED`",
+        "While the item is worn, held, wielded, carried or implanted.",
+      ],
+    ],
+    ["[MODEL-062]", "### Activations", ["`invested` is a flag, not a state"]],
+    [
+      "[MODEL-062]",
+      "### Gear terms",
+      ["With `states` empty, every state but `ITEM_STATE_ELSEWHERE` counts."],
+    ],
+    [
+      "[MODEL-062]",
+      "### Gear terms",
+      [
+        "a gear term or `TERM_KIND_ARMOR_CATEGORY`, or reads `REF_KIND_FREE_HANDS`",
+        "#ruling-060",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Gear terms",
+      [
+        "A passive effect reads the size and hands",
+        "from before its own place in the order",
+        "prerequisites and later stages read the final ones",
+      ],
+    ],
+    [
+      "[MODEL-051]",
+      "### `ItemMatch`",
+      [
+        "| `gradeAtMostHost`",
+        "It doesn't match when the item or its host has no grade",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      "### Variants",
+      [
+        "An item whose grade isn't given has the lowest its `variants` list",
+        "else its `baseGrade`, when set",
+        "else `ITEM_GRADE_COMMERCIAL` for a weapon, armor or shield, and none for any other item",
+      ],
+    ],
+    [
+      "[MODEL-055]",
+      "### Built-in parts",
+      ["| `id`", "unique within its `builtIn` list"],
+    ],
+    [
+      "[MODEL-055]",
+      "### Built-in parts",
+      ["| `grade`", "Unset means the item's default grade"],
+    ],
+    ["[MODEL-056]", "### Slots", ["| `id`", "unique within its `slots` list"]],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      ["| `grade`", "Unset means the item's default grade"],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "one that depends on the character's gear",
+        "an item the character file replaces",
+        "a grade variant with its own effects",
+        "an item that is `ITEM_STATE_ELSEWHERE` or on a companion",
+        "behind a gear term, `TERM_KIND_ARMOR_CATEGORY` or `REF_KIND_FREE_HANDS`",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "one whose own text says it can't",
+        "No `ACTIVATION_WHILE_*` effect meets a prerequisite",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### `Ref`",
+      [
+        "| `REF_KIND_TRACKING`",
+        "`choiceId` names a `ChoiceSet` of the same entity",
+        "the weapon picked there",
+        "Unset, it reads the attack's weapon",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### `Ref`",
+      ["| `REF_KIND_RESILIENCE`", "the armor that counts for AC"],
+    ],
+    [
+      "[MODEL-053]",
+      "### Areas",
+      ["| `size`", "It excludes `sizeFromReach`, for every shape"],
+    ],
+    [
+      "[MODEL-054]",
+      "### Variants",
+      ["lists every grade", "the lowest included, each grade once"],
+    ],
+    [
+      "[MODEL-054]",
+      "### Armor and shields",
+      [
+        "| `ShieldStats.hp`",
+        "Unset when the shield's entry prints no Hit Points",
+        "whether or not it is implanted",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      "### Armor and shields",
+      ["A shield implanted in the body can be raised and takes no hand"],
+    ],
+    ["[MODEL-054]", "### Armor and shields", ["A price of 0 is normally free"]],
+    [
+      "[MODEL-056]",
+      "### Armor and shields",
+      [
+        "a shield has no upgrade slots at any grade",
+        "`upgradeSlots` above 0 in the item's `weapon` or `armor`",
+      ],
+    ],
+    [
+      "[MODEL-055]",
+      "### Item fields",
+      [
+        "`installHost` and a slot's `accepts`",
+        "before any `ModifyItem`",
+        "still fits after removing the trait its host needs",
+      ],
+    ],
+    [
+      "[MODEL-055]",
+      "### Item fields",
+      [
+        "among the items `upgradesApplyTo` matches",
+        "an unarmed attack counts as a melee weapon in the brawling group with light Bulk",
+      ],
+    ],
+    ["[MODEL-055]", "### Item fields", ["any other item counts as itself"]],
+    [
+      "[MODEL-055]",
+      "### Item fields",
+      ["needs neither a category nor `includeUnarmed` to match the attack"],
+    ],
+    [
+      "[MODEL-055]",
+      "### Item fields",
+      [
+        "a match for ranged weapons never matches it",
+        "even when the attack itself is ranged",
+      ],
+    ],
+    [
+      "[MODEL-055]",
+      "### Item fields",
+      ["Its damage types and traits are its own"],
+    ],
+    [
+      "[MODEL-055]",
+      "### Item fields",
+      [
+        "`WeaponMatch.hands` reads the hands the attack itself prints",
+        "although wielding it takes no hand",
+      ],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      [
+        "it has the state of that host",
+        "A weapon installed in an item can attack while that item is worn or wielded, but not while it is only held",
+        "One in a slot with `wieldHands` can attack only while it is deployed and so wielded itself, even when its host is only held",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      ["| `area`", "only its `shape` and `size` are read on a launcher"],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "| `area`",
+        "A cone or line starts from the character, and its `size` replaces the launcher's range",
+        "a burst is placed within that range",
+      ],
+    ],
+  ])("%s docs/model.md states, in %s, %j", (_id, heading, tokens) => {
+    const section = heading.startsWith("### ") ? docSubsection : docSection;
+    expectLine(section(readDoc("model.md"), heading), tokens);
+  });
+
+  it.each<[string, string[]]>([
+    [
+      "[MODEL-051]",
+      ["damage types, groups and traits match the base statistics or any mode"],
+    ],
+    [
+      "[MODEL-051]",
+      [
+        "`grade_at_most_host` doesn't match when the item or its host has no grade",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      [
+        "an item whose grade isn't given has the lowest one listed",
+        "else its `base_grade`, when set",
+        "else commercial for a weapon, armor or shield, and none for any other item",
+      ],
+    ],
+    ["[MODEL-055]", ["each with ids unique within its list"]],
+    ["[MODEL-056]", ["`item_body.shield_upgrade_slot`"]],
+    ["[MODEL-056]", ["an `id` unique within its list"]],
+    ["[MODEL-057]", ["`grade` is its grade (unset, the default of MODEL-054)"]],
+    [
+      "[MODEL-057]",
+      ["`ITEM_STATE_ELSEWHERE` means it is owned but not on the character"],
+    ],
+    [
+      "[MODEL-062]",
+      [
+        "an effect that depends on the character's gear",
+        "an item the character file replaces",
+        "a grade variant with its own effects",
+        "an item that is `ITEM_STATE_ELSEWHERE` or on a companion",
+        "an effect whose own text says it can't",
+        "no `ACTIVATION_WHILE_*` effect meets one",
+      ],
+    ],
+    ["[MODEL-057]", ["wielded for an unarmed attack, which takes no hand"]],
+    [
+      "[MODEL-051]",
+      [
+        "An `ArmorMatch` without `categories` matches armor of every category, a flight suit included",
+        "an effect that needs armor worn lists light, medium and heavy",
+        "its gear term names `states: [ITEM_STATE_WORN]`",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      [
+        "needs light, medium or heavy armor, so both of its matches list those categories",
+        "A flight suit is none of these, worn alone or over a Plated Vesk's scales, so it never gains bulwark",
+        "the match that gives the trait also asks for `removable` armor",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      [
+        "decides only whether other effects and rules that ask for it apply",
+        "own statistics (check penalty, Speed penalty), traits and installed upgrades always apply while it is worn, whatever its category",
+      ],
+    ],
+    [
+      "[MODEL-052]",
+      [
+        "A modifier on `UNARMORED` applies to AC while the character is unarmored",
+      ],
+    ],
+    [
+      "[MODEL-058]",
+      [
+        "the armor that counts for AC, a flight suit included when it is that armor",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      [
+        "reads the category of the armor that counts for AC, and unarmored when none does",
+        "A character is unarmored when no armor counts for AC, or when the armor that counts for AC is in the unarmored category, such as a flight suit",
+        "leaves the character armored",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      [
+        "matched for each Strike and each mode",
+        "reads play state is situational",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      [
+        "`ACTIVATION_PASSIVE`",
+        "`invested` is a flag",
+        "from before its own place in the order",
+      ],
+    ],
+    [
+      "[MODEL-051]",
+      ["a negative `hands`, `max_level` or `max_price` is rejected"],
+    ],
+    [
+      "[MODEL-053]",
+      [
+        "`area_stats.one_size`",
+        "an area's `size` and `actions` and a launcher's `actions` are at least 1",
+        "a mode's `range`, `magazine` and `expend` aren't negative",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      [
+        "each grade once (`item_body.variant_grades_unique`)",
+        "unlike 0, which is normally free",
+        "neither of them negative",
+        "an unset `hp` means its entry prints no Hit Points",
+        "whether or not it is implanted",
+      ],
+    ],
+    [
+      "[MODEL-055]",
+      [
+        "`tracking`, `resilient`",
+        "read the base item, before any `ModifyItem`",
+        "an unarmed attack among them as a melee weapon in the brawling group with light Bulk",
+        "and any other item as itself",
+        "needs neither a category nor `include_unarmed` to match such an attack",
+        "a match for ranged weapons never matches it, even when the attack itself is ranged",
+        "its damage types and traits are its own",
+        "`hands` reads the hands the attack itself prints, although wielding it takes no hand",
+        "`unit_size` and an exemption's `copies` are at least 1",
+      ],
+    ],
+    [
+      "[MODEL-056]",
+      [
+        "`upgrade_slots` above 0 in its weapon or armor statistics",
+        "`count` and `max_items` are at least 1",
+        "`wield_hands` isn't negative",
+      ],
+    ],
+    [
+      "[MODEL-057]",
+      [
+        "A weapon installed in an item can attack while that item is worn or wielded, but not while it is only held",
+        "One in a slot with `wield_hands` can attack only while it is deployed and so wielded itself, even when its host is only held",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      [
+        "only the `shape` and `size` are read",
+        "a cone or line starts from the character, and its `size` replaces the launcher's range",
+        "a burst is placed within that range",
+        "`die`, `die_steps` and `dice` are at least 1",
+        "`dex_cap`, `check_penalty`, `speed_penalty` and `cover_ac_bonus` aren't negative",
+      ],
+    ],
+    ["[MODEL-060]", ["`reduce_worn_bulk`, never negative,"]],
+    [
+      "[MODEL-062]",
+      [
+        "the weapon picked in the choice `choice_id` names",
+        "the armor that counts for AC",
+      ],
+    ],
+    [
+      "[MODEL-063]",
+      [
+        "the traits and the progression keep their rules names",
+        "the other entities have made-up names",
+      ],
+    ],
+  ])("%s the requirement states %j", (id, tokens) => {
+    expectTokens(requirement(id.slice(1, -1)), tokens);
+  });
 });

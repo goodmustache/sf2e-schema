@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-upgrade
+  kind: SLOT_KIND_UPGRADE

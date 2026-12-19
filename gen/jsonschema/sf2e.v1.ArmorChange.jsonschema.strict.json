@@ -1,0 +1,51 @@
+{
+  "$id": "sf2e.v1.ArmorChange.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Changes to armor statistics. `ac_bonus_increase` is added; every other field\n replaces the armor's own value. Penalties are positive, as in `ArmorStats`.",
+  "properties": {
+    "acBonusIncrease": {
+      "description": "Added to the armor's item bonus to AC, after the increase its grade gives.\n Several increases add up.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "category": {
+      "description": "Replaces the category.",
+      "enum": [
+        "ARMOR_CATEGORY_UNARMORED",
+        "ARMOR_CATEGORY_LIGHT",
+        "ARMOR_CATEGORY_MEDIUM",
+        "ARMOR_CATEGORY_HEAVY"
+      ],
+      "title": "Armor Category",
+      "type": "string"
+    },
+    "checkPenalty": {
+      "description": "Replaces the check penalty.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dexCap": {
+      "description": "Replaces the Dexterity cap.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "speedPenalty": {
+      "description": "Replaces the Speed penalty, in feet.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "strengthRequirement": {
+      "description": "Replaces the Strength modifier needed to avoid the check and speed penalties.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    }
+  },
+  "title": "Armor Change",
+  "type": "object"
+}

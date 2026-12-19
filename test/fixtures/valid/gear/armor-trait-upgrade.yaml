@@ -1,0 +1,43 @@
+# Sets the trait's value on light, medium or heavy armor that has it, then gives the trait to such armor that doesn't have it and can be taken off.
+message: Entity
+value:
+  id: feat.example-armor
+  name: Example Armor Feat
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: You make the most of armor.
+  feat:
+    level: 1
+    category: FEAT_CATEGORY_ANCESTRY
+  effects:
+    - id: better
+      activation: ACTIVATION_PASSIVE
+      modifyItem:
+        items:
+          armor:
+            - categories:
+                - ARMOR_CATEGORY_LIGHT
+                - ARMOR_CATEGORY_MEDIUM
+                - ARMOR_CATEGORY_HEAVY
+              traits:
+                - name: bulwark
+        removeTraits:
+          - name: bulwark
+        addTraits:
+          - name: bulwark
+            value: "4"
+    - id: gained
+      activation: ACTIVATION_PASSIVE
+      modifyItem:
+        items:
+          armor:
+            - categories:
+                - ARMOR_CATEGORY_LIGHT
+                - ARMOR_CATEGORY_MEDIUM
+                - ARMOR_CATEGORY_HEAVY
+              removable: true
+        addTraits:
+          - name: bulwark
+            value: "3"

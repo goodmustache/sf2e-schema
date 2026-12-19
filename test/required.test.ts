@@ -91,6 +91,19 @@ const TABLE = [
   "ArmorStats.category",
   "ItemVariant.grade",
   "Selector.target",
+  "Slot.id",
+  "Slot.kind",
+  "AreaStats.shape",
+  "WeaponMode.id",
+  "WeaponMode.label",
+  "BuiltIn.id",
+  "BuiltIn.itemId",
+  "GrantSlot.slot",
+  "ModifyItem.items",
+  "WeaponFamiliarity.weapon",
+  "ArmorFamiliarity.armor",
+  "MirrorProficiency.from",
+  "MirrorProficiency.to",
   "Term.kind",
   "Compare.lhs",
   "Compare.op",
@@ -192,6 +205,42 @@ const wholeWith = (body: string): Obj => ({
  * The samples set every required field and nothing that is required only for some kinds.
  */
 const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
+  Slot: {
+    sample: { id: "example-slot", kind: "SLOT_KIND_STORAGE" },
+    required: ["id", "kind"],
+  },
+  AreaStats: { sample: { shape: "AREA_SHAPE_CONE" }, required: ["shape"] },
+  WeaponMode: {
+    sample: { id: "example-mode", label: "Example" },
+    required: ["id", "label"],
+  },
+  BuiltIn: {
+    sample: { id: "example-part", itemId: "item.example" },
+    required: ["id", "itemId"],
+  },
+  GrantSlot: {
+    sample: {
+      slot: { id: "example-slot", kind: "SLOT_KIND_STORAGE" },
+      body: true,
+    },
+    required: ["slot"],
+  },
+  ModifyItem: {
+    sample: { items: { itemIds: ["item.example"] } },
+    required: ["items"],
+  },
+  WeaponFamiliarity: {
+    sample: { weapon: [{ itemIds: ["item.example"] }] },
+    required: ["weapon"],
+  },
+  ArmorFamiliarity: {
+    sample: { armor: [{ itemIds: ["item.example"] }] },
+    required: ["armor"],
+  },
+  MirrorProficiency: {
+    sample: { from: selector, to: selector },
+    required: ["from", "to"],
+  },
   Source: {
     sample: source,
     required: ["id", "title", "kind", "publisher", "license", "attribution"],

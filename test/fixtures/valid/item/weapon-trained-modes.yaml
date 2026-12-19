@@ -1,0 +1,47 @@
+# A weapon that only a trained character can configure: both modes have `when`, and the base is everyone else's Strike.
+message: ItemBody
+value:
+  hands: 2
+  weapon:
+    damage:
+      dice: 2
+      die: 8
+      damageTypeId: damage-type.example
+    range: 120
+    magazine: 10
+    expend: 1
+    category: WEAPON_CATEGORY_MARTIAL
+    modes:
+      - id: burst
+        label: Burst
+        area:
+          shape: AREA_SHAPE_BURST
+          size: 10
+        expend: 8
+        traits:
+          - name: example
+          - name: unwieldy
+        when:
+          term:
+            kind: TERM_KIND_PROFICIENCY_AT_LEAST
+            selector:
+              target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+              weapon:
+                itemIds:
+                  - item.example-cannon
+            rank: PROFICIENCY_RANK_TRAINED
+      - id: spike
+        label: Spike
+        damage:
+          dice: 2
+          die: 8
+          damageTypeId: damage-type.example-other
+        when:
+          term:
+            kind: TERM_KIND_PROFICIENCY_AT_LEAST
+            selector:
+              target: SELECTOR_TARGET_WEAPON_PROFICIENCY
+              weapon:
+                itemIds:
+                  - item.example-cannon
+            rank: PROFICIENCY_RANK_TRAINED

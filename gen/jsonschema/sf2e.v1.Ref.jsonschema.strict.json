@@ -18,7 +18,7 @@
       "type": "string"
     },
     "choiceId": {
-      "description": "Used when kind is REF_KIND_CHOICE.",
+      "description": "The ChoiceSet of the same entity that the ref reads: its picks with REF_KIND_CHOICE, the weapon\n picked there with REF_KIND_TRACKING.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
@@ -35,7 +35,12 @@
         "REF_KIND_ITEM_GRADE",
         "REF_KIND_ITEM_LEVEL",
         "REF_KIND_CONDITION_VALUE",
-        "REF_KIND_KEY_ATTRIBUTE_MODIFIER"
+        "REF_KIND_KEY_ATTRIBUTE_MODIFIER",
+        "REF_KIND_FREE_HANDS",
+        "REF_KIND_HANDS",
+        "REF_KIND_WEAPON_DICE",
+        "REF_KIND_TRACKING",
+        "REF_KIND_RESILIENCE"
       ],
       "title": "Ref Kind",
       "type": "string"

@@ -7,7 +7,8 @@
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Selector } from "./selector_pb.js";
-import type { EntityKind, ProficiencyRank } from "./common_pb.js";
+import type { EntityKind, ProficiencyRank, Size } from "./common_pb.js";
+import type { ItemMatch, ItemState } from "./match_pb.js";
 import type { Expr } from "./expr_pb.js";
 
 /**
@@ -94,9 +95,10 @@ export declare type Term = Message<"sf2e.v1.Term"> & {
 
   /**
    * The tested value; its format depends on `kind` (see docs/model.md,
-   * "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST. For
-   * TERM_KIND_CHOICE_EQUALS it is the picked entity id (see `choice_id`); for
-   * TERM_KIND_CHOICE_OPTION it is the picked option's slug.
+   * "Reference conventions"). Unused for TERM_KIND_PROFICIENCY_AT_LEAST,
+   * TERM_KIND_HAS_KIND, TERM_KIND_GEAR and TERM_KIND_SIZE, which have their own
+   * fields. For TERM_KIND_CHOICE_EQUALS it is the picked entity id (see
+   * `choice_id`); for TERM_KIND_CHOICE_OPTION it is the picked option's slug.
    *
    * @generated from field: string value = 2;
    */
@@ -120,6 +122,7 @@ export declare type Term = Message<"sf2e.v1.Term"> & {
    * The ChoiceSet whose pick is tested, for TERM_KIND_CHOICE_EQUALS and
    * TERM_KIND_CHOICE_OPTION. A local slug naming a ChoiceSet in the same
    * entity; `value` is the entity id (or option slug) the pick must equal.
+   * For TERM_KIND_GEAR, narrows the term to the owned item picked there.
    *
    * @generated from field: string choice_id = 5;
    */
@@ -132,6 +135,28 @@ export declare type Term = Message<"sf2e.v1.Term"> & {
    * @generated from field: sf2e.v1.EntityKind entity_kind = 6;
    */
   entityKind: EntityKind;
+
+  /**
+   * The items tested, for TERM_KIND_GEAR (and only then).
+   *
+   * @generated from field: sf2e.v1.ItemMatch items = 7;
+   */
+  items?: ItemMatch | undefined;
+
+  /**
+   * The states an item may be in, for TERM_KIND_GEAR. Empty means any state but
+   * ITEM_STATE_ELSEWHERE.
+   *
+   * @generated from field: repeated sf2e.v1.ItemState states = 8;
+   */
+  states: ItemState[];
+
+  /**
+   * The character's size, for TERM_KIND_SIZE (and only then).
+   *
+   * @generated from field: sf2e.v1.Size size = 9;
+   */
+  size: Size;
 };
 
 /**
@@ -225,6 +250,10 @@ export enum TermKind {
   WEAPON_CATEGORY = 9,
 
   /**
+   * Outside an attack, the category of the armor that counts for AC, and
+   * unarmored when none does. In a prerequisite it can't be checked, because it
+   * depends on what the character wears at the time.
+   *
    * @generated from enum value: TERM_KIND_ARMOR_CATEGORY = 10;
    */
   ARMOR_CATEGORY = 10,
@@ -253,6 +282,20 @@ export enum TermKind {
    * @generated from enum value: TERM_KIND_HAS_KIND = 15;
    */
   HAS_KIND = 15,
+
+  /**
+   * Whether an item the character has matches `Term.items` in one of `Term.states`.
+   *
+   * @generated from enum value: TERM_KIND_GEAR = 16;
+   */
+  GEAR = 16,
+
+  /**
+   * Whether the character has the size `Term.size`.
+   *
+   * @generated from enum value: TERM_KIND_SIZE = 17;
+   */
+  SIZE = 17,
 }
 
 /**

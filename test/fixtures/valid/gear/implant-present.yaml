@@ -1,0 +1,8 @@
+# An item counts in any state in which the character has it with them.
+message: Predicate
+value:
+  term:
+    kind: TERM_KIND_GEAR
+    items:
+      itemIds:
+        - item.example-jack

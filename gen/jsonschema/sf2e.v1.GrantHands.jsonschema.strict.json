@@ -1,0 +1,30 @@
+{
+  "$id": "sf2e.v1.GrantHands.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Changes how many hands the character has.",
+  "properties": {
+    "add": {
+      "description": "Negative takes hands away.",
+      "maximum": 2147483647,
+      "minimum": -2147483648,
+      "type": "integer"
+    },
+    "holdOnly": {
+      "description": "These hands hold, draw and stow items but don't wield them.",
+      "type": "boolean"
+    },
+    "maxBulk": {
+      "$ref": "sf2e.v1.Bulk.jsonschema.strict.json",
+      "description": "The most Bulk each of these hands takes. Unset means no limit."
+    },
+    "set": {
+      "description": "Replaces the number of hands.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "title": "Grant Hands",
+  "type": "object"
+}

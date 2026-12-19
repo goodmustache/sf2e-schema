@@ -1,0 +1,13 @@
+# A stronger unarmed attack of another damage type and group, with more range.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifyItem:
+    items:
+      itemIds:
+        - item.example-jaws
+    die: 8
+    dice: 2
+    damageTypeId: damage-type.example
+    groupId: weapon-group.example
+    rangeBonus: 10

@@ -1,0 +1,19 @@
+# A feat's own shield: an entity with the listed shield it copies behind it.
+message: Entity
+value:
+  id: item.example-scrap-shield
+  name: Example Scrap Shield
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_FULL
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: A shield of scrap.
+  item:
+    baseItemId: item.example-shield
+    price:
+      notForSale: true
+    shield:
+      acBonus: 2
+      hardness: 3
+      hp: 12
+      brokenThreshold: 6

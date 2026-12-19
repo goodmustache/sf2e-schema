@@ -1,0 +1,12 @@
+# A compartment in the character's own body.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSlot:
+    slot:
+      id: pouch
+      kind: SLOT_KIND_STORAGE
+      capacityBulk:
+        kind: BULK_KIND_VALUE
+        value: 1
+    body: true

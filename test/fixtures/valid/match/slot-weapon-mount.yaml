@@ -1,0 +1,4 @@
+message: Slot
+value:
+  id: example-weapon-mount
+  kind: SLOT_KIND_WEAPON_MOUNT

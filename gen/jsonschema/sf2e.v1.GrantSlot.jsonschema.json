@@ -1,0 +1,42 @@
+{
+  "$id": "sf2e.v1.GrantSlot.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Adds a slot to one target. A granted slot replaces an earlier slot of the same\n target with the same `Slot.id`.",
+  "patternProperties": {
+    "^(worn_armor)$": {
+      "description": "The armor that counts for the character's AC, a flight suit included when\n it is that armor.",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    }
+  },
+  "properties": {
+    "body": {
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
+    "items": {
+      "$ref": "sf2e.v1.ItemMatch.jsonschema.json",
+      "description": "Every item that matches."
+    },
+    "slot": {
+      "$ref": "sf2e.v1.Slot.jsonschema.json"
+    },
+    "wornArmor": {
+      "description": "The armor that counts for the character's AC, a flight suit included when\n it is that armor.",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "slot"
+  ],
+  "title": "Grant Slot",
+  "type": "object"
+}

@@ -1,0 +1,6 @@
+message: AreaStats
+value:
+  shape: AREA_SHAPE_BURST
+  size: 10
+  save: AREA_SAVE_FORTITUDE
+  actions: 1

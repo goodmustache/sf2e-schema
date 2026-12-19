@@ -1,0 +1,104 @@
+{
+  "$id": "sf2e.v1.ArmorStrength.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Changes how the character meets the Strength threshold of their armor.",
+  "patternProperties": {
+    "^(penalty_alternatives)$": {
+      "description": "Attributes that can also meet the threshold.",
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
+    "^(reduce_worn_bulk)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How much less Bulk worn armor has, to a minimum of 1, when the Strength\n modifier, with `bonus`, meets the threshold."
+    }
+  },
+  "properties": {
+    "bonus": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "Added to the Strength modifier when it is compared with the threshold."
+    },
+    "penaltyAlternatives": {
+      "description": "Attributes that can also meet the threshold.",
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
+    "reduceWornBulk": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "How much less Bulk worn armor has, to a minimum of 1, when the Strength\n modifier, with `bonus`, meets the threshold."
+    }
+  },
+  "title": "Armor Strength",
+  "type": "object"
+}

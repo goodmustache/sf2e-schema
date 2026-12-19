@@ -1,0 +1,11 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_SKILL
+      key: skill.example
+    bonusType: BONUS_TYPE_ITEM
+    value:
+      ref:
+        kind: REF_KIND_RESILIENCE

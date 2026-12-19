@@ -1,0 +1,11 @@
+# The feat's own shield gets lighter and one grade better.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifyItem:
+    items:
+      itemIds:
+        - item.example-scrap-shield
+    bulk:
+      kind: BULK_KIND_LIGHT
+    grade: ITEM_GRADE_TACTICAL

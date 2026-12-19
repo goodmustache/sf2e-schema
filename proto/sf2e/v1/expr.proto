@@ -4,6 +4,7 @@ edition = "2023";
 package sf2e.v1;
 
 import "buf/validate/validate.proto";
+import "sf2e/v1/annotation.proto";
 import "sf2e/v1/common.proto";
 
 // What a Ref reads.
@@ -18,6 +19,71 @@ enum RefKind {
   REF_KIND_CONDITION_VALUE = 6;
   // The modifier of the character's class key attribute.
   REF_KIND_KEY_ATTRIBUTE_MODIFIER = 7;
+  // The number of the character's hands that hold nothing. In a prerequisite it can't be checked,
+  // because it depends on what the character holds at the time.
+  REF_KIND_FREE_HANDS = 8 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Orocoran",
+          "Orocoran Ancestry Feats",
+          "1st Level",
+          "Quadrupedal Speed"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "what a character holds changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified (RULING-060)."}
+  ];
+  // The number of hands the character has.
+  REF_KIND_HANDS = 9 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "Standardized Ancestry Feats",
+        "Standardized Ancestry Feats",
+        "5th Level",
+        "Double Draw"
+      ]
+    }
+  }];
+  // The attack's number of weapon damage dice.
+  REF_KIND_WEAPON_DICE = 10 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "Legacy Ancestries",
+        "Dwarf",
+        "Dwarf Ancestry Feats",
+        "9th Level",
+        "Spacewyrm Slayer"
+      ]
+    }
+  }];
+  // The value of a weapon's tracking trait; 0 at the lowest grade. The weapon is the one picked in the
+  // choice `choice_id` names, or the attack's weapon when that is unset.
+  REF_KIND_TRACKING = 11 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Improving Equipment",
+        "Grades of Equipment"
+      ]
+    }
+  }];
+  // The value of the resilient trait of the armor that counts for AC; 0 at the lowest grade.
+  REF_KIND_RESILIENCE = 12 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Improving Equipment",
+        "Grades of Equipment"
+      ]
+    }
+  }];
 }
 
 // An arithmetic operator.
@@ -58,7 +124,8 @@ message Ref {
     defined_only: true
     not_in: [0]
   }];
-  // Used when kind is REF_KIND_CHOICE.
+  // The ChoiceSet of the same entity that the ref reads: its picks with REF_KIND_CHOICE, the weapon
+  // picked there with REF_KIND_TRACKING.
   string choice_id = 3 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
   // The entity the ref reads, for example the condition for
   // REF_KIND_CONDITION_VALUE. May be unset for other kinds.

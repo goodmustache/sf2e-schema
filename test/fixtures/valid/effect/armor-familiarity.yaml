@@ -1,0 +1,9 @@
+# Medium armor counts as light and heavy armor as medium for proficiency.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  armorFamiliarity:
+    armor:
+      - categories:
+          - ARMOR_CATEGORY_MEDIUM
+          - ARMOR_CATEGORY_HEAVY

@@ -1,0 +1,12 @@
+# Armor that is part of the body, with one suit that can be worn over it.
+message: ItemBody
+value:
+  armor:
+    acBonus: 3
+    dexCap: 1
+    checkPenalty: 2
+    category: ARMOR_CATEGORY_MEDIUM
+    exclusive: true
+    allowedBeside:
+      itemIds:
+        - item.example-suit

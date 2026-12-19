@@ -17,6 +17,10 @@
         }
       ]
     },
+    "^(allowed_beside)$": {
+      "$ref": "sf2e.v1.ArmorMatch.jsonschema.json",
+      "description": "The armor that can be worn over this armor although it is exclusive. Unset means none."
+    },
     "^(check_penalty)$": {
       "anyOf": [
         {
@@ -98,6 +102,10 @@
         }
       ]
     },
+    "allowedBeside": {
+      "$ref": "sf2e.v1.ArmorMatch.jsonschema.json",
+      "description": "The armor that can be worn over this armor although it is exclusive. Unset means none."
+    },
     "category": {
       "anyOf": [
         {
@@ -142,6 +150,10 @@
           "type": "string"
         }
       ]
+    },
+    "exclusive": {
+      "description": "True for armor that can't be taken off, such as scales or a shell. No other armor is worn with it.",
+      "type": "boolean"
     },
     "speedPenalty": {
       "anyOf": [

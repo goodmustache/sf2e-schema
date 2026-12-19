@@ -28,6 +28,18 @@
       },
       "type": "array"
     },
+    "implantLimit": {
+      "description": "How many implants a character can have, before `SELECTOR_TARGET_AUGMENTATION_LIMIT` modifiers.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "investedLimit": {
+      "description": "How many magic items a character can have invested.",
+      "exclusiveMaximum": 2147483648,
+      "minimum": 0,
+      "type": "integer"
+    },
     "level1FreeBoosts": {
       "maximum": 2147483647,
       "minimum": -2147483648,
@@ -55,6 +67,14 @@
     "startingWealth": {
       "$ref": "sf2e.v1.Price.jsonschema.strict.json",
       "description": "What a new level-1 character starts with."
+    },
+    "unarmedAttackIds": {
+      "description": "The unarmed attacks every character has, such as a fist.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "title": "Progression Body",

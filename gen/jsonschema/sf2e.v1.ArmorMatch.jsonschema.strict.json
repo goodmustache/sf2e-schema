@@ -1,0 +1,51 @@
+{
+  "$id": "sf2e.v1.ArmorMatch.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Picks armor. Its fields combine as they do in `WeaponMatch`.",
+  "properties": {
+    "categories": {
+      "description": "Empty matches armor of every category, a flight suit included. An effect\n that needs armor worn lists light, medium and heavy, and its gear term names\n ITEM_STATE_WORN.",
+      "items": {
+        "enum": [
+          "ARMOR_CATEGORY_UNARMORED",
+          "ARMOR_CATEGORY_LIGHT",
+          "ARMOR_CATEGORY_MEDIUM",
+          "ARMOR_CATEGORY_HEAVY"
+        ],
+        "title": "Armor Category",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "itemIds": {
+      "description": "Also matches an item based on a listed one (`ItemBody.base_item_id`).",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "removable": {
+      "description": "True matches only armor that can be taken off, which armor that is part of\n the body can't. A flight suit can, so it matches unless `categories` leaves\n it out.",
+      "type": "boolean"
+    },
+    "traits": {
+      "description": "A trait matches by name, and by value too when the value is set.",
+      "items": {
+        "$ref": "sf2e.v1.Trait.jsonschema.strict.json"
+      },
+      "type": "array"
+    },
+    "traitsMatch": {
+      "enum": [
+        "TRAIT_MODE_ANY",
+        "TRAIT_MODE_ALL"
+      ],
+      "title": "Trait Mode",
+      "type": "string"
+    }
+  },
+  "title": "Armor Match",
+  "type": "object"
+}

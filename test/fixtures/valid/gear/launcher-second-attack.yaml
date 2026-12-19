@@ -1,0 +1,12 @@
+# An upgrade that gives each grenade of its launcher a second attack.
+message: Effect
+value:
+  id: example-burst
+  activation: ACTIVATION_WHILE_EQUIPPED
+  label: Example Burst
+  modifyItem:
+    items:
+      host: true
+    area:
+      shape: AREA_SHAPE_CONE
+      size: 15

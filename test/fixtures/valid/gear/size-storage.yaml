@@ -1,0 +1,16 @@
+# Storage that is larger on a large character.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  when:
+    term:
+      kind: TERM_KIND_SIZE
+      size: SIZE_LARGE
+  grantSlot:
+    slot:
+      id: pouch
+      kind: SLOT_KIND_STORAGE
+      capacityBulk:
+        kind: BULK_KIND_VALUE
+        value: 2
+    body: true
