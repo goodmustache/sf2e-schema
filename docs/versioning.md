@@ -25,6 +25,17 @@ T's base paths from `actions/configure-pages`, "Delta is built with the schema's
 
 To run a channel by hand, start `publish.yml` with `channel` set to `delta` or `semver`. The workflow runs the tag's own `bun run guard`. In a tag cut with pnpm and Node (`v0.2.0`), that script calls `node`, which the workflow's `No node` stub refuses, so a rebuild of it fails at "Repo guard" with "node is not used here". That is by design: release 0.2.1 or later, and the rebuild picks the new tag.
 
+## Release scripts
+
+`.github/workflows/publish.yml` runs these ([specs/release.md](specs/release.md)); run them by hand only to debug a release.
+
+- `bun scripts/release.mjs plan ...`: which version to release.
+- `bun scripts/delta.mjs plan ...`: whether delta rebuilds; `--event schedule` needs `GH_REPO` and `GH_TOKEN`.
+- `bun scripts/build-site.mjs --channel <delta|semver> --commit <sha> --out <dir>`: a channel's site.
+- `bun scripts/pages.mjs --out <dir>`: assembles Pages from release assets; needs `GH_REPO` and `GH_TOKEN`.
+
+The site scripts need an absent or empty output directory.
+
 ## What each part of the version means
 
 | Bump      | When                                                                                     | Examples                                                                                      |
