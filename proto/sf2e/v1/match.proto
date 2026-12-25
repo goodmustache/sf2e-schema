@@ -114,8 +114,22 @@ enum ItemState {
       ]
     }
   }];
-  // Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect.
-  ITEM_STATE_ELSEWHERE = 6 [(enum_value_annotations) = {modelling_choice: "the book gives no rules for an item left behind; it stays in the character's inventory and changes nothing (RULING-021)."}];
+  // Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect. An invested one still
+  // counts toward the limit on invested items.
+  ITEM_STATE_ELSEWHERE = 6 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Investing Magic Items",
+          "Invest an Item"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "the book gives no general rules for the effects or the Bulk of an item left behind, so it stays in the character's inventory with neither; while it is still marked `invested`, it counts toward the limit on invested items, and so does an invested item in, installed in or built into it (RULING-021)."}
+  ];
 }
 
 // How a match combines its traits. Unset means `TRAIT_MODE_ANY`.

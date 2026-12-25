@@ -491,7 +491,8 @@ export enum ItemState {
   IMPLANTED = 5,
 
   /**
-   * Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect.
+   * Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect. An invested one still
+   * counts toward the limit on invested items.
    *
    * @generated from enum value: ITEM_STATE_ELSEWHERE = 6;
    */

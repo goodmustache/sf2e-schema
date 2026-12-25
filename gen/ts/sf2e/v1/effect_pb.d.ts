@@ -1811,6 +1811,10 @@ export declare const ArmorStrengthSchema: GenMessage<ArmorStrength>;
 /**
  * When an effect is in force.
  *
+ * An item is stowed when it is in a slot of kind SLOT_KIND_STORAGE, of an item or of the body, or in, installed in or
+ * built into a stowed item. Its state stays ITEM_STATE_CARRIED. What is in, installed in or built into an item at
+ * ITEM_STATE_ELSEWHERE is elsewhere too and not stowed, so none of its effects apply.
+ *
  * @generated from enum sf2e.v1.Activation
  */
 export enum Activation {

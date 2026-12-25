@@ -4213,6 +4213,9 @@ const MATCH_RULES: Record<string, string[]> = {
   "ItemState.ITEM_STATE_CARRIED": [
     "Player Core › Equipment › Carrying and Using Items",
   ],
+  "ItemState.ITEM_STATE_ELSEWHERE": [
+    "Player Core › Equipment › Magic Items › Investing Magic Items › Invest an Item",
+  ],
   "ItemState.ITEM_STATE_IMPLANTED": [
     "Player Core › Equipment › Augmentations › Implantation",
   ],
@@ -4361,6 +4364,23 @@ describe("rules citations (MODEL-033)", async () => {
       expect(got(name), name).toEqual(want);
   });
 
+  it("[MODEL-062] the generated comment of Activation defines stowed", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "..", "gen/ts/sf2e/v1/effect_pb.d.ts"),
+      "utf8",
+    );
+    const before = source.split("export enum Activation {")[0];
+    const comment = before
+      .slice(before.lastIndexOf("/**"))
+      .replaceAll(/\s+\*\s+/g, " ");
+    expect(comment).toContain(
+      "An item is stowed when it is in a slot of kind SLOT_KIND_STORAGE, of an item or of the body, or in, installed in or built into a stowed item.",
+    );
+    expect(comment).toContain(
+      "What is in, installed in or built into an item at ITEM_STATE_ELSEWHERE is elsewhere too and not stowed",
+    );
+  });
+
   it.each<[string, string[], string[]]>([
     [
       "ACTIVATION_PASSIVE",
@@ -4457,6 +4477,16 @@ describe("rules citations (MODEL-033)", async () => {
         "carried with no container is this schema's own state",
       ],
       ["Carrying and Using Items"],
+    ],
+    [
+      "MODEL-062",
+      "ItemState.ITEM_STATE_ELSEWHERE",
+      "021",
+      [
+        "the book gives no general rules for the effects or the Bulk of an item left behind",
+        "while it is still marked `invested`, it counts toward the limit on invested items, and so does an invested item in, installed in or built into it",
+      ],
+      ["Invest an Item"],
     ],
   ])(
     "[%s] the annotations of %s say where it departs from the book",
@@ -6810,9 +6840,16 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-062]",
       "### Activations",
       [
-        "in a slot of kind `SLOT_KIND_STORAGE`, of an item or of the body, or in or installed in a stowed item",
+        "in a slot of kind `SLOT_KIND_STORAGE`, of an item or of the body, or in, installed in or built into a stowed item",
         "stays `ITEM_STATE_CARRIED`",
-        "still counts toward `ProgressionBody.investedLimit`",
+        "What is in, installed in or built into an item at `ITEM_STATE_ELSEWHERE`, at any depth, is elsewhere too and not stowed, so none of its effects apply.",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "An item that is still marked `invested` counts toward `ProgressionBody.investedLimit` in any state, so while it is stowed or elsewhere too.",
       ],
     ],
     [
@@ -6834,14 +6871,6 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
         "the same toggle id in two of them is the same toggle",
       ],
     ],
-    [
-      "[MODEL-054]",
-      "### Armor and shields",
-      [
-        "| `ShieldStats.speedPenalty`",
-        "the printed penalty as a positive number, before other changes.",
-      ],
-    ],
     ...["ArmorStats.checkPenalty", "ArmorStats.speedPenalty"].map(
       (field): [string, string, string[]] => [
         "[MODEL-054]",
@@ -6852,6 +6881,14 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
         ],
       ],
     ),
+    [
+      "[MODEL-054]",
+      "### Armor and shields",
+      [
+        "| `ShieldStats.speedPenalty`",
+        "the printed penalty as a positive number, before other changes.",
+      ],
+    ],
     [
       "[MODEL-062]",
       "### Gear terms",
@@ -7022,6 +7059,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-057]",
       "### Item grants",
       [
+        "What is in or installed in an item at `ITEM_STATE_ELSEWHERE` is elsewhere too, whatever the slot.",
         "it has the state of that host",
         "A weapon installed in an item can attack while that item is worn or wielded, but not while it is only held",
         "One in a slot with `wieldHands` can attack only while it is deployed and so wielded itself, even when its host is only held",
@@ -7071,7 +7109,8 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
         "A toggle's id is `Effect.toggle_id`",
         "unique within one `effects` list",
         "is the same toggle, so it stays on when the grade changes",
-        "hold the printed penalty as a positive number, before the Strength threshold and other changes",
+        "`ArmorStats.check_penalty` and `ArmorStats.speed_penalty` hold the printed penalty as a positive number, before the Strength threshold and other changes",
+        "`ShieldStats.speed_penalty` holds it before other changes",
       ],
     ],
     [
@@ -7110,9 +7149,10 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-062]",
       [
         "an invested item that is only carried gives no such effect",
-        "or in or installed in a stowed item",
-        "only its `ACTIVATION_PASSIVE` effects apply",
-        "still counts toward `invested_limit`",
+        "or in, installed in or built into a stowed item",
+        "only its `ACTIVATION_PASSIVE` effects apply, and at any depth in an extradimensional space of an item (MODEL-056) not even those",
+        "What is in, installed in or built into an item at `ITEM_STATE_ELSEWHERE`, at any depth, is elsewhere too and not stowed, so none of its effects apply.",
+        "An item that is still marked `invested` counts toward `invested_limit` in any state, so while it is stowed or elsewhere too.",
       ],
     ],
     ["[MODEL-055]", ["each with ids unique within its list"]],
@@ -7121,7 +7161,10 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
     ["[MODEL-057]", ["`grade` is its grade (unset, the default of MODEL-054)"]],
     [
       "[MODEL-057]",
-      ["`ITEM_STATE_ELSEWHERE` means it is owned but not on the character"],
+      [
+        "`ITEM_STATE_ELSEWHERE` means it is owned but not on the character",
+        "In or installed in an item at `ITEM_STATE_ELSEWHERE`, whatever the slot: elsewhere too.",
+      ],
     ],
     [
       "[MODEL-062]",
