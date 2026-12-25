@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.10.1
+
+PATCH: comments, annotations and docs say more exactly when an item's effects apply, what a grenade is and how penalties are written. No change to the wire or JSON format, or to validation. A consumer that computes effects should check its reading of a stowed or invested item.
+
+- An item is stowed when it is in a slot of kind `SLOT_KIND_STORAGE`, of an item or of the body, or in, installed in or built into a stowed item. Its state stays `ITEM_STATE_CARRIED`, and an item can be carried without being stowed (MODEL-062, [RULING-021](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-021)).
+- Of a stowed item only the `ACTIVATION_PASSIVE` effects apply, and not even those at any depth in an extradimensional space of an item, such as a null-space holster. `ACTIVATION_TOGGLED` and `ACTIVATION_WHILE_EQUIPPED` effects don't apply while the item is stowed or at `ITEM_STATE_ELSEWHERE`.
+- `ACTIVATION_WHILE_INVESTED` needs the item invested and worn, held, wielded or implanted. An `ACTIVATION_TOGGLED` effect of an item with the invested trait needs the same, besides its toggle being on. In the data, such an item whose printed usage is worn or held has a gear term for that usage in the `when` of both kinds of effect, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear (MODEL-058, MODEL-060, MODEL-062).
+- Data uses `ACTIVATION_WHILE_INVESTED` for each benefit that needs the item invested, except a toggled one. The mundane benefits of such an item need no investiture, and their `ACTIVATION_PASSIVE` and other `ACTIVATION_WHILE_*` effects apply whether or not it is invested (MODEL-062).
+- `TERM_KIND_TOGGLE_ACTIVE` reads the toggle itself, so it holds while the toggle is on, whether or not the toggled effect applies (MODEL-062).
+- An item that is still marked `invested` counts toward `ProgressionBody.investedLimit` in any state, so while it is stowed or at `ITEM_STATE_ELSEWHERE` too. `GrantEntity.invested` stays set until the player clears it (MODEL-057, MODEL-062).
+- What is in, installed in or built into an item at `ITEM_STATE_ELSEWHERE` is elsewhere too, so none of its effects apply (MODEL-057, MODEL-062).
+- An item is a grenade when it has the `grenade` trait (MODEL-053).
+- `ArmorStats.checkPenalty`, `ArmorStats.speedPenalty` and `ShieldStats.speedPenalty` hold the printed penalty as a positive number, before other changes (MODEL-054).
+- `strengthRequirement` of `ArmorStats` and `ArmorChange` is the Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less, not one that avoids both penalties (MODEL-054).
+- A `toggleId` is unique within one `effects` list, and the same id in two of an item's and its variants' lists is the same toggle, so it stays on when the grade changes (MODEL-054). The data repository has to check that it is unique (MODEL-012).
+
 ## 0.10.0
 
 MINOR: gear for level-1 characters. The new fields are additive on the wire and in JSON, but this release tightens validation (0.x, `docs/versioning.md`) for existing items (first item), and a consumer reads some existing values differently (second item).
