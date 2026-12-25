@@ -269,6 +269,9 @@ export enum TermKind {
   CHOICE_EQUALS = 12,
 
   /**
+   * Whether the toggle itself is on, whether or not its toggled effect applies.
+   * `Term.value` is the `toggle_id`, of the same entity.
+   *
    * @generated from enum value: TERM_KIND_TOGGLE_ACTIVE = 13;
    */
   TOGGLE_ACTIVE = 13,

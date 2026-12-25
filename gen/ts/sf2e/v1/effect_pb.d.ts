@@ -53,8 +53,9 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
   label: string;
 
   /**
-   * Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).
-   * A local slug.
+   * The toggle's id, set exactly when activation is ACTIVATION_TOGGLED (an S2
+   * validator check). A local slug, unique within one `effects` list. The same
+   * toggle id in two of an item's and its variants' lists is the same toggle.
    *
    * @generated from field: string toggle_id = 5;
    */
@@ -1574,7 +1575,7 @@ export declare type ArmorChange = Message<"sf2e.v1.ArmorChange"> & {
   speedPenalty: number;
 
   /**
-   * Replaces the Strength modifier needed to avoid the check and speed penalties.
+   * Replaces the Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less.
    *
    * @generated from field: int32 strength_requirement = 6;
    */

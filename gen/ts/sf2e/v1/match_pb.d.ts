@@ -632,7 +632,8 @@ export enum SlotKind {
   SHIELD_MOUNT = 4,
 
   /**
-   * Stowed items: a container, a compartment in the body or a custom rig.
+   * Stowed items: a container, a compartment in the body or a custom rig. What is in a holster is worn, so a holster has
+   * no such slot, except a null-space holster.
    *
    * @generated from enum value: SLOT_KIND_STORAGE = 5;
    */

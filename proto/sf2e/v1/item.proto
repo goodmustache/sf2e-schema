@@ -350,8 +350,17 @@ message Launches {
     }
   };
 
-  // The grenades the weapon can fire. Unset means any.
-  ItemMatch items = 1;
+  // The grenades the weapon can fire. Unset means any. An item is a grenade when
+  // it has the `grenade` trait.
+  ItemMatch items = 1 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Grenades"
+      ]
+    }
+  }];
   // The actions a launch takes. Unset means two.
   int32 actions = 2 [
     (buf.validate.field).int32.gte = 1,
@@ -454,7 +463,9 @@ message ArmorStats {
 
   int32 ac_bonus = 1;
   int32 dex_cap = 2;
+  // The printed check penalty as a positive number, before the Strength threshold and other changes.
   int32 check_penalty = 3;
+  // The printed Speed penalty in feet, as a positive number, before the Strength threshold and other changes.
   int32 speed_penalty = 4;
   int32 upgrade_slots = 6 [
     (field_annotations) = {
@@ -485,7 +496,7 @@ message ArmorStats {
       not_in: [0]
     }
   ];
-  // The Strength modifier needed to avoid the check and speed penalties.
+  // The Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less.
   int32 strength_requirement = 8;
   // The armor that can be worn over this armor although it is exclusive. Unset means none.
   ArmorMatch allowed_beside = 9 [
@@ -607,7 +618,8 @@ message ShieldStats {
       ]
     }
   }];
-  // Feet taken from the character's Speed while the shield is held.
+  // Feet taken from the character's Speed while the shield is held: the printed penalty as a positive number, before
+  // other changes.
   int32 speed_penalty = 5 [
     (buf.validate.field).int32.gte = 0,
     (field_annotations) = {
@@ -673,7 +685,7 @@ message ItemVariant {
   ShieldStats shield = 6;
   Bulk bulk = 7;
   // Replaces the item's effects when not empty. The list is its own scope for effect, choice and toggle ids; a
-  // choice id used in several variants means the same choice.
+  // choice id used in several variants means the same choice, and a toggle id the same toggle.
   repeated Effect effects = 8;
   // The slots and built-in parts of this grade. An id that the item or another grade uses too means the same slot or
   // part, so what is installed there stays when the grade changes.

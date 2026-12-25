@@ -33,7 +33,7 @@
       "type": "integer"
     },
     "speedPenalty": {
-      "description": "Feet taken from the character's Speed while the shield is held.",
+      "description": "Feet taken from the character's Speed while the shield is held: the printed penalty as a positive number, before\n other changes.",
       "exclusiveMaximum": 2147483648,
       "minimum": 0,
       "type": "integer"

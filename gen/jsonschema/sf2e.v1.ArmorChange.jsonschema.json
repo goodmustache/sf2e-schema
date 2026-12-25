@@ -72,7 +72,7 @@
           "type": "string"
         }
       ],
-      "description": "Replaces the Strength modifier needed to avoid the check and speed penalties."
+      "description": "Replaces the Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less."
     }
   },
   "properties": {
@@ -164,7 +164,7 @@
           "type": "string"
         }
       ],
-      "description": "Replaces the Strength modifier needed to avoid the check and speed penalties."
+      "description": "Replaces the Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less."
     }
   },
   "title": "Armor Change",

@@ -32,7 +32,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "The printed check penalty as a positive number, before the Strength threshold and other changes."
     },
     "^(dex_cap)$": {
       "anyOf": [
@@ -58,7 +59,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "The printed Speed penalty in feet, as a positive number, before the Strength threshold and other changes."
     },
     "^(strength_requirement)$": {
       "anyOf": [
@@ -72,7 +74,7 @@
           "type": "string"
         }
       ],
-      "description": "The Strength modifier needed to avoid the check and speed penalties."
+      "description": "The Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less."
     },
     "^(upgrade_slots)$": {
       "anyOf": [
@@ -136,7 +138,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "The printed check penalty as a positive number, before the Strength threshold and other changes."
     },
     "dexCap": {
       "anyOf": [
@@ -166,7 +169,8 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "The printed Speed penalty in feet, as a positive number, before the Strength threshold and other changes."
     },
     "strengthRequirement": {
       "anyOf": [
@@ -180,7 +184,7 @@
           "type": "string"
         }
       ],
-      "description": "The Strength modifier needed to avoid the check and speed penalties."
+      "description": "The Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less."
     },
     "upgradeSlots": {
       "anyOf": [

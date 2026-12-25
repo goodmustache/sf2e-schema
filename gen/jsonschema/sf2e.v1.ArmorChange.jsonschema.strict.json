@@ -40,7 +40,7 @@
       "type": "integer"
     },
     "strengthRequirement": {
-      "description": "Replaces the Strength modifier needed to avoid the check and speed penalties.",
+      "description": "Replaces the Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"

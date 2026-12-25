@@ -315,7 +315,8 @@ enum SlotKind {
       ]
     }
   }];
-  // Stowed items: a container, a compartment in the body or a custom rig.
+  // Stowed items: a container, a compartment in the body or a custom rig. What is in a holster is worn, so a holster has
+  // no such slot, except a null-space holster.
   SLOT_KIND_STORAGE = 5 [
     (enum_value_annotations) = {
       rules: {
@@ -979,8 +980,47 @@ message Slot {
         ]
       }
     },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Null Space Chamber"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Magic Items",
+          "Null-Space Holster"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Augmentations",
+          "Magitech",
+          "Extradimensional Cavity"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: ["Glossary & Index"]
+      }
+    },
     (field_annotations) = {modelling_choice: "the ignored Bulk follows the size of the character, whose limits it eases, and not the size of the container; a slot in the body keeps its printed ignored Bulk (RULING-046)."},
-    (field_annotations) = {modelling_choice: "ignored Bulk equal to the whole capacity marks an extradimensional space, whose content counts only toward its own capacity; an item whose printed Bulk is that of its content, such as a null-space pocket, leaves it unset, so the content counts (RULING-050)."}
+    (field_annotations) = {modelling_choice: "ignored Bulk equal to the whole capacity marks an extradimensional space, whose content counts only toward its own capacity; an item whose printed Bulk is that of its content, such as a null-space pocket, leaves it unset, so the content counts (RULING-050)."},
+    (field_annotations) = {modelling_choice: "a space inside another extradimensional space, one in the body included, counts as if it worked, although the book says that it stops working until it is taken out (RULING-050)."}
   ];
   // The most items the slot holds. Unset means no limit.
   int32 max_items = 7 [

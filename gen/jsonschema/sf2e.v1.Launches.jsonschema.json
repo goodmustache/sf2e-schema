@@ -20,7 +20,7 @@
     },
     "items": {
       "$ref": "sf2e.v1.ItemMatch.jsonschema.json",
-      "description": "The grenades the weapon can fire. Unset means any."
+      "description": "The grenades the weapon can fire. Unset means any. An item is a grenade when\n it has the `grenade` trait."
     }
   },
   "title": "Launches",
