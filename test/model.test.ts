@@ -4448,6 +4448,16 @@ describe("rules citations (MODEL-033)", async () => {
       ],
       ["Investing Magic Items", "Aeon Stone", "Traits"],
     ],
+    [
+      "MODEL-062",
+      "ItemState.ITEM_STATE_CARRIED",
+      "021",
+      [
+        "the book's rules for carrying items know only held, worn and stowed ones",
+        "carried with no container is this schema's own state",
+      ],
+      ["Carrying and Using Items"],
+    ],
   ])(
     "[%s] the annotations of %s say where it departs from the book",
     (_id, name, ruling, tokens, cited) => {
@@ -4588,6 +4598,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["HeritageBody", "020"],
       ["ItemMatch.max_bulk", "047"],
       ["ItemMatch.min_bulk", "047"],
+      ["ItemState.ITEM_STATE_CARRIED", "021"],
       ["ItemState.ITEM_STATE_CARRIED", "039"],
       ["ItemState.ITEM_STATE_ELSEWHERE", "021"],
       ["ModifyItem.add_traits", "041"],
@@ -6783,6 +6794,14 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-062]",
       "### Activations",
       [
+        "one that is only carried, with no container",
+        "The book's rules for carrying items know only held, worn and stowed ones, so carried with no container is this schema's own state",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
         "| `ACTIVATION_WHILE_INVESTED`",
         "is worn, held, wielded or implanted. Not while it is only carried or stowed.",
       ],
@@ -6794,6 +6813,15 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
         "in a slot of kind `SLOT_KIND_STORAGE`, of an item or of the body, or in or installed in a stowed item",
         "stays `ITEM_STATE_CARRIED`",
         "still counts toward `ProgressionBody.investedLimit`",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Item grants",
+      [
+        "| `ITEM_STATE_CARRIED`",
+        "On the character, but not worn, held, wielded or implanted, whether or not it is stowed in a storage slot",
+        "or a granted weapon that isn't manifested. It takes no hand and makes no Strike.",
       ],
     ],
     [

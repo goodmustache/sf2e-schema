@@ -478,8 +478,8 @@ export enum ItemState {
   WIELDED = 3,
 
   /**
-   * Stowed on the character, or a granted weapon that isn't manifested: it takes no hand and makes no
-   * Strike.
+   * On the character, but not worn, held, wielded or implanted, whether or not it is stowed in a storage
+   * slot; or a granted weapon that isn't manifested. It takes no hand and makes no Strike.
    *
    * @generated from enum value: ITEM_STATE_CARRIED = 4;
    */

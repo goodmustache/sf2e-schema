@@ -89,8 +89,8 @@ enum ItemState {
       }
     }
   ];
-  // Stowed on the character, or a granted weapon that isn't manifested: it takes no hand and makes no
-  // Strike.
+  // On the character, but not worn, held, wielded or implanted, whether or not it is stowed in a storage
+  // slot; or a granted weapon that isn't manifested. It takes no hand and makes no Strike.
   ITEM_STATE_CARRIED = 4 [
     (enum_value_annotations) = {
       rules: {
@@ -101,6 +101,7 @@ enum ItemState {
         ]
       }
     },
+    (enum_value_annotations) = {modelling_choice: "the book's rules for carrying items know only held, worn and stowed ones, so an item that is carried with no container is this schema's own state (RULING-021)."},
     (enum_value_annotations) = {modelling_choice: "a granted weapon that is carried is dormant, so it frees the hand and has no Strike (RULING-039)."}
   ];
   ITEM_STATE_IMPLANTED = 5 [(enum_value_annotations) = {
