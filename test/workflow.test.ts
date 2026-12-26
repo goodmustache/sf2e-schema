@@ -247,6 +247,7 @@ describe("publish order [RELEASE-004]", () => {
     ["publish.yml", "build-delta"],
     ["publish.yml", "build-semver"],
     ["ci.yml", "check"],
+    ["ci.yml", "test"],
   ])(
     "[RELEASE-007] no check or build step of %s %s can be skipped",
     (file, name) => {
@@ -1360,12 +1361,82 @@ describe("pinned actions and replaced workflows", () => {
   });
 });
 
+const CHECKS_STEP = { name: "Checks", run: "bun run checks" };
+const scripts = () =>
+  (JSON.parse(read("package.json")) as { scripts: Record<string, string> })
+    .scripts;
+/** The job always runs the checks script, and that script runs release:check and lint among the rest. */
+const expectChecksRuns = (job: Job) => {
+  expect(job.steps.filter((s) => s.run === CHECKS_STEP.run)).toEqual([
+    CHECKS_STEP,
+  ]);
+  expect(job).not.toHaveProperty("if");
+  expect(job).not.toHaveProperty("continue-on-error");
+  expect(scripts()["checks"]).toBe(
+    "bun run --parallel --no-exit-on-error spec:check release:check lint typecheck",
+  );
+};
+
 describe("CI and changelog", () => {
-  it("[RELEASE-007] the check job has a timeout and nothing turns it off", () => {
-    const job = ci.jobs["check"];
-    expect(job["timeout-minutes"]).toBe(15);
-    expect(job["continue-on-error"]).toBeUndefined();
-    expect(job.if).toBeUndefined();
+  it("[RELEASE-007] CI has exactly the check and test jobs", () => {
+    expect(Object.keys(ci.jobs)).toEqual(["check", "test"]);
+  });
+
+  it.each(["check", "test"])(
+    "[RELEASE-007] the %s job has a timeout and nothing turns it off or holds it back",
+    (name) => {
+      const job = ci.jobs[name];
+      expect(job["timeout-minutes"]).toBe(15);
+      expect(job).not.toHaveProperty("if");
+      expect(job).not.toHaveProperty("needs");
+      expect(job).not.toHaveProperty("continue-on-error");
+    },
+  );
+
+  it("[RELEASE-007] after the install the check job runs the checks, the breaking gate and the generated-code check, and nothing else", () => {
+    const steps = ci.jobs["check"].steps;
+    const install = steps.findIndex(
+      (s) => s.run === "bun install --frozen-lockfile",
+    );
+    expect(install).toBeGreaterThanOrEqual(0);
+    const after = steps.slice(install + 1);
+    const env = after[1]?.env;
+    // docs/versioning.md: an intentional break sets this override, and nothing else, on the step.
+    if (env)
+      expect(env).toEqual({
+        BUF_BREAKING_AGAINST: expect.stringMatching(/^[0-9a-f]{40}$/),
+      });
+    expect(after).toEqual([
+      CHECKS_STEP,
+      {
+        name: "Buf breaking",
+        run: "bun run breaking",
+        ...(env && { env }),
+      },
+      {
+        name: "Generated code is up to date",
+        run: "bun run generate\ngit add -N gen/\ngit diff --exit-code -- gen/\n",
+      },
+    ]);
+  });
+
+  it("[RELEASE-007] the test job sets up buf, which its tests run, and runs the whole suite", () => {
+    expect(ci.jobs["test"].steps).toEqual([
+      {
+        uses: "actions/checkout@v7",
+        with: { "persist-credentials": false },
+      },
+      { uses: SETUP_BUN, with: { "bun-version": "1.5.0" } },
+      { name: "No node", run: NO_NODE },
+      {
+        uses: "bufbuild/buf-action@v1",
+        with: { version: "1.76.0", setup_only: true },
+      },
+      { uses: "actions/cache@v6", with: CACHE_WITH },
+      { run: "bun install --frozen-lockfile" },
+      { name: "Test", run: "bun run test" },
+    ]);
+    expect(ci.jobs["test"].env).toBeUndefined();
   });
 
   it("[RELEASE-001] the check job checks out the full history without keeping credentials", () => {
@@ -1382,24 +1453,12 @@ describe("CI and changelog", () => {
     expect(uses(job, "actions/checkout")[0].with).toMatchObject({
       "fetch-depth": 0,
     });
-    const steps = job.steps.filter((s) => s.run === "bun run release:check");
-    expect(steps).toHaveLength(1);
-    for (const x of [job, ...steps]) {
-      expect(x.if).toBeUndefined();
-      expect(x["continue-on-error"]).toBeUndefined();
-    }
-    const { scripts } = JSON.parse(read("package.json")) as {
-      scripts: Record<string, string>;
-    };
-    expect(scripts["release:check"]).toBe("bun scripts/release.mjs check");
+    expectChecksRuns(job);
+    expect(scripts()["release:check"]).toBe("bun scripts/release.mjs check");
   });
 
   it("[SCHEMA-008] CI's check job runs lint unconditionally", () => {
-    const steps = ci.jobs["check"].steps.filter((s) => s.name === "Lint");
-    expect(steps).toHaveLength(1);
-    expect(steps[0].run).toBe("bun run lint");
-    expect(steps[0].if).toBeUndefined();
-    expect(steps[0]["continue-on-error"]).toBeUndefined();
+    expectChecksRuns(ci.jobs["check"]);
   });
 
   it("[SCHEMA-006] the check job guards every commit, then the tree, before installing", () => {
@@ -1419,13 +1478,9 @@ describe("CI and changelog", () => {
       run("bun scripts/guard-git-drift.mjs"),
       at((s) => s.uses?.startsWith("actions/cache@") === true),
       run("bun install --frozen-lockfile"),
-      run("bun run spec:check"),
-      run("bun run release:check"),
-      run("bun run lint"),
+      run("bun run checks"),
       run("bun run breaking"),
       at((s) => s.run?.startsWith("bun run generate\n") === true),
-      run("bun run typecheck"),
-      run("bun run test"),
     ];
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(steps[at((s) => s.name === "Repo guard")].run).toBe("bun run guard");
