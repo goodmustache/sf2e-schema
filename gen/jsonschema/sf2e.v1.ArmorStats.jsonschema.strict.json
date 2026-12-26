@@ -24,6 +24,7 @@
       "type": "string"
     },
     "checkPenalty": {
+      "description": "The printed check penalty as a positive number, before the Strength threshold and other changes.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
@@ -38,12 +39,13 @@
       "type": "boolean"
     },
     "speedPenalty": {
+      "description": "The printed Speed penalty in feet, as a positive number, before the Strength threshold and other changes.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "strengthRequirement": {
-      "description": "The Strength modifier needed to avoid the check and speed penalties.",
+      "description": "The Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"

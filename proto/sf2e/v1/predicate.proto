@@ -28,6 +28,8 @@ enum TermKind {
   TERM_KIND_ARMOR_CATEGORY = 10 [(enum_value_annotations) = {modelling_choice: "the armor a character wears changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified (RULING-060)."}];
   TERM_KIND_TARGET_TRAIT = 11;
   TERM_KIND_CHOICE_EQUALS = 12;
+  // Whether the toggle itself is on, whether or not its toggled effect applies.
+  // `Term.value` is the `toggle_id`, of the same entity.
   TERM_KIND_TOGGLE_ACTIVE = 13;
   TERM_KIND_CHOICE_OPTION = 14 [(enum_value_annotations) = {modelling_choice: "tests a pick of an OptionList choice, whose options are slugs, not entities."}];
   TERM_KIND_HAS_KIND = 15 [

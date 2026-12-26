@@ -478,8 +478,8 @@ export enum ItemState {
   WIELDED = 3,
 
   /**
-   * Stowed on the character, or a granted weapon that isn't manifested: it takes no hand and makes no
-   * Strike.
+   * On the character, but not worn, held, wielded or implanted, whether or not it is stowed in a storage
+   * slot; or a granted weapon that isn't manifested. It takes no hand and makes no Strike.
    *
    * @generated from enum value: ITEM_STATE_CARRIED = 4;
    */
@@ -491,7 +491,8 @@ export enum ItemState {
   IMPLANTED = 5,
 
   /**
-   * Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect.
+   * Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect. An invested one still
+   * counts toward the limit on invested items.
    *
    * @generated from enum value: ITEM_STATE_ELSEWHERE = 6;
    */
@@ -632,7 +633,8 @@ export enum SlotKind {
   SHIELD_MOUNT = 4,
 
   /**
-   * Stowed items: a container, a compartment in the body or a custom rig.
+   * Stowed items: a container, a compartment in the body or a custom rig. What is in a holster is worn, so a holster has
+   * no such slot, except a null-space holster.
    *
    * @generated from enum value: SLOT_KIND_STORAGE = 5;
    */

@@ -212,7 +212,8 @@ export declare const WeaponModeSchema: GenMessage<WeaponMode>;
  */
 export declare type Launches = Message<"sf2e.v1.Launches"> & {
   /**
-   * The grenades the weapon can fire. Unset means any.
+   * The grenades the weapon can fire. Unset means any. An item is a grenade when
+   * it has the `grenade` trait.
    *
    * @generated from field: sf2e.v1.ItemMatch items = 1;
    */
@@ -249,11 +250,15 @@ export declare type ArmorStats = Message<"sf2e.v1.ArmorStats"> & {
   dexCap: number;
 
   /**
+   * The printed check penalty as a positive number, before the Strength threshold and other changes.
+   *
    * @generated from field: int32 check_penalty = 3;
    */
   checkPenalty: number;
 
   /**
+   * The printed Speed penalty in feet, as a positive number, before the Strength threshold and other changes.
+   *
    * @generated from field: int32 speed_penalty = 4;
    */
   speedPenalty: number;
@@ -269,7 +274,7 @@ export declare type ArmorStats = Message<"sf2e.v1.ArmorStats"> & {
   category: ArmorCategory;
 
   /**
-   * The Strength modifier needed to avoid the check and speed penalties.
+   * The Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less.
    *
    * @generated from field: int32 strength_requirement = 8;
    */
@@ -329,7 +334,8 @@ export declare type ShieldStats = Message<"sf2e.v1.ShieldStats"> & {
   brokenThreshold: number;
 
   /**
-   * Feet taken from the character's Speed while the shield is held.
+   * Feet taken from the character's Speed while the shield is held: the printed penalty as a positive number, before
+   * other changes.
    *
    * @generated from field: int32 speed_penalty = 5;
    */
@@ -395,7 +401,7 @@ export declare type ItemVariant = Message<"sf2e.v1.ItemVariant"> & {
 
   /**
    * Replaces the item's effects when not empty. The list is its own scope for effect, choice and toggle ids; a
-   * choice id used in several variants means the same choice.
+   * choice id used in several variants means the same choice, and a toggle id the same toggle.
    *
    * @generated from field: repeated sf2e.v1.Effect effects = 8;
    */

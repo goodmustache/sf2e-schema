@@ -89,8 +89,8 @@ enum ItemState {
       }
     }
   ];
-  // Stowed on the character, or a granted weapon that isn't manifested: it takes no hand and makes no
-  // Strike.
+  // On the character, but not worn, held, wielded or implanted, whether or not it is stowed in a storage
+  // slot; or a granted weapon that isn't manifested. It takes no hand and makes no Strike.
   ITEM_STATE_CARRIED = 4 [
     (enum_value_annotations) = {
       rules: {
@@ -101,6 +101,7 @@ enum ItemState {
         ]
       }
     },
+    (enum_value_annotations) = {modelling_choice: "the book's rules for carrying items know only held, worn and stowed ones, so an item that is carried with no container is this schema's own state (RULING-021)."},
     (enum_value_annotations) = {modelling_choice: "a granted weapon that is carried is dormant, so it frees the hand and has no Strike (RULING-039)."}
   ];
   ITEM_STATE_IMPLANTED = 5 [(enum_value_annotations) = {
@@ -113,8 +114,22 @@ enum ItemState {
       ]
     }
   }];
-  // Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect.
-  ITEM_STATE_ELSEWHERE = 6 [(enum_value_annotations) = {modelling_choice: "the book gives no rules for an item left behind; it stays in the character's inventory and changes nothing (RULING-021)."}];
+  // Owned, but not on the character: it has no Bulk, takes no hand or slot, and applies no effect. An invested one still
+  // counts toward the limit on invested items.
+  ITEM_STATE_ELSEWHERE = 6 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Investing Magic Items",
+          "Invest an Item"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "the book gives no general rules for the effects or the Bulk of an item left behind, so it stays in the character's inventory with neither; while it is still marked `invested`, it counts toward the limit on invested items, and so does an invested item in, installed in or built into it (RULING-021)."}
+  ];
 }
 
 // How a match combines its traits. Unset means `TRAIT_MODE_ANY`.
@@ -315,7 +330,8 @@ enum SlotKind {
       ]
     }
   }];
-  // Stowed items: a container, a compartment in the body or a custom rig.
+  // Stowed items: a container, a compartment in the body or a custom rig. What is in a holster is worn, so a holster has
+  // no such slot, except a null-space holster.
   SLOT_KIND_STORAGE = 5 [
     (enum_value_annotations) = {
       rules: {
@@ -979,8 +995,47 @@ message Slot {
         ]
       }
     },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Null Space Chamber"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Magic Items",
+          "Null-Space Holster"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Augmentations",
+          "Magitech",
+          "Extradimensional Cavity"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: ["Glossary & Index"]
+      }
+    },
     (field_annotations) = {modelling_choice: "the ignored Bulk follows the size of the character, whose limits it eases, and not the size of the container; a slot in the body keeps its printed ignored Bulk (RULING-046)."},
-    (field_annotations) = {modelling_choice: "ignored Bulk equal to the whole capacity marks an extradimensional space, whose content counts only toward its own capacity; an item whose printed Bulk is that of its content, such as a null-space pocket, leaves it unset, so the content counts (RULING-050)."}
+    (field_annotations) = {modelling_choice: "ignored Bulk equal to the whole capacity marks an extradimensional space, whose content counts only toward its own capacity; an item whose printed Bulk is that of its content, such as a null-space pocket, leaves it unset, so the content counts (RULING-050)."},
+    (field_annotations) = {modelling_choice: "a space inside another extradimensional space, one in the body included, counts as if it worked, although the book says that it stops working until it is taken out (RULING-050)."}
   ];
   // The most items the slot holds. Unset means no limit.
   int32 max_items = 7 [

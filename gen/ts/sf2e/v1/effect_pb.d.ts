@@ -53,8 +53,9 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
   label: string;
 
   /**
-   * Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).
-   * A local slug.
+   * The toggle's id, set exactly when activation is ACTIVATION_TOGGLED (an S2
+   * validator check). A local slug, unique within one `effects` list. The same
+   * toggle id in two of an item's and its variants' lists is the same toggle.
    *
    * @generated from field: string toggle_id = 5;
    */
@@ -1574,7 +1575,7 @@ export declare type ArmorChange = Message<"sf2e.v1.ArmorChange"> & {
   speedPenalty: number;
 
   /**
-   * Replaces the Strength modifier needed to avoid the check and speed penalties.
+   * Replaces the Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less.
    *
    * @generated from field: int32 strength_requirement = 6;
    */
@@ -1809,6 +1810,10 @@ export declare const ArmorStrengthSchema: GenMessage<ArmorStrength>;
 
 /**
  * When an effect is in force.
+ *
+ * An item is stowed when it is in a slot of kind SLOT_KIND_STORAGE, of an item or of the body, or in, installed in or
+ * built into a stowed item. Its state stays ITEM_STATE_CARRIED. What is in, installed in or built into an item at
+ * ITEM_STATE_ELSEWHERE is elsewhere too and not stowed, so none of its effects apply.
  *
  * @generated from enum sf2e.v1.Activation
  */

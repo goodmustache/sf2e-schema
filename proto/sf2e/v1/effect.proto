@@ -13,6 +13,10 @@ import "sf2e/v1/selector.proto";
 import "sf2e/v1/text.proto";
 
 // When an effect is in force.
+//
+// An item is stowed when it is in a slot of kind SLOT_KIND_STORAGE, of an item or of the body, or in, installed in or
+// built into a stowed item. Its state stays ITEM_STATE_CARRIED. What is in, installed in or built into an item at
+// ITEM_STATE_ELSEWHERE is elsewhere too and not stowed, so none of its effects apply.
 enum Activation {
   option (enum_annotations) = {
     rules: {
@@ -72,9 +76,98 @@ enum Activation {
         ]
       }
     },
-    (enum_value_annotations) = {modelling_choice: "a passive effect of a granted item can meet a prerequisite, except one that depends on the character's gear or whose own text says it can't (RULING-057)."}
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Null Space Chamber"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Magic Items",
+          "Null-Space Holster"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Gear",
+          "Augmentations",
+          "Magitech",
+          "Extradimensional Cavity"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "a passive effect of a granted item can meet a prerequisite, except one that depends on the character's gear or whose own text says it can't (RULING-057)."},
+    (enum_value_annotations) = {modelling_choice: "a passive effect of an item still applies while the item is stowed, but not at any depth in an extradimensional space of an item, a storage slot whose printed `ignored_bulk` equals its `capacity_bulk`; on an item with the invested trait it is for a benefit that doesn't need the item invested; see `ACTIVATION_WHILE_INVESTED` (RULING-021)."}
   ];
-  ACTIVATION_TOGGLED = 2 [(enum_value_annotations) = {modelling_choice: "the core books have no stance or toggle rule."}];
+  ACTIVATION_TOGGLED = 2 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Bantrid",
+          "Bantrid Ancestry Feats",
+          "1st Level",
+          "Magnetic Sweeper"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Activating Items",
+          "Activating Invested Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Activating Items",
+          "Manipulate Activations"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "the core books have no stance or toggle rule."},
+    (enum_value_annotations) = {modelling_choice: "the player judges whether the character can make the activation, such as one with the manipulate trait, which needs the item held or touched with a free hand."},
+    (enum_value_annotations) = {modelling_choice: "a toggled effect of an item applies while its toggle is on, but not while the item is stowed or at `ITEM_STATE_ELSEWHERE`, and, for an item with the invested trait, only while the item is also invested and is worn, held, wielded or implanted; such an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear; on stowing, the books say this of what a foot orb holds, and no general rule does (RULING-021)."}
+  ];
   ACTIVATION_WHILE_EQUIPPED = 3 [
     (enum_value_annotations) = {
       rules: {
@@ -95,18 +188,61 @@ enum Activation {
         ]
       }
     },
-    (enum_value_annotations) = {modelling_choice: "this value merges the ways the book distinguishes carrying an item (held, worn and stowed), so the effect applies when the item is worn, held, wielded, carried or implanted; an effect that needs a narrower state uses `ACTIVATION_WHILE_INVESTED`, `ACTIVATION_WHILE_WIELDED` or `ACTIVATION_WHILE_HELD` (RULING-021)."}
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "this value merges the ways to carry an item except stowing it, so the effect applies while the item is worn, held, wielded, carried or implanted, but not while the item is stowed; an item that is carried with no container still counts; an effect that needs a narrower state uses `ACTIVATION_WHILE_INVESTED`, `ACTIVATION_WHILE_WIELDED` or `ACTIVATION_WHILE_HELD` (RULING-021)."}
   ];
-  ACTIVATION_WHILE_INVESTED = 4 [(enum_value_annotations) = {
-    rules: {
-      book: "Starfinder Player Core"
-      headings: [
-        "Equipment",
-        "Magic Items",
-        "Investing Magic Items"
-      ]
-    }
-  }];
+  ACTIVATION_WHILE_INVESTED = 4 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Investing Magic Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Carrying and Using Items"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Aeon Stone"
+        ]
+      }
+    },
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Investing Magic Items",
+          "Invest an Item"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "the effect applies while the item is invested and is worn, held, wielded or implanted, but not while the item is stowed or only carried; the book's general rule says only worn, and this schema reads held, wielded and implanted the same way; an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear; data uses this value for each benefit that needs the item invested, except a toggled one; a mundane benefit needs no investiture and has `ACTIVATION_PASSIVE` or another `ACTIVATION_WHILE_*` value; an item still marked `invested` counts toward the limit on invested items in any state, also stowed or at `ITEM_STATE_ELSEWHERE` (RULING-021)."}
+  ];
   ACTIVATION_WHILE_WIELDED = 5 [
     (enum_value_annotations) = {
       rules: {
@@ -332,8 +468,9 @@ message Effect {
   // attack a `ModifyItem` with `area` adds, which is the entity's name when this
   // is unset. Unused for other effects.
   string label = 4;
-  // Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).
-  // A local slug.
+  // The toggle's id, set exactly when activation is ACTIVATION_TOGGLED (an S2
+  // validator check). A local slug, unique within one `effects` list. The same
+  // toggle id in two of an item's and its variants' lists is the same toggle.
   string toggle_id = 5 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
 
   oneof kind {
@@ -522,16 +659,41 @@ message GrantEntity {
       not_in: [0]
     }
   ];
-  bool invested = 7 [(field_annotations) = {
-    rules: {
-      book: "Starfinder Player Core"
-      headings: [
-        "Equipment",
-        "Magic Items",
-        "Investing Magic Items"
-      ]
-    }
-  }];
+  bool invested = 7 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Investing Magic Items"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Aeon Stone"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Ancestries",
+          "Living Hologram",
+          "Society",
+          "Traits"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the flag stays set until the player clears it, whatever the state of the item, although by the book an item loses its investiture when it is removed, except where its rules say otherwise, as for an aeon stone or an item in virtual storage; an item that lost its investiture still counts toward the day's limit (RULING-021)."}
+  ];
   // Where the item sits. Unset means in no slot.
   GrantPlace place = 8;
   // This copy is an item of its own. Without it, granted copies with the same
@@ -2400,7 +2562,7 @@ message ArmorChange {
       }
     }
   ];
-  // Replaces the Strength modifier needed to avoid the check and speed penalties.
+  // Replaces the Strength modifier at which the armor gives no check penalty and its Speed penalty is 5 feet less.
   int32 strength_requirement = 6 [(field_annotations) = {
     rules: {
       book: "Starfinder Player Core"

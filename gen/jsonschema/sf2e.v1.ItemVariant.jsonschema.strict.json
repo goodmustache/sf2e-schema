@@ -17,7 +17,7 @@
       "$ref": "sf2e.v1.Bulk.jsonschema.strict.json"
     },
     "effects": {
-      "description": "Replaces the item's effects when not empty. The list is its own scope for effect, choice and toggle ids; a\n choice id used in several variants means the same choice.",
+      "description": "Replaces the item's effects when not empty. The list is its own scope for effect, choice and toggle ids; a\n choice id used in several variants means the same choice, and a toggle id the same toggle.",
       "items": {
         "$ref": "sf2e.v1.Effect.jsonschema.strict.json"
       },

@@ -95,7 +95,7 @@
       "$ref": "sf2e.v1.SetSpeed.jsonschema.strict.json"
     },
     "toggleId": {
-      "description": "Set exactly when activation is ACTIVATION_TOGGLED (an S2 validator check).\n A local slug.",
+      "description": "The toggle's id, set exactly when activation is ACTIVATION_TOGGLED (an S2\n validator check). A local slug, unique within one `effects` list. The same\n toggle id in two of an item's and its variants' lists is the same toggle.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },

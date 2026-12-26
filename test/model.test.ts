@@ -3560,6 +3560,11 @@ describe("review fixes: documented rules", () => {
         "unique within an `effects` list",
       ]);
       expectLine(duties, [
+        name === "model.md" ? "`Effect.toggleId`" : "`toggleId`",
+        "unique within an `effects` list",
+        "in two of an item's and its variants' lists is the same toggle",
+      ]);
+      expectLine(duties, [
         "`ChoicePreset.choiceId`",
         "`GrantFeatPool.fromChoice`",
         "`GrantProficiency.choiceId`",
@@ -3583,6 +3588,7 @@ describe("review fixes: documented rules", () => {
       .split("\n")
       .find((l) => l.includes("**[MODEL-012]**"));
     expectTokens(line ?? "", [
+      "`Effect.id`, `ChoiceSet.id` and `Effect.toggleId` are each unique within an `effects` list",
       "`WeaponMatch.fromChoice`",
       "`WeaponConfig`",
       "`ModifyItem.traitsChoice`",
@@ -3896,6 +3902,7 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   "WeaponStats.area": [AREA_FIRE, "Player Core › Equipment › Grenades"],
   Launches: ["Player Core › Equipment › Grenades › Grenade Launchers"],
+  "Launches.items": ["Player Core › Equipment › Grenades"],
   "Launches.actions": [
     AREA_FIRE,
     "Player Core › Equipment › Weapon Upgrades › Weapon Upgrades › Undermounted Grenade Launcher",
@@ -3981,6 +3988,8 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   "GrantEntity.invested": [
     "Player Core › Equipment › Magic Items › Investing Magic Items",
+    "Player Core › Equipment › Magic Items › Specific Magic Items › Aeon Stone",
+    "Tech Core › Tech Ancestries › Living Hologram › Society › Traits",
   ],
   "GrantEntity.separate": [
     "Player Core › Classes › Solarian › Solarian Feats › 1st Level › Twin Weapons",
@@ -4204,6 +4213,9 @@ const MATCH_RULES: Record<string, string[]> = {
   "ItemState.ITEM_STATE_CARRIED": [
     "Player Core › Equipment › Carrying and Using Items",
   ],
+  "ItemState.ITEM_STATE_ELSEWHERE": [
+    "Player Core › Equipment › Magic Items › Investing Magic Items › Invest an Item",
+  ],
   "ItemState.ITEM_STATE_IMPLANTED": [
     "Player Core › Equipment › Augmentations › Implantation",
   ],
@@ -4352,6 +4364,212 @@ describe("rules citations (MODEL-033)", async () => {
       expect(got(name), name).toEqual(want);
   });
 
+  it("[MODEL-062] the generated comment of Activation defines stowed", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "..", "gen/ts/sf2e/v1/effect_pb.d.ts"),
+      "utf8",
+    );
+    const before = source.split("export enum Activation {")[0];
+    const comment = before
+      .slice(before.lastIndexOf("/**"))
+      .replaceAll(/\s+\*\s+/g, " ");
+    expect(comment).toContain(
+      "An item is stowed when it is in a slot of kind SLOT_KIND_STORAGE, of an item or of the body, or in, installed in or built into a stowed item.",
+    );
+    expect(comment).toContain(
+      "What is in, installed in or built into an item at ITEM_STATE_ELSEWHERE is elsewhere too and not stowed",
+    );
+  });
+
+  it.each<[string, string[], string[]]>([
+    [
+      "ACTIVATION_PASSIVE",
+      [
+        "still applies while the item is stowed",
+        "but not at any depth in an extradimensional space of an item",
+        "on an item with the invested trait it is for a benefit that doesn't need the item invested; see `ACTIVATION_WHILE_INVESTED`",
+      ],
+      ["Null Space Chamber", "Null-Space Holster", "Extradimensional Cavity"],
+    ],
+    [
+      "ACTIVATION_TOGGLED",
+      [
+        "but not while the item is stowed or at `ITEM_STATE_ELSEWHERE`",
+        "for an item with the invested trait, only while the item is also invested and is worn, held, wielded or implanted",
+        "such an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "the player judges whether the character can make the activation",
+      ],
+      [
+        "Magnetic Sweeper",
+        "Activating Invested Items",
+        "Manipulate Activations",
+      ],
+    ],
+    [
+      "ACTIVATION_WHILE_EQUIPPED",
+      [
+        "not while the item is stowed",
+        "carried with no container still counts",
+      ],
+      [],
+    ],
+    [
+      "ACTIVATION_WHILE_INVESTED",
+      [
+        "worn, held, wielded or implanted",
+        "not while the item is stowed or only carried",
+        "an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "the book's general rule says only worn, and this schema reads held, wielded and implanted the same way",
+        "data uses this value for each benefit that needs the item invested, except a toggled one",
+        "a mundane benefit needs no investiture and has `ACTIVATION_PASSIVE` or another `ACTIVATION_WHILE_*` value",
+        "counts toward the limit on invested items in any state, also stowed or at `ITEM_STATE_ELSEWHERE`",
+      ],
+      ["Aeon Stone", "Invest an Item"],
+    ],
+  ])(
+    "[MODEL-062] the annotations of %s say what holds for a stowed item",
+    (name, tokens, cited) => {
+      const annotations =
+        all.find((d) => d.where.endsWith(` sf2e.v1.Activation.${name}`))
+          ?.annotations ?? [];
+      const choices = annotations.flatMap((a) =>
+        a.kind.case === "modellingChoice" ? [a.kind.value] : [],
+      );
+      expect(choices.filter((c) => /\(RULING-021\)\.$/.test(c))).toHaveLength(
+        1,
+      );
+      expectTokens(choices.join("\n"), tokens);
+      const entries = annotations.flatMap((a) =>
+        a.kind.case === "rules" ? a.kind.value.headings.slice(-1) : [],
+      );
+      for (const entry of [...cited, "Carrying and Using Items"])
+        expect(entries).toContain(entry);
+    },
+  );
+
+  it.each<[string, string, string, string[], string[]]>([
+    [
+      "MODEL-056",
+      "Slot.ignored_bulk",
+      "050",
+      [
+        "a space inside another extradimensional space, one in the body included, counts as if it worked",
+        "the book says that it stops working",
+      ],
+      ["Null-Space Holster", "Extradimensional Cavity", "Glossary & Index"],
+    ],
+    [
+      "MODEL-057",
+      "GrantEntity.invested",
+      "021",
+      [
+        "stays set until the player clears it",
+        "by the book an item loses its investiture when it is removed, except where its rules say otherwise, as for an aeon stone or an item in virtual storage",
+      ],
+      ["Investing Magic Items", "Aeon Stone", "Traits"],
+    ],
+    [
+      "MODEL-062",
+      "ItemState.ITEM_STATE_CARRIED",
+      "021",
+      [
+        "the book's rules for carrying items know only held, worn and stowed ones",
+        "carried with no container is this schema's own state",
+      ],
+      ["Carrying and Using Items"],
+    ],
+    [
+      "MODEL-062",
+      "ItemState.ITEM_STATE_ELSEWHERE",
+      "021",
+      [
+        "the book gives no general rules for the effects or the Bulk of an item left behind",
+        "while it is still marked `invested`, it counts toward the limit on invested items, and so does an invested item in, installed in or built into it",
+      ],
+      ["Invest an Item"],
+    ],
+  ])(
+    "[%s] the annotations of %s say where it departs from the book",
+    (_id, name, ruling, tokens, cited) => {
+      const annotations =
+        all.find((d) => d.where.endsWith(` sf2e.v1.${name}`))?.annotations ??
+        [];
+      const choices = annotations.flatMap((a) =>
+        a.kind.case === "modellingChoice" &&
+        a.kind.value.endsWith(`(RULING-${ruling}).`)
+          ? [a.kind.value]
+          : [],
+      );
+      expectTokens(choices.at(-1) ?? "", tokens);
+      const entries = annotations.flatMap((a) =>
+        a.kind.case === "rules" ? a.kind.value.headings.slice(-1) : [],
+      );
+      expect(entries).toEqual(expect.arrayContaining(cited));
+    },
+  );
+
+  it.each(["item_pb.d.ts", "effect_pb.d.ts"])(
+    "[MODEL-054] the comment of strengthRequirement in %s says what meeting it does",
+    (file) => {
+      const source = readFileSync(
+        join(import.meta.dirname, "..", "gen/ts/sf2e/v1", file),
+        "utf8",
+      ).replaceAll(/\s+\*\s+/g, " ");
+      const comment = source.split("strengthRequirement: ")[0].slice(-400);
+      expect(comment).toContain(
+        "at which the armor gives no check penalty and its Speed penalty is 5 feet less",
+      );
+    },
+  );
+
+  it.each<[string, string, string, string, string[]]>([
+    [
+      "MODEL-054",
+      "ArmorStats.checkPenalty",
+      "item_pb.d.ts",
+      "checkPenalty: ",
+      ["positive number"],
+    ],
+    [
+      "MODEL-054",
+      "ArmorStats.speedPenalty and ShieldStats.speedPenalty",
+      "item_pb.d.ts",
+      "speedPenalty: ",
+      ["positive number"],
+    ],
+    [
+      "MODEL-054",
+      "Effect.toggleId",
+      "effect_pb.d.ts",
+      "toggleId: ",
+      [
+        "unique within one `effects` list",
+        "in two of an item's and its variants' lists is the same toggle",
+      ],
+    ],
+    [
+      "MODEL-062",
+      "TERM_KIND_TOGGLE_ACTIVE",
+      "predicate_pb.d.ts",
+      "  TOGGLE_ACTIVE = ",
+      ["the toggle itself is on, whether or not its toggled effect applies"],
+    ],
+  ])(
+    "[%s] the generated comment of %s says how to read it",
+    (_id, _name, file, declaration, tokens) => {
+      const parts = readFileSync(
+        join(import.meta.dirname, "..", "gen/ts/sf2e/v1", file),
+        "utf8",
+      )
+        .replaceAll(/\s+\*\s+/g, " ")
+        .split(declaration)
+        .slice(0, -1);
+      expect(parts).not.toHaveLength(0);
+      for (const part of parts)
+        expectTokens(part.slice(part.lastIndexOf("/**")), tokens);
+    },
+  );
+
   it("[MODEL-033] ChoiceSet.lore_topics cites a background's Lore list and the Lore subcategories list", () => {
     const rules = all
       .find((d) => d.where.endsWith(" sf2e.v1.ChoiceSet.lore_topics"))
@@ -4386,9 +4604,12 @@ describe("rules citations (MODEL-033)", async () => {
     expect(
       suffixed.sort((a, b) => (a.join(" ") < b.join(" ") ? -1 : 1)),
     ).toEqual([
+      ["Activation.ACTIVATION_PASSIVE", "021"],
       ["Activation.ACTIVATION_PASSIVE", "057"],
+      ["Activation.ACTIVATION_TOGGLED", "021"],
       ["Activation.ACTIVATION_WHILE_EQUIPPED", "021"],
       ["Activation.ACTIVATION_WHILE_HELD", "021"],
+      ["Activation.ACTIVATION_WHILE_INVESTED", "021"],
       ["AreaStats.actions", "035"],
       ["ArmorMatch.removable", "041"],
       ["ArmorStats.allowed_beside", "040"],
@@ -4402,10 +4623,12 @@ describe("rules citations (MODEL-033)", async () => {
       ["DeityBody.divine_skill_ids", "023"],
       ["FeatBody.repeatable", "013"],
       ["GrantEntity.charge", "056"],
+      ["GrantEntity.invested", "021"],
       ["GrantHands.max_bulk", "047"],
       ["HeritageBody", "020"],
       ["ItemMatch.max_bulk", "047"],
       ["ItemMatch.min_bulk", "047"],
+      ["ItemState.ITEM_STATE_CARRIED", "021"],
       ["ItemState.ITEM_STATE_CARRIED", "039"],
       ["ItemState.ITEM_STATE_ELSEWHERE", "021"],
       ["ModifyItem.add_traits", "041"],
@@ -4426,6 +4649,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["Slot.capacity_bulk", "046"],
       ["Slot.capacity_bulk", "050"],
       ["Slot.ignored_bulk", "046"],
+      ["Slot.ignored_bulk", "050"],
       ["Slot.ignored_bulk", "050"],
       ["Slot.wield_hands", "043"],
       ["SlotKind.SLOT_KIND_UPGRADE", "059"],
@@ -4505,7 +4729,6 @@ describe("rules citations (MODEL-033)", async () => {
       "WeaponMode.traits",
       "WeaponMode.magazine",
       "WeaponMode.expend",
-      "Launches.items",
       "BuiltIn.id",
       "BuiltIn.item_id",
       "ImplantExemption.when",
@@ -6198,6 +6421,20 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       ],
     ],
     [
+      "[MODEL-058]",
+      "### Granted slots",
+      [
+        "The `when` of a `GrantSlot` can't read gear, whatever its activation: it has no `TERM_KIND_GEAR` or `TERM_KIND_ARMOR_CATEGORY` term and no `REF_KIND_FREE_HANDS`",
+      ],
+    ],
+    [
+      "[MODEL-060]",
+      "### What a character can do with gear",
+      [
+        "The `when` of a `GrantHands` can't read gear either, whatever its activation",
+      ],
+    ],
+    [
       "[MODEL-062]",
       "## Core formulas",
       [
@@ -6248,6 +6485,14 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "### Weapon modes and launchers",
       [
         "adds none when another mode already gives a Strike with the same damage",
+      ],
+    ],
+    [
+      "[MODEL-053]",
+      "### Weapon modes and launchers",
+      [
+        "A grenade is a simple weapon with `area`",
+        "An item is a grenade when it has the `grenade` trait.",
       ],
     ],
     [
@@ -6461,6 +6706,191 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
     ["[MODEL-062]", "### Activations", ["`invested` is a flag, not a state"]],
     [
       "[MODEL-062]",
+      "### Activations",
+      [
+        "| `ACTIVATION_PASSIVE`",
+        "A stowed item's apply too, except in an extradimensional space of an item.",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "| `ACTIVATION_TOGGLED`",
+        "An item's not while it is stowed or at `ITEM_STATE_ELSEWHERE`",
+        "one of an item with the invested trait only while the item is also invested and is worn, held, wielded or implanted",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "| `ACTIVATION_PASSIVE`",
+        "On an item with the invested trait, only for a benefit that needs no investiture (below).",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "Data uses `ACTIVATION_WHILE_INVESTED` for each benefit that needs the item invested, except a toggled one, which uses `ACTIVATION_TOGGLED`",
+        "The mundane benefits of such an item need no investiture",
+        "their effects have `ACTIVATION_PASSIVE` or another `ACTIVATION_WHILE_*` value, and apply as the table says, whether or not the item is invested",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "The book's general rule asks for the item to be worn",
+        "this project reads held, wielded and implanted the same way",
+        "#ruling-021",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "whose printed usage is worn or held has a [gear term](#gear-terms) for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "the player judges",
+        "the manipulate trait",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "Only its passive effects apply, and not even those at any depth in an [extradimensional space](#slots) of an item",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      "### Toggles",
+      [
+        "unique within one `effects` list",
+        "the same toggle id in two of them is the same toggle",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### `Term.value`",
+      [
+        "| `TERM_KIND_TOGGLE_ACTIVE`",
+        "true while that toggle is on, whether or not the toggled effect applies",
+      ],
+    ],
+    [
+      "[MODEL-057]",
+      "### Item grants",
+      [
+        "| `invested`",
+        "Stays set until the player clears it",
+        "by the book an item loses its investiture when it is removed, except where its rules say otherwise, as for an aeon stone or an item in virtual storage",
+      ],
+    ],
+    [
+      "[MODEL-056]",
+      "### Slots",
+      [
+        "a null space chamber, a null-space holster or an extradimensional cavity",
+        "although other holsters have no `SLOT_KIND_STORAGE` slot",
+      ],
+    ],
+    [
+      "[MODEL-056]",
+      "### Slots",
+      [
+        "By the book, an extradimensional space inside another one stops working",
+        "the builder doesn't check this",
+        "in an extradimensional space of the body",
+        "#ruling-050",
+        "#ruling-021",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      "### Armor and shields",
+      [
+        "| `ArmorStats.strengthRequirement`",
+        "gives no check penalty and its Speed penalty is 5 feet less",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      ["| `ACTIVATION_WHILE_EQUIPPED`", "Not while it is stowed."],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "one that is only carried, with no container",
+        "The book's rules for carrying items know only held, worn and stowed ones, so carried with no container is this schema's own state",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "| `ACTIVATION_WHILE_INVESTED`",
+        "is worn, held, wielded or implanted. Not while it is only carried or stowed.",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "in a slot of kind `SLOT_KIND_STORAGE`, of an item or of the body, or in, installed in or built into a stowed item",
+        "stays `ITEM_STATE_CARRIED`",
+        "What is in, installed in or built into an item at `ITEM_STATE_ELSEWHERE`, at any depth, is elsewhere too and not stowed, so none of its effects apply.",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "An item that is still marked `invested` counts toward `ProgressionBody.investedLimit` in any state, so while it is stowed or elsewhere too.",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Item grants",
+      [
+        "| `ITEM_STATE_CARRIED`",
+        "On the character, but not worn, held, wielded or implanted, whether or not it is stowed in a storage slot",
+        "or a granted weapon that isn't manifested. It takes no hand and makes no Strike.",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      "### Toggles",
+      [
+        "A toggle's id is `Effect.toggleId`",
+        "set exactly when `activation` is `ACTIVATION_TOGGLED`",
+        "unique within one `effects` list",
+        "the same toggle id in two of them is the same toggle",
+      ],
+    ],
+    ...["ArmorStats.checkPenalty", "ArmorStats.speedPenalty"].map(
+      (field): [string, string, string[]] => [
+        "[MODEL-054]",
+        "### Armor and shields",
+        [
+          `| \`${field}\``,
+          "as a positive number, before the Strength threshold and other changes",
+        ],
+      ],
+    ),
+    [
+      "[MODEL-054]",
+      "### Armor and shields",
+      [
+        "| `ShieldStats.speedPenalty`",
+        "the printed penalty as a positive number, before other changes.",
+      ],
+    ],
+    [
+      "[MODEL-062]",
       "### Gear terms",
       ["With `states` empty, every state but `ITEM_STATE_ELSEWHERE` counts."],
     ],
@@ -6629,6 +7059,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-057]",
       "### Item grants",
       [
+        "What is in or installed in an item at `ITEM_STATE_ELSEWHERE` is elsewhere too, whatever the slot.",
         "it has the state of that host",
         "A weapon installed in an item can attack while that item is worn or wielded, but not while it is only held",
         "One in a slot with `wieldHands` can attack only while it is deployed and so wielded itself, even when its host is only held",
@@ -6672,13 +7103,68 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
         "else commercial for a weapon, armor or shield, and none for any other item",
       ],
     ],
+    [
+      "[MODEL-054]",
+      [
+        "A toggle's id is `Effect.toggle_id`",
+        "unique within one `effects` list",
+        "is the same toggle, so it stays on when the grade changes",
+        "`ArmorStats.check_penalty` and `ArmorStats.speed_penalty` hold the printed penalty as a positive number, before the Strength threshold and other changes",
+        "`ShieldStats.speed_penalty` holds it before other changes",
+      ],
+    ],
+    [
+      "[MODEL-054]",
+      [
+        "`ArmorStats.strength_requirement` is the Strength modifier at which armor gives no check penalty and its Speed penalty is 5 feet less",
+      ],
+    ],
+    [
+      "[MODEL-056]",
+      [
+        "a null-space holster has such a slot, although other holsters have no `SLOT_KIND_STORAGE` slot",
+        "By the book, an extradimensional space inside another one stops working; the builder doesn't check this",
+      ],
+    ],
+    [
+      "[MODEL-057]",
+      [
+        "`invested` says it is invested, and stays set until the player clears it",
+        "except where its rules say otherwise, as for an aeon stone or an item in virtual storage",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      [
+        "`ACTIVATION_TOGGLED` effects apply while the toggle is on, but an item's not while it is stowed or at `ITEM_STATE_ELSEWHERE`",
+        "Those of an item with the invested trait also need it invested and worn, held, wielded or implanted",
+        "whose printed usage is worn or held has a `TERM_KIND_GEAR` term for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "the book's general rule says only worn",
+        "Each benefit that needs the item invested is `ACTIVATION_WHILE_INVESTED`, or `ACTIVATION_TOGGLED` when it has a toggle",
+        "`TERM_KIND_TOGGLE_ACTIVE` holds while the toggle it names is on, whether or not the toggled effect applies",
+        "Its state stays `ITEM_STATE_CARRIED`, and gear terms read it as such",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      [
+        "an invested item that is only carried gives no such effect",
+        "or in, installed in or built into a stowed item",
+        "only its `ACTIVATION_PASSIVE` effects apply, and at any depth in an extradimensional space of an item (MODEL-056) not even those",
+        "What is in, installed in or built into an item at `ITEM_STATE_ELSEWHERE`, at any depth, is elsewhere too and not stowed, so none of its effects apply.",
+        "An item that is still marked `invested` counts toward `invested_limit` in any state, so while it is stowed or elsewhere too.",
+      ],
+    ],
     ["[MODEL-055]", ["each with ids unique within its list"]],
     ["[MODEL-056]", ["`item_body.shield_upgrade_slot`"]],
     ["[MODEL-056]", ["an `id` unique within its list"]],
     ["[MODEL-057]", ["`grade` is its grade (unset, the default of MODEL-054)"]],
     [
       "[MODEL-057]",
-      ["`ITEM_STATE_ELSEWHERE` means it is owned but not on the character"],
+      [
+        "`ITEM_STATE_ELSEWHERE` means it is owned but not on the character",
+        "In or installed in an item at `ITEM_STATE_ELSEWHERE`, whatever the slot: elsewhere too.",
+      ],
     ],
     [
       "[MODEL-062]",
@@ -6812,6 +7298,19 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       ],
     ],
     ["[MODEL-060]", ["`reduce_worn_bulk`, never negative,"]],
+    ["[MODEL-053]", ["An item is a grenade when it has the `grenade` trait."]],
+    [
+      "[MODEL-058]",
+      [
+        "The `when` of a `GrantSlot` can't read gear, whatever its activation: it has no `TERM_KIND_GEAR` or `TERM_KIND_ARMOR_CATEGORY` term and no `REF_KIND_FREE_HANDS`",
+      ],
+    ],
+    [
+      "[MODEL-060]",
+      [
+        "The `when` of a `GrantHands` can't read gear either, whatever its activation (MODEL-058)",
+      ],
+    ],
     [
       "[MODEL-062]",
       [
