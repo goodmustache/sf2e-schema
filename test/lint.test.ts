@@ -393,7 +393,7 @@ describe("Oxlint", () => {
 
   it("[SCHEMA-008] oxlint and tsrs are exact devDependencies, and type-aware rules run on tsrs-lint, not oxlint-tsgolint", () => {
     expect(pkg.devDependencies["oxlint"]).toBe("1.98.0");
-    expect(pkg.devDependencies["tsrs"]).toBe("7.1.0-rc.5");
+    expect(pkg.devDependencies["tsrs"]).toBe("7.1.0");
     expect(pkg.devDependencies["oxlint-tsgolint"]).toBeUndefined();
   });
 
