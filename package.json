@@ -31,8 +31,8 @@
   "packageManager": "bun@1.5.0",
   "scripts": {
     "generate": "buf generate",
-    "lint": "bun run --parallel --no-exit-on-error 'oxlint --type-aware' 'buf lint' 'buf format --diff --exit-code' 'bun fmt --check'",
-    "format": "bun fmt && oxlint --type-aware --fix && bun fmt",
+    "lint": "bun run --parallel --no-exit-on-error 'oxlint --type-aware --disable-nested-config' 'buf lint' 'buf format --diff --exit-code' 'bun fmt --check'",
+    "format": "bun fmt && oxlint --type-aware --disable-nested-config --fix && bun fmt",
     "breaking": "bun scripts/buf-breaking.mjs",
     "typecheck": "tsrs --noEmit -p tsconfig.json",
     "test": "bun --bun vitest run",

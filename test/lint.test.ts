@@ -250,10 +250,10 @@ afterAll(() => {
 describe("Oxlint", () => {
   it("[SCHEMA-008] lint runs type-aware Oxlint, buf lint, buf format and bun fmt --check; format fixes with bun fmt, and no fmt script shadows bun fmt", () => {
     expect(pkg.scripts["lint"]).toBe(
-      "bun run --parallel --no-exit-on-error 'oxlint --type-aware' 'buf lint' 'buf format --diff --exit-code' 'bun fmt --check'",
+      "bun run --parallel --no-exit-on-error 'oxlint --type-aware --disable-nested-config' 'buf lint' 'buf format --diff --exit-code' 'bun fmt --check'",
     );
     expect(pkg.scripts["format"]).toBe(
-      "bun fmt && oxlint --type-aware --fix && bun fmt",
+      "bun fmt && oxlint --type-aware --disable-nested-config --fix && bun fmt",
     );
     expect(pkg.scripts["fmt"]).toBeUndefined();
   });
@@ -351,6 +351,21 @@ describe("Oxlint", () => {
     expect(
       formatterSettings({ devDependencies: { prettify: "1", oxlint: "1" } }),
     ).toEqual([]);
+  });
+
+  it("[SCHEMA-008] the Oxlint commands of lint and format skip guard-git/, which holds a config of its own", () => {
+    for (const script of ["lint", "format"]) {
+      const command = /\boxlint ([^&\x27]+)/.exec(pkg.scripts[script])![1];
+      const args = command.split(" ").filter((a) => a !== "" && a !== "--fix");
+      const res = oxlint(root, [...args, "--debug=files"]);
+      expect(res.status, res.stderr).toBe(0);
+      const files = res.stdout.split("\n").filter((f) => f !== "");
+      expect(files, script).toContain("scripts/cli.mjs");
+      expect(
+        files.filter((f) => f.startsWith("guard-git/")),
+        script,
+      ).toEqual([]);
+    }
   });
 
   it("[SCHEMA-008] bun fmt lists no file under an ignored path and does list README.md", () => {
