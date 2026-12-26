@@ -102,7 +102,7 @@ export const TSCONFIGS = ["tsconfig.json", "jsconfig.json"] as const;
 /**
  * Working-directory files whose `"paths": {"*": ...}` makes Bun run ./p.js in place of the entry script, even an absolute
  * one, unless it runs with --tsconfig-override: `cwd` (tsconfig.json also brings a jsconfig.json, which it shadows). Bun
- * 1.4.5 reads only the working directory's tsconfig or jsconfig for this, not the one nearest the script, and every guard
+ * 1.5.0 reads only the working directory's tsconfig or jsconfig for this, not the one nearest the script, and every guard
  * runs from the repository root. Keys are paths relative to the working directory.
  */
 export function tsconfigHijack(

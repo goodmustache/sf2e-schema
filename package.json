@@ -26,19 +26,20 @@
     "NOTICE"
   ],
   "engines": {
-    "bun": ">=1.4.5"
+    "bun": ">=1.5.0"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "generate": "buf generate",
-    "lint": "oxlint --type-aware && buf lint && buf format --diff --exit-code && bun fmt --check",
+    "lint": "bun run --parallel --no-exit-on-error 'oxlint --type-aware' 'buf lint' 'buf format --diff --exit-code' 'bun fmt --check'",
     "format": "bun fmt && oxlint --type-aware --fix && bun fmt",
     "breaking": "bun scripts/buf-breaking.mjs",
     "typecheck": "tsrs --noEmit -p tsconfig.json",
     "test": "bun --bun vitest run",
     "spec:check": "bun guard-git/spec-check.mjs --refs CLAUDE.md README.md docs/versioning.md docs/model.md docs/migration",
     "guard": "bun scripts/repo-guard.mjs",
-    "release:check": "bun scripts/release.mjs check"
+    "release:check": "bun scripts/release.mjs check",
+    "checks": "bun run --parallel --no-exit-on-error spec:check release:check lint typecheck"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0"

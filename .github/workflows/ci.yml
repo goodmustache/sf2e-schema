@@ -27,7 +27,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version: 1.5.0
 
       - name: No node
         run: |
@@ -105,14 +105,8 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - name: Spec traceability
-        run: bun run spec:check
-
-      - name: Release version and changelog
-        run: bun run release:check
-
-      - name: Lint
-        run: bun run lint
+      - name: Checks
+        run: bun run checks
 
       - name: Buf breaking
         run: bun run breaking
@@ -123,8 +117,37 @@ jobs:
           git add -N gen/
           git diff --exit-code -- gen/
 
-      - name: Typecheck
-        run: bun run typecheck
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: No node
+        run: |
+          stub=${RUNNER_TEMP:?}/no-node
+          mkdir -p "$stub"
+          printf '#!/bin/sh\necho "node is not used here" >&2\nexit 1\n' > "$stub/node"
+          chmod +x "$stub/node"
+          echo "$stub" >> "$GITHUB_PATH"
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: 1.76.0
+          setup_only: true
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+
+      - run: bun install --frozen-lockfile
 
       - name: Test
         run: bun run test
