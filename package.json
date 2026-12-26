@@ -26,9 +26,9 @@
     "NOTICE"
   ],
   "engines": {
-    "bun": ">=1.4.5"
+    "bun": ">=1.5.0"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "generate": "buf generate",
     "lint": "oxlint --type-aware && buf lint && buf format --diff --exit-code && bun fmt --check",

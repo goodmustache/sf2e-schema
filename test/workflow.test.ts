@@ -1211,7 +1211,7 @@ describe("pinned actions and replaced workflows", () => {
         );
         expect(i, name).toBeGreaterThanOrEqual(0);
         expect(job.steps[i + 1].uses, name).toBe(SETUP_BUN);
-        expect(job.steps[i + 1].with, name).toEqual({ "bun-version": "1.4.5" });
+        expect(job.steps[i + 1].with, name).toEqual({ "bun-version": "1.5.0" });
         expect(job.steps[i + 1].with!["bun-version"], name).toBe(pin);
         expect(job.steps[i + 2].name, name).toBe("No node");
         expect(job.steps[i + 2].run, name).toBe(NO_NODE);
