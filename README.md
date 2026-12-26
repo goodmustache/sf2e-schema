@@ -72,7 +72,7 @@ You need Bun 1.5.0+ and [buf](https://buf.build/docs/cli/installation/). Set `DO
 ```sh
 bun install
 bun run generate     # regenerate gen/ from proto/ (commit the result)
-bun run lint         # type-aware oxlint, then buf lint, buf format and bun fmt checks
+bun run lint         # type-aware oxlint, buf lint, buf format and bun fmt checks, together
 bun run format       # bun fmt, oxlint --type-aware --fix, bun fmt again (protos: buf format -w)
 bun run breaking     # buf breaking against the latest v* tag
 bun run typecheck
@@ -80,6 +80,7 @@ bun run test
 bun run spec:check
 bun run guard
 bun run release:check   # version, tags and CHANGELOG.md agree
+bun run checks       # spec:check, release:check, lint and typecheck together
 ```
 
 The protos live in `proto/sf2e/v1/`. The generated output in `gen/` is committed, and CI fails if it is out of date.

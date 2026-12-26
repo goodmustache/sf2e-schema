@@ -1,4 +1,5 @@
-// Tests for docs/specs/release.md: Bun is the runtime and package manager (RELEASE-007, RELEASE-010).
+// Tests for docs/specs/release.md: Bun is the runtime and package manager (RELEASE-007, RELEASE-010); and for
+// docs/specs/schema-tooling.md: the guard-git wiring (SCHEMA-007) and the `checks` script (SCHEMA-015).
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -44,6 +45,12 @@ describe("Bun as runtime and package manager", () => {
   it("[RELEASE-007] package.json names Bun 1.5.0 and no Node engine", () => {
     expect(pkg.packageManager).toBe("bun@1.5.0");
     expect(pkg.engines).toEqual({ bun: ">=1.5.0" });
+  });
+
+  it("[SCHEMA-015] checks runs the read-only checks together and reports every failure", () => {
+    expect(pkg.scripts["checks"]).toBe(
+      "bun run --parallel --no-exit-on-error spec:check release:check lint typecheck",
+    );
   });
 
   it.each(["breaking", "guard", "release:check"])(
@@ -257,6 +264,7 @@ describe("hooks on Bun without tree config", () => {
       "Bash(bun run spec:check)",
       "Bash(bun run guard)",
       "Bash(bun run release:check)",
+      "Bash(bun run checks)",
       "Bash(bun guard-git/spec-check.mjs)",
       "Bash(bun guard-git/spec-check.mjs *)",
       "Bash(bun scripts/repo-guard.mjs)",

@@ -250,7 +250,7 @@ afterAll(() => {
 describe("Oxlint", () => {
   it("[SCHEMA-008] lint runs type-aware Oxlint, buf lint, buf format and bun fmt --check; format fixes with bun fmt, and no fmt script shadows bun fmt", () => {
     expect(pkg.scripts["lint"]).toBe(
-      "oxlint --type-aware && buf lint && buf format --diff --exit-code && bun fmt --check",
+      "bun run --parallel --no-exit-on-error 'oxlint --type-aware' 'buf lint' 'buf format --diff --exit-code' 'bun fmt --check'",
     );
     expect(pkg.scripts["format"]).toBe(
       "bun fmt && oxlint --type-aware --fix && bun fmt",

@@ -15,13 +15,14 @@ sf2e-schema is the versioned, tool-neutral data model for Starfinder Second Edit
 ```sh
 bun install
 bun run generate     # buf generate -> gen/ (commit it); remote protoschema-jsonschema plugin: needs network, rate-limited (wait and retry); protoc-gen-es runs on Bun via scripts/protoc-gen-es
-bun run lint         # type-aware oxlint, buf lint, buf format --diff, bun fmt --check (fix: bun run format, then buf format -w)
+bun run lint         # type-aware oxlint, buf lint, buf format --diff, bun fmt --check, together (fix: bun run format, then buf format -w)
 bun run breaking     # buf breaking against the latest v* tag (skips if none)
 bun run typecheck    # tsrs --noEmit
 bun run test         # vitest; SKIP_BUF_GENERATE=1 skips only the rate-limited SCHEMA-004 regeneration test (CI always runs it)
 bun run spec:check   # spec <-> test traceability
 bun run guard        # repo hygiene and legal notices
 bun run release:check  # package.json version vs. tags and CHANGELOG.md
+bun run checks       # spec:check, release:check, lint and typecheck together
 ```
 
 **Releases.** Rules: [docs/specs/release.md](docs/specs/release.md); cutting a release, the release scripts and the breaking gate: [docs/versioning.md](docs/versioning.md). A release is one merged PR that sets `version`, the `## X.Y.Z` section of `CHANGELOG.md` and every documented `sf2e-schema#vX.Y.Z` pin; an intentional `0.x` break carries the MINOR bump in the same PR. Don't merge workflow edits while a release is pending, and don't tag by hand unless GitHub refused the tag. Forking needs no code change (`README.md`).
