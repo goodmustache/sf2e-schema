@@ -25,7 +25,7 @@ enum TermKind {
   // Outside an attack, the category of the armor that counts for AC, and
   // unarmored when none does. In a prerequisite it can't be checked, because it
   // depends on what the character wears at the time.
-  TERM_KIND_ARMOR_CATEGORY = 10 [(enum_value_annotations) = {modelling_choice: "the armor a character wears changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified (RULING-060)."}];
+  TERM_KIND_ARMOR_CATEGORY = 10 [(enum_value_annotations) = {modelling_choice: "the armor a character wears changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified, unless another part fails it (RULING-060)."}];
   TERM_KIND_TARGET_TRAIT = 11;
   TERM_KIND_CHOICE_EQUALS = 12;
   // Whether the toggle itself is on, whether or not its toggled effect applies.
@@ -61,7 +61,7 @@ enum TermKind {
         ]
       }
     },
-    (enum_value_annotations) = {modelling_choice: "what a character does with an item changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified (RULING-060)."}
+    (enum_value_annotations) = {modelling_choice: "what a character does with an item changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified, unless another part fails it (RULING-060)."}
   ];
   // Whether the character has the size `Term.size`.
   TERM_KIND_SIZE = 17 [(enum_value_annotations) = {

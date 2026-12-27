@@ -1438,7 +1438,8 @@ export declare type ModifyItem = Message<"sf2e.v1.ModifyItem"> & {
    * before items are placed in each other. On a granted item it changes the
    * statistics, never which `effects`, `slots`, `built_in` or `traits` the item
    * has: those come from the grade its grant gives, or the one the character
-   * file records. A bought item takes everything from the new grade.
+   * file records; a grade recorded there for it wins over this one. A bought
+   * item takes everything from the new grade.
    *
    * @generated from field: sf2e.v1.ItemGrade grade = 15;
    */

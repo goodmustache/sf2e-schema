@@ -34,7 +34,7 @@ enum RefKind {
         ]
       }
     },
-    (enum_value_annotations) = {modelling_choice: "what a character holds changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified (RULING-060)."}
+    (enum_value_annotations) = {modelling_choice: "what a character holds changes in play, so a prerequisite that tests it isn't checked: the pick stands, flagged as unverified, unless another part fails it (RULING-060)."}
   ];
   // The number of hands the character has.
   REF_KIND_HANDS = 9 [(enum_value_annotations) = {

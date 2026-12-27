@@ -3856,6 +3856,21 @@ const PLATED_VESK =
 
 /** Declarations whose exact citations are pinned, in order, each without the leading "Starfinder ". */
 const MATCH_RULES: Record<string, string[]> = {
+  "SlotKind.SLOT_KIND_WEAPON_MOUNT": [
+    "Tech Core › Tech Ancestries › SRO › SRO Ancestry Feats › 1st Level › Weapon Mount",
+    "Tech Core › Tech Gear › Armor › Armor Traits",
+    "Absalom Station: Center of the Galaxy › Factions › Aspis Consortium › Corporate Tech Gear › Armor and Accessories › Assault Briefcase",
+  ],
+  "ItemMatch.grade_at_most_host": [
+    "Absalom Station: Center of the Galaxy › Factions › Aspis Consortium › Corporate Tech Gear › Armor and Accessories › Assault Briefcase",
+  ],
+  "Slot.bulk_included": [
+    "Absalom Station: Center of the Galaxy › Factions › Aspis Consortium › Corporate Tech Gear › Armor and Accessories › Assault Briefcase",
+  ],
+  "Slot.wield_hands": [
+    "Tech Core › Tech Ancestries › SRO › SRO Ancestry Feats › 1st Level › Weapon Mount",
+    "Absalom Station: Center of the Galaxy › Factions › Aspis Consortium › Corporate Tech Gear › Armor and Accessories › Assault Briefcase",
+  ],
   WeaponRange: [
     "Player Core › Equipment › Weapons › Weapon Statistics",
     "Player Core › Equipment › Weapons › Weapon Statistics › Range",
@@ -4025,14 +4040,14 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   GrantSlot: [
     "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Upgrade Slots",
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight Dedication",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Hellknight › Hellknight Dedication",
     "Player Core › Ancestries & Backgrounds › Ysoki › Ysoki Ancestry Feats › 9th Level › Big Mouth",
   ],
   "GrantSlot.body": [
     "Player Core › Ancestries & Backgrounds › Ysoki › Ysoki Ancestry Feats › 9th Level › Big Mouth",
   ],
   "GrantSlot.worn_armor": [
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight Dedication",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Hellknight › Hellknight Dedication",
   ],
   "GrantSlot.items": [
     "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Upgrade Slots",
@@ -4043,7 +4058,7 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   "ModifyItem.add_traits": [
     "Player Core › Ancestries & Backgrounds › Vesk › Vesk Ancestry Feats › 1st Level › Armor Ace",
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Infernal Bulwark",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Hellknight › Infernal Bulwark",
   ],
   "ModifyItem.traits_choice": [
     "Galaxy Guide › Ancestries › Contemplative › Ancestry Feats › 9th Level › Intensified Psychic Shock",
@@ -6490,6 +6505,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       [
         "Of these only a `GrantSlot` and a `GrantHands` can have an `ACTIVATION_WHILE_*` value",
         "Telescope skips any other that has one ([T BUILD-037](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md)), except a choice on an item the character buys or finds, which opens anyway ([T BUILD-035](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md))",
+        "Skipping a `ModifyItem` with `grade` is [T BUILD-048](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md) instead",
         "On an item the character buys or finds, Telescope also skips a `GrantEntity`, a `GrantFeatSlot`, a `GrantFeatPool`, `AttributeBoosts`, a `GrantSanctification`, a `MirrorProficiency`, a `SetSize`, a `WeaponFamiliarity` and an `ArmorFamiliarity`, whatever their activation",
       ],
     ],
@@ -6732,6 +6748,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       [
         "On a granted item it changes the statistics, never which `effects`, `slots`, `builtIn` or `traits` the item has",
         "A bought item takes everything from the new grade.",
+        "a grade recorded there for it wins over the change",
       ],
     ],
     [
@@ -6990,6 +7007,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "### Gear terms",
       [
         "a gear term or `TERM_KIND_ARMOR_CATEGORY`, or reads `REF_KIND_FREE_HANDS`",
+        "unless another part of the prerequisite is enough to fail it",
         "#ruling-060",
       ],
     ],
