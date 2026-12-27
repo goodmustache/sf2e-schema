@@ -61,7 +61,7 @@
       "type": "boolean"
     },
     "grade": {
-      "description": "Replaces the item's grade. The effect is passive or toggled. It is settled\n before items are placed in each other. On a granted item it changes the\n statistics, never which `effects`, `slots`, `built_in` or `traits` the item\n has: those come from the grade its grant gives, or the one the character\n file records. A bought item takes everything from the new grade.",
+      "description": "Replaces the item's grade. The effect is passive or toggled. It is settled\n before items are placed in each other. On a granted item it changes the\n statistics, never which `effects`, `slots`, `built_in` or `traits` the item\n has: those come from the grade its grant gives, or the one the character\n file records; a grade recorded there for it wins over this one. A bought\n item takes everything from the new grade.",
       "enum": [
         "ITEM_GRADE_COMMERCIAL",
         "ITEM_GRADE_TACTICAL",

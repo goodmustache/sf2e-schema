@@ -6505,6 +6505,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       [
         "Of these only a `GrantSlot` and a `GrantHands` can have an `ACTIVATION_WHILE_*` value",
         "Telescope skips any other that has one ([T BUILD-037](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md)), except a choice on an item the character buys or finds, which opens anyway ([T BUILD-035](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md))",
+        "Skipping a `ModifyItem` with `grade` is [T BUILD-048](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md) instead",
         "On an item the character buys or finds, Telescope also skips a `GrantEntity`, a `GrantFeatSlot`, a `GrantFeatPool`, `AttributeBoosts`, a `GrantSanctification`, a `MirrorProficiency`, a `SetSize`, a `WeaponFamiliarity` and an `ArmorFamiliarity`, whatever their activation",
       ],
     ],
@@ -6747,6 +6748,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       [
         "On a granted item it changes the statistics, never which `effects`, `slots`, `builtIn` or `traits` the item has",
         "A bought item takes everything from the new grade.",
+        "a grade recorded there for it wins over the change",
       ],
     ],
     [
@@ -7005,6 +7007,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "### Gear terms",
       [
         "a gear term or `TERM_KIND_ARMOR_CATEGORY`, or reads `REF_KIND_FREE_HANDS`",
+        "unless another part of the prerequisite is enough to fail it",
         "#ruling-060",
       ],
     ],
