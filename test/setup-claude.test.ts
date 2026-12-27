@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { testEnv } from "./helpers/env.js";
 import {
   inspectPreload,
@@ -21,6 +21,9 @@ import {
   root as REPO,
   tempDir,
 } from "./helpers/workflow.js";
+
+// Tests here start processes, which can take seconds on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 afterAll(removeTempDirs);
 

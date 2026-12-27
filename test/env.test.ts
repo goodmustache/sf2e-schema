@@ -10,7 +10,21 @@ import { sourceFiles } from "./helpers/regexp-scan.js";
 describe("child process environments in test/ [RELEASE-010]", () => {
   it("[RELEASE-010] every child process gets an env built from scratch", () => {
     expect(scan(["test"], [".ts"])).toEqual([]);
-  }, 30_000);
+  });
+
+  // The default limit fails a scan that reads the whole text before each "(" or each child-process call.
+  it("[RELEASE-010] the scan reads a file with thousands of calls and long blanked runs", () => {
+    const calls = `f("${"x".repeat(60)}");\n`.repeat(4_000);
+    const children =
+      `spawnSync("a", [], { env: {} });${" ".repeat(60)}\n`.repeat(3_000);
+    expect(
+      violations(
+        `const env = testEnv();\n${calls}${children}spawnSync("a", [], { env });\nfunction run(env) {}\n`,
+      ),
+    ).toEqual([
+      "spawnSync(…) with a shorthand a `env` in a file where `env` is also a parameter name",
+    ]);
+  });
 
   it.each([
     "const env = { ...process.env };",
