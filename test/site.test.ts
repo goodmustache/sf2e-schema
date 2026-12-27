@@ -12,12 +12,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { parseVersionInfo } from "../scripts/delta.mjs";
 import { buildSite } from "../scripts/build-site.mjs";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { testEnv } from "./helpers/env.js";
 import { cupParagraph } from "./helpers/legal.js";
+
+// Tests here start processes, which can take seconds on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 const repoRoot = join(import.meta.dirname, "..");
 const script = join(repoRoot, "scripts", "build-site.mjs");

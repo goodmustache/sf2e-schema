@@ -9,12 +9,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { escapeForLog } from "../scripts/cli.mjs";
 import { latestTag } from "../scripts/buf-breaking.mjs";
 import { bufEnv, testEnv } from "./helpers/env.js";
 import { gitWrapper } from "./helpers/git-wrapper.js";
 import { wording } from "./helpers/wording.js";
+
+// Tests here start processes, which can take seconds on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 const script = join(import.meta.dirname, "..", "scripts", "buf-breaking.mjs");
 const dirs: string[] = [];

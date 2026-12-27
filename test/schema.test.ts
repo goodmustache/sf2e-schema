@@ -14,7 +14,7 @@ import { delimiter, join, relative } from "node:path";
 import { parse } from "yaml";
 import { create, fromJson, toJson, equals } from "@bufbuild/protobuf";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { afterAll, describe, expect, it, onTestFinished } from "vitest";
+import { afterAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { file_sf2e_v1_common } from "../gen/ts/sf2e/v1/common_pb.js";
 import { file_sf2e_v1_entity } from "../gen/ts/sf2e/v1/entity_pb.js";
 import {
@@ -25,6 +25,9 @@ import {
 } from "../gen/ts/sf2e/v1/source_pb.js";
 import { file_sf2e_v1_text } from "../gen/ts/sf2e/v1/text_pb.js";
 import { bufEnv, testEnv } from "./helpers/env.js";
+
+// Tests here start processes, which can take seconds on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 const root = join(import.meta.dirname, "..");
 const jsonSchemaDir = join(root, "gen", "jsonschema");
