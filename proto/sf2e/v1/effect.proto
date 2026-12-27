@@ -1984,7 +1984,6 @@ message GrantSlot {
       headings: [
         "Factions in the Galaxy",
         "Hellknights",
-        "Orders",
         "Hellknight",
         "Hellknight Dedication"
       ]
@@ -2030,7 +2029,6 @@ message GrantSlot {
           headings: [
             "Factions in the Galaxy",
             "Hellknights",
-            "Orders",
             "Hellknight",
             "Hellknight Dedication"
           ]
@@ -2108,7 +2106,6 @@ message ModifyItem {
         headings: [
           "Factions in the Galaxy",
           "Hellknights",
-          "Orders",
           "Hellknight",
           "Infernal Bulwark"
         ]

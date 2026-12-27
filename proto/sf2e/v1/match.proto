@@ -312,7 +312,7 @@ enum SlotKind {
         headings: [
           "Factions",
           "Aspis Consortium",
-          "Franchise Manager",
+          "Corporate Tech Gear",
           "Armor and Accessories",
           "Assault Briefcase"
         ]
@@ -893,7 +893,7 @@ message ItemMatch {
       headings: [
         "Factions",
         "Aspis Consortium",
-        "Franchise Manager",
+        "Corporate Tech Gear",
         "Armor and Accessories",
         "Assault Briefcase"
       ]
@@ -1061,7 +1061,7 @@ message Slot {
         headings: [
           "Factions",
           "Aspis Consortium",
-          "Franchise Manager",
+          "Corporate Tech Gear",
           "Armor and Accessories",
           "Assault Briefcase"
         ]
@@ -1090,7 +1090,7 @@ message Slot {
         headings: [
           "Factions",
           "Aspis Consortium",
-          "Franchise Manager",
+          "Corporate Tech Gear",
           "Armor and Accessories",
           "Assault Briefcase"
         ]
