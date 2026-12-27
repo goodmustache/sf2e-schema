@@ -520,6 +520,7 @@ export declare type ItemBody = Message<"sf2e.v1.ItemBody"> & {
 
   /**
    * Upgrades in this item also affect the weapons and unarmed attacks that any of these match.
+   * An item with the invested trait lends its upgrades only while it is invested and worn, held, wielded or implanted.
    * When this item has no weapon, armor or shield statistics of its own, an upgrade's `install_host` is
    * checked against the matched items. An unarmed attack among them counts as a melee weapon in the
    * brawling group with light Bulk, and any other item as itself. So a WeaponMatch needs neither a

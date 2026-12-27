@@ -662,7 +662,6 @@ message ProgressionBody {
           "Equipment",
           "Weapons",
           "Weapon Descriptions",
-          "Advanced Ranged Weapons",
           "Unarmed Attacks"
         ]
       }
