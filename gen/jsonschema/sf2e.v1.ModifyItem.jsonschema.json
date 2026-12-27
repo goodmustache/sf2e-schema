@@ -186,7 +186,7 @@
           "type": "integer"
         }
       ],
-      "description": "Replaces the item's grade. It is settled before items are placed in each\n other. On a granted item it changes the statistics, never which `effects`,\n `slots`, `built_in` or `traits` the item has: those come from the grade its\n grant gives, or the one the character file records. A bought item takes\n everything from the new grade.",
+      "description": "Replaces the item's grade. The effect is passive or toggled. It is settled\n before items are placed in each other. On a granted item it changes the\n statistics, never which `effects`, `slots`, `built_in` or `traits` the item\n has: those come from the grade its grant gives, or the one the character\n file records. A bought item takes everything from the new grade.",
       "title": "Item Grade"
     },
     "groupId": {

@@ -3934,6 +3934,7 @@ const MATCH_RULES: Record<string, string[]> = {
     "Player Core › Equipment › Magic Items › Specific Magic Items › Hardlight Handwraps",
     "Tech Core › Tech Gear › Weapons › Advanced Melee Weapons › Supercharged Dynafan",
     "Tech Core › Tech Classes › Mechanic › Class Features › Exocortex › Turret",
+    "Player Core › Equipment › Magic Items › Investing Magic Items",
   ],
   "ItemBody.augmentation": ["Player Core › Equipment › Augmentations"],
   "ItemBody.light_when_not_worn": [
@@ -3972,7 +3973,7 @@ const MATCH_RULES: Record<string, string[]> = {
     "Player Core › Equipment › Magic Items › Investing Magic Items",
   ],
   "ProgressionBody.unarmed_attack_ids": [
-    "Player Core › Equipment › Weapons › Weapon Descriptions › Advanced Ranged Weapons › Unarmed Attacks",
+    "Player Core › Equipment › Weapons › Weapon Descriptions › Unarmed Attacks",
   ],
   "VariantBody.removes_item_bonuses": [
     "GM Core › Building Games › Variant Rules › Automatic Bonus Progression",
@@ -3999,6 +4000,10 @@ const MATCH_RULES: Record<string, string[]> = {
     "Player Core › Feats › Augmented Body",
   ],
   "GrantEntity.charge": ["Player Core › Feats › Augmented Body"],
+  "GrantEntity.ignore_prerequisites": [
+    "Player Core › Ancestries & Backgrounds › Backgrounds › Disciple Background",
+    "Player Core › Classes › Archetypes › Feats that Grant Feats",
+  ],
   "GrantEntity.weapon_config": [
     "Player Core › Classes › Solarian › Class Features › Solar Manifestations › Solar Weapon",
   ],
@@ -4011,7 +4016,6 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   "ChoiceFilter.item": [
     "Galactic Ancestries › Legacy Ancestries › Dwarf › Heritages › Salvation’s End Dwarf",
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
   ],
   "ChoiceFilter.owned": [
     "Galaxy Guide › Ancestries › Kalo › Kalo Ancestry Feats › 1st Level › Check It Out!",
@@ -4021,14 +4025,14 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   GrantSlot: [
     "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Upgrade Slots",
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight Dedication",
     "Player Core › Ancestries & Backgrounds › Ysoki › Ysoki Ancestry Feats › 9th Level › Big Mouth",
   ],
   "GrantSlot.body": [
     "Player Core › Ancestries & Backgrounds › Ysoki › Ysoki Ancestry Feats › 9th Level › Big Mouth",
   ],
   "GrantSlot.worn_armor": [
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight Dedication",
   ],
   "GrantSlot.items": [
     "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Upgrade Slots",
@@ -4039,7 +4043,7 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   "ModifyItem.add_traits": [
     "Player Core › Ancestries & Backgrounds › Vesk › Vesk Ancestry Feats › 1st Level › Armor Ace",
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Infernal Bulwark",
+    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Infernal Bulwark",
   ],
   "ModifyItem.traits_choice": [
     "Galaxy Guide › Ancestries › Contemplative › Ancestry Feats › 9th Level › Intensified Psychic Shock",
@@ -4128,7 +4132,6 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   ArmorFamiliarity: [
     "Absalom Station: Center of the Galaxy › Factions › Stewards › Peacekeeper › Peacekeeper Adornments",
-    "Galaxy Guide › Factions in the Galaxy › Hellknights › Orders › Hellknight › Hellknight › Hellknight Dedication",
   ],
   MirrorProficiency: [
     "Galactic Ancestries › New Ancestries › Worlanisi › Worlanisi Ancestry Feats › 5th Level › Vault Guard",
@@ -4231,12 +4234,14 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
 };
 
-/** The rulings each requirement on matches, slots, areas, items and gear effects links. */
+/** The rulings that requirements link. */
 const REQUIREMENT_RULINGS: Record<string, string[]> = {
+  "MODEL-039": ["066"],
   "MODEL-051": ["029", "030", "041", "042", "047"],
   "MODEL-052": ["033", "036"],
   "MODEL-053": ["035"],
   "MODEL-054": ["040", "059"],
+  "MODEL-055": ["021"],
   "MODEL-056": ["043", "046", "050", "054", "059"],
   "MODEL-057": ["012", "021", "039", "056"],
   "MODEL-059": ["041", "042"],
@@ -4396,7 +4401,7 @@ describe("rules citations (MODEL-033)", async () => {
       [
         "but not while the item is stowed or at `ITEM_STATE_ELSEWHERE`",
         "for an item with the invested trait, only while the item is also invested and is worn, held, wielded or implanted",
-        "such an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "such an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in an effect whose `when` can't read gear (model.md, Effects that can't read gear)",
         "the player judges whether the character can make the activation",
       ],
       [
@@ -4418,7 +4423,7 @@ describe("rules citations (MODEL-033)", async () => {
       [
         "worn, held, wielded or implanted",
         "not while the item is stowed or only carried",
-        "an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "an item whose printed usage is worn or held has a gear term for that usage in the effect's `when`, except in an effect whose `when` can't read gear, of which only a `GrantSlot` or a `GrantHands` can have this value (model.md, Effects that can't read gear)",
         "the book's general rule says only worn, and this schema reads held, wielded and implanted the same way",
         "data uses this value for each benefit that needs the item invested, except a toggled one",
         "a mundane benefit needs no investiture and has `ACTIVATION_PASSIVE` or another `ACTIVATION_WHILE_*` value",
@@ -4505,6 +4510,45 @@ describe("rules citations (MODEL-033)", async () => {
         a.kind.case === "rules" ? a.kind.value.headings.slice(-1) : [],
       );
       expect(entries).toEqual(expect.arrayContaining(cited));
+    },
+  );
+
+  it.each<[string, string, string, string[]]>([
+    [
+      "MODEL-055",
+      "item_pb.d.ts",
+      "upgradesApplyTo",
+      [
+        "An item with the invested trait lends its upgrades only while it is invested and worn, held, wielded or implanted.",
+      ],
+    ],
+    [
+      "MODEL-039",
+      "effect_pb.d.ts",
+      "ignorePrerequisites",
+      [
+        "a grant of a named feat whose entry prints no waiver",
+        "a feat picked from a granted choice, or gained through an archetype feat, only when the entry waives it",
+      ],
+    ],
+    [
+      "MODEL-059",
+      "effect_pb.d.ts",
+      "grade",
+      ["The effect is passive or toggled."],
+    ],
+  ])(
+    "[%s] the comment in %s of %s says when it applies",
+    (_id, file, field, tokens) => {
+      const source = readFileSync(
+        join(import.meta.dirname, "..", "gen/ts/sf2e/v1", file),
+        "utf8",
+      ).replaceAll(/\s+\*\s+/g, " ");
+      const comments = source
+        .split(` ${field}: `)
+        .slice(0, -1)
+        .map((before) => before.slice(before.lastIndexOf("/**")));
+      expectTokens(comments.join("\n"), tokens);
     },
   );
 
@@ -4623,9 +4667,11 @@ describe("rules citations (MODEL-033)", async () => {
       ["DeityBody.divine_skill_ids", "023"],
       ["FeatBody.repeatable", "013"],
       ["GrantEntity.charge", "056"],
+      ["GrantEntity.ignore_prerequisites", "066"],
       ["GrantEntity.invested", "021"],
       ["GrantHands.max_bulk", "047"],
       ["HeritageBody", "020"],
+      ["ItemBody.upgrades_apply_to", "021"],
       ["ItemMatch.max_bulk", "047"],
       ["ItemMatch.min_bulk", "047"],
       ["ItemState.ITEM_STATE_CARRIED", "021"],
@@ -6424,14 +6470,59 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-058]",
       "### Granted slots",
       [
-        "The `when` of a `GrantSlot` can't read gear, whatever its activation: it has no `TERM_KIND_GEAR` or `TERM_KIND_ARMOR_CATEGORY` term and no `REF_KIND_FREE_HANDS`",
+        "The `when` of a `GrantSlot` can't read gear, whatever its activation",
+        "(#effects-that-cant-read-gear)",
       ],
     ],
     [
       "[MODEL-060]",
-      "### What a character can do with gear",
+      "### Effects that can't read gear",
       [
-        "The `when` of a `GrantHands` can't read gear either, whatever its activation",
+        "settled before it is known what the character wears, wields or holds.",
+        "it has no `TERM_KIND_GEAR` or `TERM_KIND_ARMOR_CATEGORY` term and no `REF_KIND_FREE_HANDS`",
+        "These effects are a `GrantEntity`, a `GrantFeatSlot`, a `GrantFeatPool`, `AttributeBoosts`, a `GrantSanctification`, a `MirrorProficiency`, a `SetSize`, a `WeaponFamiliarity`, an `ArmorFamiliarity`, a `GrantSlot`, a `GrantHands`, a `ModifyItem` with `grade`, a `ChoiceSet` and a `GrantLanguage` with `choiceCount`",
+        "a limit of the model, not of the rules",
+      ],
+    ],
+    [
+      "[MODEL-060]",
+      "### Effects that can't read gear",
+      [
+        "Of these only a `GrantSlot` and a `GrantHands` can have an `ACTIVATION_WHILE_*` value",
+        "Telescope skips any other that has one ([T BUILD-037](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md)), except a choice on an item the character buys or finds, which opens anyway ([T BUILD-035](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md))",
+        "On an item the character buys or finds, Telescope also skips a `GrantEntity`, a `GrantFeatSlot`, a `GrantFeatPool`, `AttributeBoosts`, a `GrantSanctification`, a `MirrorProficiency`, a `SetSize`, a `WeaponFamiliarity` and an `ArmorFamiliarity`, whatever their activation",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      "### Changes to items",
+      [
+        "The effect is passive or toggled",
+        "Telescope skips one that applies only while its item is in some state ([T BUILD-048](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md))",
+        "the schema doesn't check it",
+        "Duo-Enhancers",
+        "for damage dice and tracking only",
+        "a limit of the model, not of the rules",
+      ],
+    ],
+    [
+      "[MODEL-055]",
+      "### Item fields",
+      [
+        "`upgradesApplyTo`",
+        "An item with the invested trait lends its upgrades only while it is invested and worn, held, wielded or implanted",
+        "https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-021",
+      ],
+    ],
+    [
+      "[MODEL-039]",
+      "## Choice scope",
+      [
+        "`GrantEntity.ignorePrerequisites`",
+        "a grant of a named feat that prints no waiver",
+        "a feat picked from a granted choice, or gained through an archetype feat",
+        "only when the entry waives it",
+        "https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-066",
       ],
     ],
     [
@@ -6751,7 +6842,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-062]",
       "### Activations",
       [
-        "whose printed usage is worn or held has a [gear term](#gear-terms) for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "whose printed usage is worn or held has a [gear term](#gear-terms) for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in an [effect whose `when` can't read gear](#effects-that-cant-read-gear), of which only a `GrantSlot` or a `GrantHands` can have an `ACTIVATION_WHILE_*` value",
         "the player judges",
         "the manipulate trait",
       ],
@@ -7138,7 +7229,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       [
         "`ACTIVATION_TOGGLED` effects apply while the toggle is on, but an item's not while it is stowed or at `ITEM_STATE_ELSEWHERE`",
         "Those of an item with the invested trait also need it invested and worn, held, wielded or implanted",
-        "whose printed usage is worn or held has a `TERM_KIND_GEAR` term for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in a `GrantSlot`, a `GrantHands` or a `ModifyItem` with `grade`, whose `when` can't read gear",
+        "whose printed usage is worn or held has a `TERM_KIND_GEAR` term for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in an effect whose `when` can't read gear (MODEL-060)",
         "the book's general rule says only worn",
         "Each benefit that needs the item invested is `ACTIVATION_WHILE_INVESTED`, or `ACTIVATION_TOGGLED` when it has a toggle",
         "`TERM_KIND_TOGGLE_ACTIVE` holds while the toggle it names is on, whether or not the toggled effect applies",
@@ -7298,17 +7389,37 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       ],
     ],
     ["[MODEL-060]", ["`reduce_worn_bulk`, never negative,"]],
+    [
+      "[MODEL-055]",
+      [
+        "an item with the invested trait lends its upgrades only while it is invested and worn, held, wielded or implanted",
+      ],
+    ],
+    [
+      "[MODEL-059]",
+      [
+        "The effect is passive or toggled: Telescope skips one that applies only while its item is in some state",
+      ],
+    ],
+    [
+      "[MODEL-039]",
+      [
+        "It is set where the entry waives them, and for a grant of a named feat that prints no waiver",
+        "a feat picked from a granted choice, or gained through an archetype feat, has it only when the entry waives it",
+      ],
+    ],
     ["[MODEL-053]", ["An item is a grenade when it has the `grenade` trait."]],
     [
       "[MODEL-058]",
       [
-        "The `when` of a `GrantSlot` can't read gear, whatever its activation: it has no `TERM_KIND_GEAR` or `TERM_KIND_ARMOR_CATEGORY` term and no `REF_KIND_FREE_HANDS`",
+        "An effect whose `when` can't read gear has no `TERM_KIND_GEAR` or `TERM_KIND_ARMOR_CATEGORY` term and no `REF_KIND_FREE_HANDS`",
       ],
     ],
     [
       "[MODEL-060]",
       [
-        "The `when` of a `GrantHands` can't read gear either, whatever its activation (MODEL-058)",
+        "The `when` of the effects listed in docs/model.md, \"Effects that can't read gear\", can't read gear, whatever its activation (MODEL-058)",
+        "Of them only `GrantSlot` and `GrantHands` can have an `ACTIVATION_WHILE_*` value",
       ],
     ],
     [

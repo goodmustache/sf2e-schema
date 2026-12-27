@@ -315,7 +315,10 @@ export declare type GrantEntity = Message<"sf2e.v1.GrantEntity"> & {
   presets: ChoicePreset[];
 
   /**
-   * The granted entity is granted even when its prerequisites are not met.
+   * The granted entity is granted even when its prerequisites are not met. Set
+   * where the entry waives them, and also for a grant of a named feat whose
+   * entry prints no waiver; a feat picked from a granted choice, or gained
+   * through an archetype feat, only when the entry waives it.
    *
    * The fields below apply only to a granted item.
    *
@@ -1431,11 +1434,11 @@ export declare type ModifyItem = Message<"sf2e.v1.ModifyItem"> & {
   bulk?: Bulk | undefined;
 
   /**
-   * Replaces the item's grade. It is settled before items are placed in each
-   * other. On a granted item it changes the statistics, never which `effects`,
-   * `slots`, `built_in` or `traits` the item has: those come from the grade its
-   * grant gives, or the one the character file records. A bought item takes
-   * everything from the new grade.
+   * Replaces the item's grade. The effect is passive or toggled. It is settled
+   * before items are placed in each other. On a granted item it changes the
+   * statistics, never which `effects`, `slots`, `built_in` or `traits` the item
+   * has: those come from the grade its grant gives, or the one the character
+   * file records. A bought item takes everything from the new grade.
    *
    * @generated from field: sf2e.v1.ItemGrade grade = 15;
    */

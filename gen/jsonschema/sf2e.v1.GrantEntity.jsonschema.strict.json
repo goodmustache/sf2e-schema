@@ -37,7 +37,7 @@
       "type": "string"
     },
     "ignorePrerequisites": {
-      "description": "The granted entity is granted even when its prerequisites are not met.",
+      "description": "The granted entity is granted even when its prerequisites are not met. Set\n where the entry waives them, and also for a grant of a named feat whose\n entry prints no waiver; a feat picked from a granted choice, or gained\n through an archetype feat, only when the entry waives it.",
       "type": "boolean"
     },
     "implantExempt": {
