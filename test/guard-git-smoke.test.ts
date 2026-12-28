@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   copyFileSync,
+  cpSync,
   mkdirSync,
   readFileSync,
   rmSync,
@@ -10,14 +11,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testEnv } from "./helpers/env.js";
 import { removeTempDirs, root, tempDir } from "./helpers/workflow.js";
 
 // Tests here start processes, which can take seconds on a slow CI runner.
 vi.setConfig({ testTimeout: 30_000 });
-
-afterAll(removeTempDirs);
 
 const read = (path: string): string => readFileSync(join(root, path), "utf8");
 
@@ -43,7 +42,7 @@ function git(cwd: string, ...args: string[]) {
 }
 
 /** A repository holding FILES as the working tree has them, committed without hooks, then set up by scripts/setup-claude.sh (its `claude`, `bun` and language server are stubs). */
-function hostRepo(): string {
+function setUpHostRepo(): string {
   const dir = tempDir("guard-git-smoke-");
   for (const f of FILES) {
     mkdirSync(join(dir, dirname(f)), { recursive: true });
@@ -73,6 +72,45 @@ function hostRepo(): string {
     encoding: "utf8",
   });
   expect(setup.status, setup.stderr).toBe(0);
+  return dir;
+}
+
+/** The repository setUpHostRepo makes, built once; tests only copy it. */
+const shared: {
+  host: string;
+  /** Set once the setup has finished. */
+  state?: string[];
+} = { host: "" };
+
+/** The refs, config and working tree of the shared repository. */
+const sharedState = (): string[] =>
+  [
+    ["show-ref", "--head"],
+    ["config", "--local", "--list"],
+    ["status", "--porcelain", "--ignored"],
+  ].map((args) => git(shared.host, ...args).stdout);
+
+beforeAll(() => {
+  shared.host = setUpHostRepo();
+  shared.state = sharedState();
+}, 30_000);
+
+afterAll(() => {
+  try {
+    if (shared.state)
+      expect(sharedState(), "a test wrote to the shared repository").toEqual(
+        shared.state,
+      );
+  } finally {
+    removeTempDirs();
+  }
+});
+
+/** A copy of the set-up host for one test, its index refreshed so that git reads no file in it as modified. */
+function hostRepo(): string {
+  const dir = tempDir("guard-git-smoke-");
+  cpSync(shared.host, dir, { recursive: true });
+  expect(git(dir, "update-index", "--refresh").status).toBe(0);
   return dir;
 }
 
