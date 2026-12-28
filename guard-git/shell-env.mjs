@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 // The environment a shell script reads: each `$NAME`, `${NAME…}`, `${#NAME}`, `${!NAME}`, name inside `(( ))` or
 // `$(( ))` and `NAME+=`, for a name other than `_`, outside comments, single quotes, `$'…'`, escaped characters and the
 // bodies of here-documents with a quoted delimiter, unless an assignment of that name is in effect where the read
 // occurs. An assignment is in effect from where it happens to the end of the innermost `( )` or `$( )` around it, of
 // its pipeline element when the pipeline has two or more, and of its list item when that runs with `&`, whichever is
 // first; one under `local`, `declare` or `typeset` without `-g` in a function body only to the end of that body. An
-// unquoted here-document's body reads like double-quoted text.
+// unquoted here-document's body reads like double-quoted text (GUARD-050).
 
 /** A name, with an optional array subscript, followed by `=` or `+=`; sticky, so it matches only at `lastIndex`. */
 const ASSIGNMENT = /([A-Za-z_]\w*)(?:\[[^\]\n]*\])?\+?=/y;
@@ -25,7 +26,7 @@ const ASSIGNING_COMMAND =
 const COMPOUND_WORD =
   /(if|while|until|for|select|case|\{|fi|done|esac|\})(?=[\s;&|()]|$)/y;
 /** The word that closes each compound command's opening word. */
-const CLOSER: Record<string, string> = {
+const CLOSER = {
   if: "fi",
   while: "done",
   until: "done",
@@ -38,23 +39,18 @@ const CLOSER: Record<string, string> = {
 const FUNCTION =
   /(?:^|[\s;&|(])(?:function[ \t]+[A-Za-z_][\w-]*(?:[ \t]*\([ \t]*\))?|[A-Za-z_][\w-]*[ \t]*\([ \t]*\))\s*\{/gm;
 
-/** A here-document that a line announced: its body follows that line and ends at the line equal to `delimiter`. */
-interface Heredoc {
-  delimiter: string;
-  /** `<<-`: leading tabs are stripped from each line, the delimiter line's included. */
-  stripTabs: boolean;
-  /** The delimiter word has a quote or backslash, so nothing in the body is expanded. */
-  quoted: boolean;
-}
+/**
+ * A here-document that a line announced: its body follows that line and ends at the line equal to `delimiter`.
+ * `stripTabs` is `<<-`: leading tabs are stripped from each line, the delimiter line's included. `quoted` means the
+ * delimiter word has a quote or backslash, so nothing in the body is expanded.
+ * @typedef {{ delimiter: string, stripTabs: boolean, quoted: boolean }} Heredoc
+ */
 
 /**
  * The here-document operator (`<<WORD` or `<<-WORD`, not `<<<`) at `at`, with the length of the operator, or null.
  * The delimiter is the word with its quotes and backslashes removed.
  */
-function heredocAt(
-  source: string,
-  at: number,
-): { heredoc: Heredoc; length: number } | null {
+function heredocAt(source, at) {
   if (source[at - 1] === "<" || source[at + 2] === "<") return null;
   let i = at + 2;
   const stripTabs = source[i] === "-";
@@ -96,7 +92,7 @@ function heredocAt(
  * before it) runs to its `)`, which becomes `;`, and a `(` that opens it becomes a blank, so the text's parens are those
  * of subshells and arithmetic.
  */
-function blanked(source: string, blankDouble: boolean): string {
+function blanked(source, blankDouble) {
   let out = "";
   /** `out` with nothing hidden, for finding command starts inside hidden text. */
   let shown = "";
@@ -104,23 +100,23 @@ function blanked(source: string, blankDouble: boolean): string {
    * The open contexts, innermost last: `"`, `(` for a `$( )` or `( )`, `((` for arithmetic, a here-document, or a
    * `case`: `case` before its `in`, `case-pattern` in a pattern, `case-body` in an arm's commands.
    */
-  const stack: (string | Heredoc)[] = [];
+  const stack = [];
   /** Here-documents announced on the current line, whose bodies start after it. */
-  const pending: Heredoc[] = [];
-  const fill = (text: string, by = ".") => text.replace(/[^\n]/g, by);
-  const put = (text: string, hide = false) => {
+  const pending = [];
+  const fill = (text, by = ".") => text.replace(/[^\n]/g, by);
+  const put = (text, hide = false) => {
     out += hide ? ".".repeat(text.length) : text;
     shown += text;
   };
   /** Opens a `$( )` or `$(( ))` at `i`, returning the number of characters it takes. */
-  const substitution = (i: number, hide: boolean) => {
+  const substitution = (i, hide) => {
     const length = source[i + 2] === "(" ? 3 : 2;
     stack.push(length === 3 ? "((" : "(");
     put(source.slice(i, i + length), hide);
     return length;
   };
   /** Follows a `case`'s structure through the word `word`, which starts where `shown` ends. */
-  const caseWord = (word: string) => {
+  const caseWord = (word) => {
     const top = stack.at(-1);
     if (top === "case" && word === "in")
       stack[stack.length - 1] = "case-pattern";
@@ -208,7 +204,7 @@ function blanked(source: string, blankDouble: boolean): string {
       if (/[A-Za-z_]/.test(c) && (i === 0 || /[\s;&|()]/.test(source[i - 1]))) {
         const word = /[A-Za-z_]\w*/y;
         word.lastIndex = i;
-        const w = word.exec(source)![0];
+        const w = word.exec(source)[0];
         if (
           i + w.length === source.length ||
           /[\s;&|()]/.test(source[i + w.length])
@@ -246,7 +242,7 @@ function blanked(source: string, blankDouble: boolean): string {
 }
 
 /** The index just past the shell word that starts at `start`, following `$( )`, `${ }` and `( )` nesting. */
-function wordEnd(text: string, start: number): number {
+function wordEnd(text, start) {
   let depth = 0;
   let i = start;
   for (; i < text.length; i++) {
@@ -259,9 +255,9 @@ function wordEnd(text: string, start: number): number {
 }
 
 /** Each `( )`, `$( )` or `<( )` as the indexes of its parens; `(( ))`, `$(( ))` and parens inside them are skipped. */
-function subshells(text: string): [number, number][] {
-  const spans: [number, number][] = [];
-  const open: { at: number; kind: "subshell" | "arithmetic" | "group" }[] = [];
+function subshells(text) {
+  const spans = [];
+  const open = [];
   for (let i = 0; i < text.length; i++) {
     const top = open.at(-1);
     if (text[i] === "(") {
@@ -289,8 +285,8 @@ function subshells(text: string): [number, number][] {
 }
 
 /** Each function body as the indexes of its braces. */
-function functionBodies(text: string): [number, number][] {
-  const spans: [number, number][] = [];
+function functionBodies(text) {
+  const spans = [];
   for (const m of text.matchAll(FUNCTION)) {
     const open = m.index + m[0].length - 1;
     let depth = 0;
@@ -305,12 +301,7 @@ function functionBodies(text: string): [number, number][] {
 }
 
 /** The index of the `close` that matches the `open` at `at`, or the last index if there is none. */
-function matching(
-  text: string,
-  at: number,
-  open: string,
-  close: string,
-): number {
+function matching(text, at, open, close) {
   let depth = 0;
   for (let i = at; i < text.length; i++) {
     if (text[i] === open) depth++;
@@ -328,38 +319,27 @@ function matching(
  * and `[[ ]]` are skipped, so their operators separate nothing, and a newline separates commands only after one has
  * started.
  */
-function backgroundSpans(text: string): [number, number][] {
+function backgroundSpans(text) {
   const starts = new Set(
     [...text.matchAll(COMMAND_STARTS)].map((m) => m.index + m[0].length),
   );
-  const spans: [number, number][] = [];
-  interface Frame {
-    /** What closes the compound command: `)`, a reserved word or `}`, or nothing for the script. */
-    closer: string;
-    /** Where the current list item starts. */
-    item: number;
-    /** Where the current pipeline element starts. */
-    element: number;
-    /** The current pipeline's elements before `element`. */
-    piped: [number, number][];
-    /** Whether a command has started since the last separator. */
-    content: boolean;
-  }
-  const frames: Frame[] = [
+  const spans = [];
+
+  const frames = [
     { closer: "", item: 0, element: 0, piped: [], content: false },
   ];
-  const open = (closer: string, at: number) =>
+  const open = (closer, at) =>
     frames.push({ closer, item: at, element: at, piped: [], content: false });
-  const endPipeline = (frame: Frame, at: number) => {
+  const endPipeline = (frame, at) => {
     if (frame.piped.length > 0) spans.push(...frame.piped, [frame.element, at]);
     frame.piped = [];
   };
-  const close = (at: number) => {
-    endPipeline(frames.pop()!, at);
-    frames.at(-1)!.content = true;
+  const close = (at) => {
+    endPipeline(frames.pop(), at);
+    frames.at(-1).content = true;
   };
   for (let i = 0; i < text.length; i++) {
-    const frame = frames.at(-1)!;
+    const frame = frames.at(-1);
     const c = text[i];
     const next = text[i + 1];
     if (c === "$" && next === "{") {
@@ -404,7 +384,7 @@ function backgroundSpans(text: string): [number, number][] {
     } else if (c === ";" || (c === "\n" && frame.content)) {
       const terminator = /;;?&?/y;
       terminator.lastIndex = i;
-      const length = c === ";" ? terminator.exec(text)![0].length : 1;
+      const length = c === ";" ? terminator.exec(text)[0].length : 1;
       endPipeline(frame, i);
       frame.item = frame.element = i + length;
       frame.content = false;
@@ -426,7 +406,7 @@ function backgroundSpans(text: string): [number, number][] {
       if (word !== undefined) i += word.length - 1;
     }
   }
-  while (frames.length > 0) endPipeline(frames.pop()!, text.length);
+  while (frames.length > 0) endPipeline(frames.pop(), text.length);
   return spans;
 }
 
@@ -441,29 +421,27 @@ function backgroundSpans(text: string): [number, number][] {
  * the variable for that command alone, a `NAME=` that is an argument sets nothing, and a bare name under a declaring
  * builtin keeps its value.
  */
-function assignments(
-  text: string,
-): Map<string, { from: number; to: number }[]> {
+function assignments(text) {
   const scopes = [...subshells(text), ...backgroundSpans(text)];
   const bodies = functionBodies(text);
-  const ranges = new Map<string, { from: number; to: number }[]>();
-  const add = (name: string, from: number, functionLocal = false) => {
+  const ranges = new Map();
+  const add = (name, from, functionLocal = false) => {
     let to = text.length;
     for (const [open, close] of functionLocal ? [...scopes, ...bodies] : scopes)
       if (open < from && from <= close && close < to) to = close;
     ranges.set(name, [...(ranges.get(name) ?? []), { from, to }]);
   };
-  const blank = (i: number) => {
+  const blank = (i) => {
     while (text[i] === " " || text[i] === "\t") i++;
     return i;
   };
   /** The arguments of `builtin`, from `i`: each `NAME=` (or, for `read`, each name) assigns. */
-  const builtinArguments = (builtin: string, i: number) => {
+  const builtinArguments = (builtin, i) => {
     const word =
       builtin === "read"
         ? /^([A-Za-z_]\w*)(?:\[[^\]\n]*\])?(?:\+?=|$)/
         : /^([A-Za-z_]\w*)(?:\[[^\]\n]*\])?\+?=/;
-    const names: { name: string; end: number }[] = [];
+    const names = [];
     let global = false;
     for (;;) {
       i = blank(i);
@@ -481,7 +459,7 @@ function assignments(
     for (const { name, end } of names) add(name, end, functionLocal);
   };
   for (const m of text.matchAll(COMMAND_STARTS)) {
-    const names: { name: string; end: number }[] = [];
+    const names = [];
     let i = m.index + m[0].length;
     for (;;) {
       ASSIGNMENT.lastIndex = i;
@@ -512,7 +490,7 @@ function assignments(
  * Each read of a variable, as its name and index: expansions and arithmetic in `text` (double-quoted text kept), and
  * each `NAME+=` in `code` (double-quoted text blanked), which reads the value it appends to.
  */
-function reads(text: string, code: string): { name: string; at: number }[] {
+function reads(text, code) {
   const out = [
     ...text.matchAll(/\$(?:\{[#!]?([A-Za-z_]\w*)|([A-Za-z_]\w*))/g),
   ].map((m) => ({
@@ -541,7 +519,7 @@ function reads(text: string, code: string): { name: string; at: number }[] {
 }
 
 /** The names a shell script reads from its environment, sorted and without duplicates. */
-export function shellScriptEnvReads(source: string): string[] {
+export function shellScriptEnvReads(source) {
   const code = blanked(source, true);
   const assigned = assignments(code);
   const names = reads(blanked(source, false), code)
@@ -553,5 +531,5 @@ export function shellScriptEnvReads(source: string): string[] {
         ),
     )
     .map(({ name }) => name);
-  return [...new Set(names)].sort();
+  return [...new Set(names)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
