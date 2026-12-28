@@ -250,6 +250,14 @@ afterAll(() => {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
 });
 
+/** Whether `version` is one version, not a range, and `locked`, the lockfile's resolution, is that version of `name`. */
+function isExactlyLocked(name: string, version: string, locked: string) {
+  return (
+    /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version) &&
+    locked === `${name}@${version}`
+  );
+}
+
 describe("Oxlint", () => {
   it("[SCHEMA-008] lint runs type-aware Oxlint, buf lint, buf format and bun fmt --check; format fixes with bun fmt, and no fmt script shadows bun fmt", () => {
     expect(pkg.scripts["lint"]).toBe(
@@ -395,9 +403,26 @@ describe("Oxlint", () => {
   });
 
   it("[SCHEMA-008] oxlint and tsrs are exact devDependencies, and type-aware rules run on tsrs-lint, not oxlint-tsgolint", () => {
-    expect(pkg.devDependencies["oxlint"]).toBe("1.98.0");
-    expect(pkg.devDependencies["tsrs"]).toBe("7.1.0");
+    // bun.lock is JSON with trailing commas.
+    const lock = readFileSync(join(root, "bun.lock"), "utf8");
+    const { packages } = JSON.parse(lock.replace(/,(?=\s*[\]}])/g, "")) as {
+      packages: Record<string, [string]>;
+    };
+    for (const name of ["oxlint", "tsrs"]) {
+      const version = pkg.devDependencies[name];
+      expect(isExactlyLocked(name, version, packages[name][0]), name).toBe(
+        true,
+      );
+    }
     expect(pkg.devDependencies["oxlint-tsgolint"]).toBeUndefined();
+  });
+
+  it("[SCHEMA-008] a range, or a version the lockfile does not resolve to, is not exact", () => {
+    expect(isExactlyLocked("a", "1.2.3", "a@1.2.3")).toBe(true);
+    expect(isExactlyLocked("a", "1.2.3-rc.1", "a@1.2.3-rc.1")).toBe(true);
+    for (const range of ["^1.2.3", "~1.2.3", ">=1.2.3", "1.2", "1.x", "*"])
+      expect(isExactlyLocked("a", range, `a@${range}`), range).toBe(false);
+    expect(isExactlyLocked("a", "1.2.3", "a@1.2.4")).toBe(false);
   });
 
   it("[SCHEMA-008] typecheck runs tsrs in default mode", () => {
