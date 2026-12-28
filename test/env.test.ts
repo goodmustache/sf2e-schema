@@ -7,12 +7,15 @@ import { bufEnv, testEnv } from "./helpers/env.js";
 import { scan, violations } from "./helpers/env-scan.js";
 import { sourceFiles } from "./helpers/regexp-scan.js";
 
+// A helper this file imports can start processes, which can take seconds on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });
+
 describe("child process environments in test/ [RELEASE-010]", () => {
   it("[RELEASE-010] every child process gets an env built from scratch", () => {
     expect(scan(["test"], [".ts"])).toEqual([]);
   });
 
-  // The default limit fails a scan that reads the whole text before each "(" or each child-process call.
+  // The 5 s limit fails a scan that reads the whole text before each "(" or each child-process call.
   it("[RELEASE-010] the scan reads a file with thousands of calls and long blanked runs", () => {
     const calls = `f("${"x".repeat(60)}");\n`.repeat(4_000);
     const children =
@@ -24,7 +27,7 @@ describe("child process environments in test/ [RELEASE-010]", () => {
     ).toEqual([
       "spawnSync(…) with a shorthand a `env` in a file where `env` is also a parameter name",
     ]);
-  });
+  }, 5_000);
 
   it.each([
     "const env = { ...process.env };",
