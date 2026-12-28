@@ -4,7 +4,6 @@ import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   copyFileSync,
-  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -63,15 +62,14 @@ describe("Bun as runtime and package manager", () => {
     },
   );
 
-  it("[RELEASE-007] [SCHEMA-007] spec:check runs guard-git's spec check on Bun with the host's references, and the Stop command repeats them", () => {
-    const options =
-      "--refs CLAUDE.md README.md docs/versioning.md docs/model.md docs/migration";
+  it("[RELEASE-007] [SCHEMA-007] spec:check runs guard-git's spec check on Bun with the host's references", () => {
     expect(pkg.scripts["spec:check"]).toBe(
-      `bun guard-git/spec-check.mjs ${options}`,
+      "bun guard-git/spec-check.mjs --refs CLAUDE.md README.md docs/versioning.md docs/model.md docs/migration",
     );
-    expect(settings.hooks.Stop[0]?.hooks[0]?.command).toContain(
-      `"\${CLAUDE_PROJECT_DIR}/guard-git/stop-spec-check.mjs" ${options};`,
-    );
+  });
+
+  it("[RELEASE-007] [SCHEMA-007] wf runs guard-git's workflow commands on Bun", () => {
+    expect(pkg.scripts["wf"]).toBe("bun guard-git/wf.mjs");
   });
 
   it.each([
@@ -95,10 +93,10 @@ describe("Bun as runtime and package manager", () => {
   );
 
   it("[SCHEMA-007] guard-git ships the agents to link", () => {
-    expect(sharedAgents).toContain("spec-auditor.md");
+    expect(sharedAgents).toContain("reviewer.md");
   });
 
-  it("[SCHEMA-007] the spec check and its Stop hook are not copied into the repository", () => {
+  it("[SCHEMA-007] the spec check and the hooks are not copied into the repository", () => {
     for (const f of ["scripts/spec-check.mjs", ".claude/hooks"])
       expect(existsSync(join(root, f)), f).toBe(false);
   });
@@ -134,14 +132,11 @@ afterAll(removeTempDirs);
 
 const PRE_TOOL_USE =
   'f=$(mktemp) || exit 2; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/guard-git/guard-git.mjs"; s=$?; rm -f "$f"; [ "$s" -eq 0 ] || exit 2';
-const STOP =
-  'f=$(mktemp) || exit 0; env -u BUN_OPTIONS -u BUN_INSPECT -u BUN_INSPECT_PRELOAD -u BUN_INSPECT_CONNECT_TO bun --no-env-file --config="$f" --tsconfig-override="$f" "${CLAUDE_PROJECT_DIR}/guard-git/stop-spec-check.mjs" --refs CLAUDE.md README.md docs/versioning.md docs/model.md docs/migration; s=$?; rm -f "$f"; exit $s';
 
 const settings = JSON.parse(read(".claude/settings.json")) as {
   permissions: { allow: string[]; ask: string[]; deny: string[] };
   hooks: {
     PreToolUse: { hooks: { command: string }[] }[];
-    Stop: { hooks: { command: string }[] }[];
   };
 };
 
@@ -163,9 +158,9 @@ function plant(
 }
 
 describe("hooks on Bun without tree config", () => {
-  it("[SCHEMA-007] settings run each Claude Code hook on Bun without BUN_OPTIONS, BUN_INSPECT*, .env or the tree's bunfig.toml and tsconfig", () => {
+  it("[SCHEMA-007] settings run their one Claude Code hook on Bun without BUN_OPTIONS, BUN_INSPECT*, .env or the tree's bunfig.toml and tsconfig", () => {
+    expect(Object.keys(settings.hooks)).toEqual(["PreToolUse"]);
     expect(settings.hooks.PreToolUse[0]?.hooks[0]?.command).toBe(PRE_TOOL_USE);
-    expect(settings.hooks.Stop[0]?.hooks[0]?.command).toBe(STOP);
   });
 
   it("[SCHEMA-007] the guard-git hook command blocks when Bun can't start, and removes its config file either way", () => {
@@ -275,9 +270,12 @@ describe("hooks on Bun without tree config", () => {
     for (const e of allow) expect(e).not.toMatch(/\b(pnpm|node|bunx)\b/);
   });
 
-  it("[SCHEMA-007] the ask list covers guard-git, the linked skill and agents, the guarded scripts and the legal files", () => {
+  it("[SCHEMA-007] the ask list covers guard-git, the linked skill and agents, the guarded scripts, the legal files and wf ship", () => {
     expect(settings.permissions.ask).toEqual([
       "Bash(git push *)",
+      "Bash(bun run wf ship*)",
+      "Bash(bun wf ship*)",
+      "Bash(bun guard-git/wf.mjs ship*)",
       "Edit(guard-git/**)",
       "Edit(.claude/skills/spec-gap-audit/**)",
       ...sharedAgents.map((agent) => `Edit(.claude/agents/${agent})`),
@@ -333,58 +331,5 @@ describe("hooks on Bun without tree config", () => {
     expect(deny.filter((rule) => rule.includes("--force*"))).toEqual([]);
     // Claude Code reads a trailing `:*` as prefix syntax, so such a rule never matches a colon.
     expect(deny.filter((rule) => rule.endsWith(":*)"))).toEqual([]);
-  });
-});
-
-describe("Stop command end to end", () => {
-  // Built apart so that spec:check does not read it as a reference of this repo.
-  const ID = ["X", "001"].join("-");
-  /** A temp project with this repo's guard-git, one requirement and, when `cited`, a test that cites it. */
-  function project(cited: boolean): string {
-    const dir = tempDir("toolchain-stop-");
-    cpSync(join(root, "guard-git"), join(dir, "guard-git"), {
-      recursive: true,
-      filter: (src) => !src.split("/").includes("node_modules"),
-    });
-    mkdirSync(join(dir, "docs/specs"), { recursive: true });
-    mkdirSync(join(dir, "docs/migration"));
-    mkdirSync(join(dir, "test"));
-    for (const f of [
-      "CLAUDE.md",
-      "README.md",
-      "docs/versioning.md",
-      "docs/model.md",
-    ])
-      writeFileSync(join(dir, f), "");
-    writeFileSync(
-      join(dir, "docs/specs/x.md"),
-      `---\nstatus: implemented\nowner: o\n---\n# X\n\n## Requirements\n\n- **[${ID}]** Something holds.\n`,
-    );
-    writeFileSync(
-      join(dir, "test/x.test.ts"),
-      cited ? `it("[${ID}] holds", () => {});\n` : 'it("holds", () => {});\n',
-    );
-    return dir;
-  }
-  const runStop = (dir: string) =>
-    spawnSync("sh", ["-c", STOP], {
-      cwd: dir,
-      env: testEnv({ HOME: process.env["HOME"], CLAUDE_PROJECT_DIR: dir }),
-      input: "{}",
-      encoding: "utf8",
-    });
-
-  it("[SCHEMA-007] a failing spec check prints one JSON object with a systemMessage and exits 0", () => {
-    const r = runStop(project(false));
-    expect(r.status, r.stderr).toBe(0);
-    const out = JSON.parse(r.stdout) as { systemMessage: unknown };
-    expect(Object.keys(out)).toEqual(["systemMessage"]);
-    expect(out.systemMessage).toEqual(expect.stringContaining(ID));
-  });
-
-  it("[SCHEMA-007] a passing spec check prints nothing and exits 0", () => {
-    const r = runStop(project(true));
-    expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toBe("");
   });
 });
