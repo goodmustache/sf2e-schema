@@ -8,6 +8,8 @@ This folder describes how the system behaves **today**. Its files are the source
 | Design doc  | `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` | A proposed **change** (Superpowers brainstorming output)                 |
 | Plan        | `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`      | The implementation steps for a change (Superpowers writing-plans output) |
 
+A plan is deleted in its card's last pull request; design docs stay.
+
 ## File format
 
 ```markdown
@@ -35,8 +37,8 @@ owner: <github handle or team>
 
 1. Brainstorm with `superpowers:brainstorming`. The design doc lists the requirement IDs it adds, changes or removes.
 2. Update the living spec **first**, before writing code.
-3. Plan with `superpowers:writing-plans`; its last task is "update living specs and run spec-gap-audit", followed only by spec compaction and the pre-PR review. Write tests that cite the IDs, then implement (TDD, `superpowers:test-driven-development`).
-4. Finish by running `bun run spec:check`, the `spec-gap-audit` skill (or the `spec-auditor` agent) and `bun scripts/repo-guard.mjs`; run `legal-check` when game data, UI text, branding, network calls or dependencies change.
+3. Plan with `superpowers:writing-plans`; its last task is "update living specs and run spec-gap-audit", followed only by the pre-PR review. Write tests that cite the IDs, then implement (TDD, `superpowers:test-driven-development`).
+4. Finish by running `bun run spec:check`, the `spec-gap-audit` skill and `bun scripts/repo-guard.mjs`; run `legal-check` when game data, UI text, branding, network calls or dependencies change.
 
 ### Bug fixes
 
