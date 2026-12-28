@@ -23,6 +23,7 @@ bun run spec:check   # spec <-> test traceability
 bun run guard        # repo hygiene and legal notices
 bun run release:check  # package.json version vs. tags and CHANGELOG.md
 bun run checks       # spec:check, release:check, lint and typecheck together
+bun run wf           # guard-git's workflow commands (guard-git/README.md); wf ship asks first
 ```
 
 **Releases.** Rules: [docs/specs/release.md](docs/specs/release.md); cutting a release, the release scripts and the breaking gate: [docs/versioning.md](docs/versioning.md). A release is one merged PR that sets `version`, the `## X.Y.Z` section of `CHANGELOG.md` and every documented `sf2e-schema#vX.Y.Z` pin; an intentional `0.x` break carries the MINOR bump in the same PR. Don't merge workflow edits while a release is pending, and don't tag by hand unless GitHub refused the tag. Forking needs no code change (`README.md`).
