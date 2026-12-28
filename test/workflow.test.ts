@@ -37,14 +37,14 @@ import {
   type Step,
   type Workflow,
 } from "./helpers/workflow.js";
-import { callArgs, lex, splitTop } from "./helpers/source.js";
+import { callArgs, lex, splitTop } from "../guard-git/source.mjs";
 import {
   closing,
   expressionEnd,
   functionHead,
   resolve,
   type Binding,
-} from "./helpers/scope.js";
+} from "../guard-git/scope.mjs";
 import { testEnv } from "./helpers/env.js";
 import { cupParagraph } from "./helpers/legal.js";
 import { parse } from "yaml";
