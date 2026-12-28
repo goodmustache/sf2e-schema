@@ -14,9 +14,8 @@ updates:
     groups:
       # Groups run in file order, and a dependency handled by one is skipped by the later ones. A wildcard group would
       # never apply: the pattern-less catch-all counts as more specific and takes its dependencies, so groups name
-      # exact packages; a new @bufbuild/ dependency joins protobuf-es. The lint tests name the oxlint
-      # versions, so their updates come in PRs of their own. A protoc-gen-es bump needs bun run generate committed
-      # (SCHEMA-004).
+      # exact packages; a new @bufbuild/ dependency joins protobuf-es. oxlint and tsrs update together. A protoc-gen-es
+      # bump needs bun run generate committed (SCHEMA-004).
       oxlint:
         patterns: [oxlint, tsrs]
         update-types: [major, minor, patch]

@@ -46,7 +46,10 @@ bun run checks       # spec:check, release:check, lint and typecheck together
 
 ## Workflow
 
-Spec-Driven Development is mandatory for every feature and bug fix: the loop and bug triage are in [docs/specs/README.md](docs/specs/README.md); board, plans, reviews, subagents, commits and pull requests are in [telescope's docs/workflow.md](https://github.com/goodmustache/telescope/blob/main/docs/workflow.md). Verify with `bun run spec:check`, the `spec-gap-audit` skill (or `spec-auditor` agent) and `bun scripts/repo-guard.mjs`. A schema change starts as a spec here and gets a semver tag; each consumer treats a pin bump as its own spec.
+Spec-Driven Development is mandatory for every feature and bug fix: the loop and bug triage are in [docs/specs/README.md](docs/specs/README.md); board, plans, reviews, subagents, commits and pull requests are in [telescope's docs/workflow.md](https://github.com/goodmustache/telescope/blob/main/docs/workflow.md).
+
+- Spec first: update the living spec **before** code. Tests cite requirement IDs as `[AREA-NNN]`.
+- A schema change starts as a spec here and gets a semver tag; each consumer treats a pin bump as its own spec.
 
 ## Hard rules
 

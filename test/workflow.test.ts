@@ -119,6 +119,9 @@ function scriptsRepo(): string {
   return dir;
 }
 
+/** The `if` of the CI job that a push to main skips. */
+const ON_PR = "github.event_name == 'pull_request'";
+
 vi.setConfig({ testTimeout: 30_000 });
 afterAll(removeTempDirs);
 
@@ -1383,15 +1386,30 @@ describe("CI and changelog", () => {
   });
 
   it.each(["check", "test"])(
-    "[RELEASE-007] the %s job has a timeout and nothing turns it off or holds it back",
+    "[RELEASE-007] the %s job has a timeout, and only check runs on a push",
     (name) => {
       const job = ci.jobs[name];
       expect(job["timeout-minutes"]).toBe(15);
-      expect(job).not.toHaveProperty("if");
+      expect(job.if).toBe(name === "check" ? undefined : ON_PR);
       expect(job).not.toHaveProperty("needs");
       expect(job).not.toHaveProperty("continue-on-error");
     },
   );
+
+  it("[SCHEMA-006] both PDF guards run on a push to main", () => {
+    expect(ci.on).toHaveProperty("push", { branches: ["main"] });
+    const job = ci.jobs["check"];
+    expect(job).not.toHaveProperty("if");
+    expect(job).not.toHaveProperty("continue-on-error");
+    const guards = job.steps.filter(
+      (s) => s.run?.includes("repo-guard.mjs") || s.run === "bun run guard",
+    );
+    expect(guards.map((s) => s.name)).toEqual([
+      "Every commit adds no forbidden file",
+      "Repo guard",
+    ]);
+    for (const step of guards) expect(step).not.toHaveProperty("if");
+  });
 
   it("[RELEASE-007] after the install the check job runs the checks, the breaking gate and the generated-code check, and nothing else", () => {
     const steps = ci.jobs["check"].steps;

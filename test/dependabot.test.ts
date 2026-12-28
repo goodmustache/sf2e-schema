@@ -2,9 +2,12 @@
 // Tests for docs/specs/schema-tooling.md: the Dependabot configuration (SCHEMA-011).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { root } from "./helpers/workflow.js";
+
+// A helper this file imports can start processes, which can take seconds on a slow CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 interface Group {
   patterns?: string[];

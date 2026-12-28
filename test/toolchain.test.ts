@@ -1,4 +1,4 @@
-// Tests for docs/specs/release.md: Bun is the runtime and package manager (RELEASE-007, RELEASE-010); and for
+// Tests for docs/specs/release.md: Bun is the runtime and package manager (RELEASE-007); and for
 // docs/specs/schema-tooling.md: the guard-git wiring (SCHEMA-007) and the `checks` script (SCHEMA-015).
 import { spawnSync } from "node:child_process";
 import {
