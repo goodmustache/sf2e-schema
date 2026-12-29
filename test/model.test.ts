@@ -2354,6 +2354,7 @@ describe("choice-keyed proficiency, redundancy grants and presets (MODEL-037, MO
     expectLine(readDoc("model.md"), [
       "With `ON_REDUNDANT_CHOOSE_ANY_SKILL`",
       "any skill or Lore they aren't trained in, whatever the redundant skill is",
+      "With `ON_REDUNDANT_CHOOSE_SKILL`, the replacement is a skill other than a Lore that they aren't trained in, or a Lore when the redundant skill is a Lore",
     ]);
   });
 
@@ -4524,7 +4525,7 @@ const MATCH_RULES: Record<string, string[]> = {
 
 /** The rulings that requirements link. */
 const REQUIREMENT_RULINGS: Record<string, string[]> = {
-  "MODEL-038": ["025", "078"],
+  "MODEL-038": ["001", "025", "078"],
   "MODEL-039": ["066"],
   "MODEL-051": ["029", "030", "041", "042", "047"],
   "MODEL-052": ["033", "036"],
