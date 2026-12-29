@@ -1200,6 +1200,20 @@ grantProficiency:
             - entityId: skill.example-performance
 ```
 
+### `grantProficiency` (grant-proficiency-choose-any-skill)
+
+From `test/fixtures/valid/effect/grant-proficiency-choose-any-skill.yaml`. With `ON_REDUNDANT_CHOOSE_ANY_SKILL`, a character already trained in the skill at that rank or better ([RULING-025](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-025)) has to pick any skill or Lore they aren't trained in, whatever the redundant skill is. With `ON_REDUNDANT_CHOOSE_SKILL`, a redundant Lore is replaced by a Lore. Use the any-skill value only where an entry trains a Lore and its own text allows any skill as the replacement ([RULING-078](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-078)).
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantProficiency:
+  selector:
+    target: SELECTOR_TARGET_SKILL
+  rank: PROFICIENCY_RANK_TRAINED
+  onRedundant: ON_REDUNDANT_CHOOSE_ANY_SKILL
+  choiceId: example-order-lore
+```
+
 ### `grantSanctification` (grant-sanctification)
 
 From `test/fixtures/valid/effect/grant-sanctification.yaml`. The player picks holy, unholy or neither as the deity allows (keyed by the enclosing `Effect.id`); the pick grants `trait.holy` or `trait.unholy`.
