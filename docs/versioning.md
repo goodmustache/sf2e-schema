@@ -95,4 +95,12 @@ Depend on an exact tag, never a branch:
 
 JSON Schemas are published to GitHub Pages. `https://goodmustache.github.io/sf2e-schema/v1/<file>.json` is the latest semver release (the root serves delta until a semver release has a site), and `https://goodmustache.github.io/sf2e-schema/delta/v1/<file>.json` is the latest `main`. For a pinned version, use the files in the tagged package or the release tarball.
 
-Upgrading the schema is a change in each consumer repo, with its own spec.
+Upgrading the schema is a change in each consumer repo, with its own spec. [Telescope's policy](https://github.com/goodmustache/telescope/blob/main/docs/versioning.md#schema-and-data-versions) sets what a new line (MAJOR.MINOR, with all its patches) means:
+
+- A telescope release supports two lines: the one it pins and the one released just before. So a new minor or major here ends telescope's support for the older of the two at telescope's next pin move.
+- This repo releases the new line, then telescope releases support for it, then sf2e-data publishes a semver release built with it. This order applies from telescope's first semver release; sf2e-data's first semver release comes before that.
+- Once telescope has a semver release, telescope and sf2e-data each release on each line before moving their pin to the next. So if a new line can wait, don't release it before both have released on the current one.
+- Telescope's delta build fails from the moment `main` here declares a new line until telescope's pin reaches that line; its last published delta stays up.
+- Never skip a new line whose release failed: release it before you merge the next line. Telescope reads the released lines from `CHANGELOG.md`, while the release checks read the tags, so a line with a section and no tag stops telescope and sf2e-data from releasing. If a line was skipped, move its section into the next version's and release a patch.
+
+Patches need none of this.
