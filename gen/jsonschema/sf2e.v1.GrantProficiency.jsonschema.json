@@ -22,12 +22,13 @@
           "enum": [
             "ON_REDUNDANT_NONE",
             "ON_REDUNDANT_CHOOSE_SKILL",
-            "ON_REDUNDANT_GRANT_ENTITY"
+            "ON_REDUNDANT_GRANT_ENTITY",
+            "ON_REDUNDANT_CHOOSE_ANY_SKILL"
           ],
           "type": "string"
         },
         {
-          "maximum": 3,
+          "maximum": 4,
           "minimum": 1,
           "type": "integer"
         }
@@ -59,12 +60,13 @@
           "enum": [
             "ON_REDUNDANT_NONE",
             "ON_REDUNDANT_CHOOSE_SKILL",
-            "ON_REDUNDANT_GRANT_ENTITY"
+            "ON_REDUNDANT_GRANT_ENTITY",
+            "ON_REDUNDANT_CHOOSE_ANY_SKILL"
           ],
           "type": "string"
         },
         {
-          "maximum": 3,
+          "maximum": 4,
           "minimum": 1,
           "type": "integer"
         }

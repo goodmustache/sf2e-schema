@@ -2262,7 +2262,7 @@ export declare const TraitsMatchSchema: GenEnum<TraitsMatch>;
 
 /**
  * What happens when a granted proficiency is already held.
- * Choosing a replacement skill applies to skills at 1st level only; the book has no general rule.
+ * ON_REDUNDANT_CHOOSE_SKILL applies to skills at 1st level only; the book has no general rule.
  *
  * @generated from enum sf2e.v1.OnRedundant
  */
@@ -2288,6 +2288,16 @@ export enum OnRedundant {
    * @generated from enum value: ON_REDUNDANT_GRANT_ENTITY = 3;
    */
   GRANT_ENTITY = 3,
+
+  /**
+   * For an entry that trains a Lore and whose own text lets any skill replace
+   * it. The replacement is mandatory, as with ON_REDUNDANT_CHOOSE_SKILL, and is
+   * any skill or Lore the character is not trained in, whatever the redundant
+   * skill is.
+   *
+   * @generated from enum value: ON_REDUNDANT_CHOOSE_ANY_SKILL = 4;
+   */
+  CHOOSE_ANY_SKILL = 4,
 }
 
 /**
