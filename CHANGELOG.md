@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0
+
+MINOR: a redundant skill can be replaced by any skill, even when it is a Lore. The new value is additive, and existing data stays valid with the same meaning.
+
+- `ON_REDUNDANT_CHOOSE_ANY_SKILL` is a new `OnRedundant` value, for an entry that trains a Lore and whose own text lets any skill replace a redundant one, such as Xenodruid Bond. The replacement is mandatory and is any skill or Lore the character isn't trained in, whatever the redundant skill is (MODEL-038, [RULING-078](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-078)). `ON_REDUNDANT_CHOOSE_SKILL` still replaces a Lore with a Lore. A consumer that handles each `OnRedundant` value has to add this one.
+- `LEGAL.md` attributes Pathfinder Player Core.
+
 ## 0.11.0
 
 MINOR: spellcasting for level-1 characters. The new fields are additive on the wire and in JSON, but this release tightens validation (0.x, `docs/versioning.md`) for spellcasting entries and their slots (first item), and a consumer reads some existing values differently (second item).
