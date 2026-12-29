@@ -300,7 +300,7 @@ enum TraitsMatch {
 }
 
 // What happens when a granted proficiency is already held.
-// Choosing a replacement skill applies to skills at 1st level only; the book has no general rule.
+// ON_REDUNDANT_CHOOSE_SKILL applies to skills at 1st level only; the book has no general rule.
 enum OnRedundant {
   option (enum_annotations) = {
     rules: {
@@ -338,6 +338,25 @@ enum OnRedundant {
       ]
     }
   }];
+  // For an entry that trains a Lore and whose own text lets any skill replace
+  // it. The replacement is mandatory, as with ON_REDUNDANT_CHOOSE_SKILL, and is
+  // any skill or Lore the character is not trained in, whatever the redundant
+  // skill is.
+  ON_REDUNDANT_CHOOSE_ANY_SKILL = 4 [
+    (enum_value_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Mystic",
+          "Mystic Feats",
+          "1st Level",
+          "Xenodruid Bond"
+        ]
+      }
+    },
+    (enum_value_annotations) = {modelling_choice: "an entry whose own text replaces a redundant skill with any other skill wins over the general rule that a Lore is replaced by a Lore (RULING-078)."}
+  ];
 }
 
 // How often a resource recharges.

@@ -2338,6 +2338,25 @@ describe("choice-keyed proficiency, redundancy grants and presets (MODEL-037, MO
     ).toBe(false);
   });
 
+  it("[MODEL-038] the any-skill fixture passes and takes no redundantGrant", async () => {
+    const value = await entityFixture("grant-proficiency-choose-any-skill");
+    expect(value.grantProficiency.onRedundant).toBe(
+      "ON_REDUNDANT_CHOOSE_ANY_SKILL",
+    );
+    await oneViolation(
+      proficiency({
+        choiceId: "example-order-lore",
+        onRedundant: "ON_REDUNDANT_CHOOSE_ANY_SKILL",
+        redundantGrant: { entityId: "feat.example-assurance" },
+      }),
+      "grant_proficiency.redundant_grant_matches",
+    );
+    expectLine(readDoc("model.md"), [
+      "With `ON_REDUNDANT_CHOOSE_ANY_SKILL`",
+      "any skill or Lore they aren't trained in, whatever the redundant skill is",
+    ]);
+  });
+
   it("[MODEL-039] preset fixtures pass; each invalid preset fixture fails the schema with exactly one error", async () => {
     const lore = await entityFixture("grant-entity-preset-lore");
     expect(lore.grantEntity.presets[0].picks!.picks[0].lore).toBe(
@@ -2635,6 +2654,7 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
       "grant-language",
       "grant-proficiency",
       "grant-proficiency-choice",
+      "grant-proficiency-choose-any-skill",
       "grant-proficiency-deity-skill",
       "grant-proficiency-redundant-grant",
       "grant-sanctification",
@@ -4504,6 +4524,7 @@ const MATCH_RULES: Record<string, string[]> = {
 
 /** The rulings that requirements link. */
 const REQUIREMENT_RULINGS: Record<string, string[]> = {
+  "MODEL-038": ["025", "078"],
   "MODEL-039": ["066"],
   "MODEL-051": ["029", "030", "041", "042", "047"],
   "MODEL-052": ["033", "036"],
@@ -4950,6 +4971,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["ModifyItem.add_traits", "041"],
       ["ModifyItem.add_traits", "042"],
       ["OnRedundant", "025"],
+      ["OnRedundant.ON_REDUNDANT_CHOOSE_ANY_SKILL", "078"],
       ["OnRedundant.ON_REDUNDANT_CHOOSE_SKILL", "001"],
       ["OnRedundant.ON_REDUNDANT_NONE", "019"],
       ["PhilosophyBody", "024"],

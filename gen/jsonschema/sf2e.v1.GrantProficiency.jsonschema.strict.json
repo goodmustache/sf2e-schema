@@ -21,7 +21,8 @@
       "enum": [
         "ON_REDUNDANT_NONE",
         "ON_REDUNDANT_CHOOSE_SKILL",
-        "ON_REDUNDANT_GRANT_ENTITY"
+        "ON_REDUNDANT_GRANT_ENTITY",
+        "ON_REDUNDANT_CHOOSE_ANY_SKILL"
       ],
       "title": "On Redundant",
       "type": "string"
