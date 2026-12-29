@@ -1,0 +1,13 @@
+# Adds the worshipped deity's spells to the spell cache, and a slot for one more prepared cantrip.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSpells:
+    entry:
+      classEntry: true
+    deitySpells: true
+    slots:
+      - rank: 0
+        count:
+          constant: 1
+    cached: true

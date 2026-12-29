@@ -1,0 +1,83 @@
+{
+  "$id": "sf2e.v1.GrantSpells.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Adds spells or slots to a spellcasting entry, wherever the entry was granted.",
+  "patternProperties": {
+    "^(choice_ids)$": {
+      "description": "Ids of ChoiceSets in the same entity whose picks are added. Local slugs.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "^(deity_spells)$": {
+      "description": "Adds the spells of the deity the character worships.",
+      "type": "boolean"
+    },
+    "^(on_spell_list)$": {
+      "description": "The added spells also join the character's spell list, which decides the spell\n gems the character can use.",
+      "type": "boolean"
+    },
+    "^(replaces_choice)$": {
+      "description": "The `ChoiceSet` of the same entity (a local slug) whose picks leave the entry.\n Does nothing unless the entry is spontaneous.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "cached": {
+      "description": "The added spells are in the spell cache.",
+      "type": "boolean"
+    },
+    "choiceIds": {
+      "description": "Ids of ChoiceSets in the same entity whose picks are added. Local slugs.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "deitySpells": {
+      "description": "Adds the spells of the deity the character worships.",
+      "type": "boolean"
+    },
+    "entry": {
+      "$ref": "sf2e.v1.SpellcastingRef.jsonschema.json",
+      "description": "The entry the spells and slots are added to."
+    },
+    "onSpellList": {
+      "description": "The added spells also join the character's spell list, which decides the spell\n gems the character can use.",
+      "type": "boolean"
+    },
+    "replacesChoice": {
+      "description": "The `ChoiceSet` of the same entity (a local slug) whose picks leave the entry.\n Does nothing unless the entry is spontaneous.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "signature": {
+      "description": "The added spells are signature spells.",
+      "type": "boolean"
+    },
+    "slots": {
+      "description": "Extra slots. Rank 0 is only for a prepared entry, which isn't checked here,\n because another entity can grant the entry.",
+      "items": {
+        "$ref": "sf2e.v1.SpellSlots.jsonschema.json"
+      },
+      "type": "array"
+    },
+    "spells": {
+      "description": "Fixed spells.",
+      "items": {
+        "$ref": "sf2e.v1.SpellGrant.jsonschema.json"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "entry"
+  ],
+  "title": "Grant Spells",
+  "type": "object"
+}

@@ -384,7 +384,7 @@ enum Recharge {
   option (enum_annotations) = {modelling_choice: "daily, ten minutes, hour, minute and round are periods abilities print in their Frequency entries; session is a pool granted at the start of each session, and never is a resource that does not recharge; per turn and compound or irregular frequencies (e.g. once per day per skill, three times per day, once per month) are not modelled."};
   RECHARGE_UNSPECIFIED = 0;
   RECHARGE_DAILY = 1;
-  // Refocus restores 1 Focus Point; it is not a full reset.
+  // An ability or a slot with this recharge returns after 10 minutes.
   RECHARGE_TEN_MINUTES = 2;
   RECHARGE_NEVER = 3 [(enum_value_annotations) = {modelling_choice: "no book source."}];
   RECHARGE_HOUR = 4;
@@ -501,6 +501,8 @@ message Effect {
     GrantHands grant_hands = 32;
     SetSize set_size = 33;
     ArmorStrength armor_strength = 34;
+    GrantSpells grant_spells = 35;
+    ModifySpellcasting modify_spellcasting = 36;
   }
 }
 
@@ -960,6 +962,7 @@ message PresetPick {
   oneof kind {
     option (buf.validate.oneof).required = true;
 
+    // In a choice with `spell.pick_rank`, the spell at its own rank.
     string entity_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
     // A bare Lore topic ("Spacefaring", no " Lore" suffix), compared like a
     // `{lore}` pick (NFC, then lowercase).
@@ -1304,7 +1307,7 @@ message ChoiceFilter {
     },
     (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
   ];
-  // The fields below are valid only when `kind` is ENTITY_KIND_ITEM.
+  // `item`, `owned` and `min_rank` are valid only when `kind` is ENTITY_KIND_ITEM.
 
   // The items the choice offers.
   ItemMatch item = 9 [
@@ -1354,6 +1357,39 @@ message ChoiceFilter {
     }
   ];
 
+  // The spells the choice offers. Valid only when `kind` is ENTITY_KIND_SPELL.
+  SpellFilter spell = 12;
+  // The candidate also matches at least one of these. Each is a whole filter, so
+  // one that sets a field tied to a kind repeats `kind`. None holds an `any_of`,
+  // `owned`, `max_level`, `matches_choice`, `spell.picked_in` or
+  // `spell.pick_rank`.
+  repeated ChoiceFilter any_of = 13 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Entu Colony",
+        "Entu Ancestry Feats",
+        "1st Level",
+        "Psychic Fungus"
+      ]
+    }
+  }];
+  // Any tradition but the one of this entry. Valid only when `kind` is
+  // ENTITY_KIND_TRADITION.
+  SpellcastingRef not_tradition_of = 14 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Human",
+        "Human Ancestry Feats",
+        "1st Level",
+        "Adapted Cantrip"
+      ]
+    }
+  }];
+
   option (buf.validate.message).cel = {
     id: "choice_filter.item_fields_need_item_kind"
     message: "item, owned and min_rank are valid only when kind is ENTITY_KIND_ITEM"
@@ -1364,6 +1400,112 @@ message ChoiceFilter {
     message: "a weapon match inside item has no from_choice"
     expression: "!this.item.weapon.exists(w, has(w.from_choice))"
   };
+  option (buf.validate.message).cel = {
+    id: "choice_filter.spell_needs_spell_kind"
+    message: "spell is valid only when kind is ENTITY_KIND_SPELL"
+    expression: "!has(this.spell) || this.kind == 13"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_filter.not_tradition_of_needs_tradition_kind"
+    message: "not_tradition_of is valid only when kind is ENTITY_KIND_TRADITION"
+    expression: "!has(this.not_tradition_of) || this.kind == 19"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_filter.any_of_child"
+    message: "a filter in any_of has no any_of, owned, max_level, matches_choice, spell.picked_in or spell.pick_rank"
+    expression: "this.any_of.all(f, size(f.any_of) == 0 && !has(f.max_level) && !has(f.matches_choice) && !f.owned && !has(f.spell.picked_in) && !f.spell.pick_rank)"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_filter.pick_rank_needs_max_level"
+    message: "spell.pick_rank needs max_level"
+    expression: "!this.spell.pick_rank || has(this.max_level)"
+  };
+}
+
+// Selects spells. A spell matches when it meets every field that is set.
+message SpellFilter {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Focus Spells",
+        "Spellcasters with Focus Spells",
+        "Magical Traditions"
+      ]
+    }
+  };
+  // True: only cantrips. False: only spells that aren't cantrips.
+  bool cantrip = 1 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Cantrips"
+      ]
+    }
+  }];
+  // On the spell list of this entry's tradition.
+  SpellcastingRef tradition_of = 2;
+  // On the spell list of the tradition picked in this `ChoiceSet` of the same
+  // entity. A local slug.
+  string tradition_choice = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Human",
+          "Human Ancestry Feats",
+          "1st Level",
+          "Adapted Cantrip"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  // A spell the player picked for this entry, when the entry is spontaneous.
+  // Adds no limit when the entry is of another kind, is absent, or is one that no
+  // other choice joins, and the choice is then complete without a pick. A choice
+  // that a preset fills, or that itself replaces others, isn't another choice here.
+  SpellcastingRef picked_in = 4 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Human",
+        "Human Ancestry Feats",
+        "1st Level",
+        "Adapted Cantrip"
+      ]
+    }
+  }];
+  // The pick is a spell and a rank, offered at every rank from the spell's own
+  // through the filter's `max_level`, which must be set. Otherwise the pick is the
+  // spell's id.
+  bool pick_rank = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Spells",
+          "Spell Slots",
+          "Heightened Spells"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Mystic",
+          "Class Features",
+          "Spell Repertoire"
+        ]
+      }
+    }
+  ];
 }
 
 // Grants a proficiency rank in a statistic.
@@ -1756,8 +1898,16 @@ message SpellSlots {
       ]
     }
   };
-  int32 rank = 1;
-  Expr count = 2;
+  // From 1 to 10 for spell slots. 0 is the number of cantrips a prepared caster
+  // prepares each day, and is only for a prepared entry.
+  int32 rank = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).int32 = {
+      gte: 0
+      lte: 10
+    }
+  ];
+  Expr count = 2 [(buf.validate.field).required = true];
 }
 
 // Grants a spellcasting entry.
@@ -1803,7 +1953,12 @@ message GrantSpellcasting {
   // A slug naming this entry, unique across the character's spellcasting
   // entries (not just this entity). SPELL_ATTACK and SPELL_DC selectors in any
   // of the character's entities use it as their key.
-  string id = 6 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  string id = 6 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  // At most one of this and `tradition_choice` is set. With neither, a
+  // `ModifySpellcasting` supplies the tradition.
   string tradition_id = 1 [
     (field_annotations) = {
       rules: {
@@ -1834,7 +1989,8 @@ message GrantSpellcasting {
       not_in: [0]
     }
   ];
-  // The spellcasting attribute. Unset means the class key attribute.
+  // The spellcasting attribute. Unset means Charisma on an innate entry, and the
+  // class key attribute on any other.
   Attribute attribute = 3 [
     (field_annotations) = {
       rules: {
@@ -1860,12 +2016,460 @@ message GrantSpellcasting {
       not_in: [0]
     }
   ];
+  // On an innate entry, the uses of a spell are slots of its rank. Spells with
+  // separate uses need separate entries.
   repeated SpellSlots slots = 4;
   // Fixed spells the entry always grants.
   repeated string spell_ids = 5 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   // Ids of ChoiceSets in the same entity whose picks fill the entry (for
   // example a repertoire or spellbook). Local slugs.
   repeated string choice_ids = 7 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"];
+  // The `ChoiceSet` of the same entity (a local slug) that picks the tradition.
+  string tradition_choice = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "New Ancestries",
+          "Bantrid",
+          "Heritages",
+          "Jeweled Orb Bantrid"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide"
+        headings: [
+          "Backgrounds",
+          "Horror Backgrounds",
+          "Ancient Elebrian Background"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  // When the entry's slots return. Unset means daily.
+  Recharge recharge = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Spells",
+          "Innate Spells"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galaxy Guide Errata"
+        headings: ["Starfinder Galaxy Guide Errata"]
+      }
+    },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "grant_spellcasting.one_tradition"
+    message: "at most one of tradition_id and tradition_choice is set"
+    expression: "!(has(this.tradition_id) && has(this.tradition_choice))"
+  };
+  option (buf.validate.message).cel = {
+    id: "grant_spellcasting.rank_zero_needs_prepared"
+    message: "slots of rank 0 are only for a prepared entry"
+    expression: "!has(this.kind) || this.kind == 1 || this.slots.all(s, !has(s.rank) || s.rank != 0)"
+  };
+}
+
+// Names one of the character's spellcasting entries.
+message SpellcastingRef {
+  option (message_annotations) = {modelling_choice: "a rule names an entry by the feature that grants it, or as the spellcasting of the character's class; this holds the entry's id or stands for the class entry."};
+  oneof ref {
+    option (buf.validate.oneof).required = true;
+
+    // A `GrantSpellcasting.id`.
+    string entry_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+    // The prepared or spontaneous entry granted by the character's class or one of
+    // its class features, for options any class can take.
+    bool class_entry = 2 [(buf.validate.field).bool.const = true];
+  }
+}
+
+// One spell added to an entry.
+message SpellGrant {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Spell Slots",
+        "Heightened Spells"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Mystic",
+        "Class Features",
+        "Connection"
+      ]
+    }
+  };
+  option (message_annotations) = {modelling_choice: "a spell that no Starfinder book has an entry for keeps the name its source prints, in the note, and has no id (RULING-072)."};
+  // Unset only when no Starfinder book has the spell's entry; `note` then names
+  // the spell and `rank` is set.
+  string spell_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // The rank the spell is granted at. Unset means the spell's own rank, except that
+  // a cantrip or a focus spell heightens with level. A set rank fixes it.
+  int32 rank = 2 [
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 10
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Feats",
+          "Arcane Sense"
+        ]
+      }
+    }
+  ];
+  // Names of traits the spell doesn't have when cast from this entry.
+  repeated string remove_traits = 3 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Galactic Ancestries"
+        headings: [
+          "Legacy Ancestries",
+          "Goblin",
+          "Heritages",
+          "Mutant Goblin"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+  // What the source says about this spell only.
+  TextBlock note = 4;
+
+  option (buf.validate.message).cel = {
+    id: "spell_grant.unnamed_needs_note_and_rank"
+    message: "without spell_id, note and rank are set"
+    expression: "has(this.spell_id) || (has(this.note) && has(this.rank))"
+  };
+}
+
+// Adds spells or slots to a spellcasting entry, wherever the entry was granted.
+message GrantSpells {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Mystic",
+        "Class Features",
+        "Connection"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Witchwarper",
+        "Class Features",
+        "Paradox"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Mystic",
+        "Mystic Feats",
+        "1st Level",
+        "Divine Bond"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Mystic",
+        "Mystic Feats",
+        "1st Level",
+        "Xenodruid Bond"
+      ]
+    }
+  };
+  option (message_annotations) = {modelling_choice: "a spell of a rank the character can't cast yet joins the repertoire once the character can cast that rank; with on_spell_list it joins the spell list at once (RULING-067)."};
+  // The entry the spells and slots are added to.
+  SpellcastingRef entry = 1 [(buf.validate.field).required = true];
+  // Fixed spells.
+  repeated SpellGrant spells = 2;
+  // Ids of ChoiceSets in the same entity whose picks are added. Local slugs.
+  repeated string choice_ids = 3 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"];
+  // Adds the spells of the deity the character worships.
+  bool deity_spells = 4 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Mystic",
+        "Mystic Feats",
+        "1st Level",
+        "Divine Bond"
+      ]
+    }
+  }];
+  // Extra slots. Rank 0 is only for a prepared entry, which isn't checked here,
+  // because another entity can grant the entry.
+  repeated SpellSlots slots = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Classes",
+          "Technomancer",
+          "Technomancer Feats",
+          "2nd Level",
+          "Cantrip Expansion"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Tech Core"
+        headings: [
+          "Tech Classes",
+          "Companions",
+          "Familiars",
+          "Master Abilities"
+        ]
+      }
+    }
+  ];
+  // The added spells are signature spells.
+  bool signature = 6 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Mystic",
+          "Class Features",
+          "Signature Spells"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Mystic",
+          "Mystic Feats",
+          "1st Level",
+          "Divine Bond"
+        ]
+      }
+    }
+  ];
+  // The added spells also join the character's spell list, which decides the spell
+  // gems the character can use.
+  bool on_spell_list = 7 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Mystic",
+          "Mystic Feats",
+          "1st Level",
+          "Divine Bond"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Spell Gem"
+        ]
+      }
+    }
+  ];
+  // The added spells are in the spell cache.
+  bool cached = 8 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Classes",
+        "Technomancer",
+        "Class Features",
+        "Spell Cache"
+      ]
+    }
+  }];
+  // The `ChoiceSet` of the same entity (a local slug) whose picks leave the entry.
+  // Does nothing unless the entry is spontaneous.
+  string replaces_choice = 9 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Human",
+          "Human Ancestry Feats",
+          "1st Level",
+          "Adapted Cantrip"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "only a cantrip the player picked can be replaced; a cantrip on the character's own list and another tradition's qualifies as the new one; a prepared caster replaces nothing and can prepare the new cantrip as well (RULING-069)."},
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "grant_spells.adds_something"
+    message: "at least one of spells, choice_ids, deity_spells and slots is set"
+    expression: "size(this.spells) > 0 || size(this.choice_ids) > 0 || this.deity_spells || size(this.slots) > 0"
+  };
+}
+
+// Selects the character's spellcasting entries by id, or by kind and the feat that
+// grants them.
+message SpellcastingMatch {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "New Ancestries",
+        "Bantrid",
+        "Heritages",
+        "Jeweled Orb Bantrid"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "Core Ancestries",
+        "Lashunta",
+        "Heritages",
+        "Ascendant Psychic Lashunta"
+      ]
+    }
+  };
+  // `GrantSpellcasting.id`s. Exactly one of this and `kind` is set.
+  repeated string entry_ids = 1 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"];
+  // Every entry of this kind.
+  SpellcastingKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Only entries granted by a feat of this category. Valid only with `kind`.
+  FeatCategory feat_category = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Only entries granted by a feat with all of these traits. Valid only with
+  // `kind`.
+  repeated string feat_traits = 4 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*$"];
+
+  option (buf.validate.message).cel = {
+    id: "spellcasting_match.ids_or_kind"
+    message: "exactly one of entry_ids and kind is set"
+    expression: "(size(this.entry_ids) > 0) != has(this.kind)"
+  };
+  option (buf.validate.message).cel = {
+    id: "spellcasting_match.feat_fields_need_kind"
+    message: "feat_category and feat_traits are valid only with kind"
+    expression: "has(this.kind) || size(this.entry_ids) == 0 || !(has(this.feat_category) || size(this.feat_traits) > 0)"
+  };
+}
+
+// Changes spellcasting entries granted elsewhere.
+message ModifySpellcasting {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Mystic",
+        "Class Features",
+        "Connection"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Witchwarper",
+        "Class Features",
+        "Paradox"
+      ]
+    }
+  };
+  // The entries to change.
+  SpellcastingMatch match = 1 [(buf.validate.field).required = true];
+  oneof change {
+    option (buf.validate.oneof).required = true;
+
+    // The entries' tradition.
+    string tradition_id = 2 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+    // The `ChoiceSet` of the same entity (a local slug) that picks the entries'
+    // tradition.
+    string tradition_choice = 3 [
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Galactic Ancestries"
+          headings: [
+            "New Ancestries",
+            "Bantrid",
+            "Heritages",
+            "Jeweled Orb Bantrid"
+          ]
+        }
+      },
+      (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"
+    ];
+    // The entries use the class entry's tradition, attribute, spell attack and
+    // spell DC. Does nothing without a class entry.
+    bool class_statistics = 4 [
+      (field_annotations) = {
+        rules: {
+          book: "Starfinder Galactic Ancestries"
+          headings: [
+            "Core Ancestries",
+            "Lashunta",
+            "Heritages",
+            "Ascendant Psychic Lashunta"
+          ]
+        }
+      },
+      (buf.validate.field).bool.const = true
+    ];
+  }
 }
 
 // Grants a feat slot.

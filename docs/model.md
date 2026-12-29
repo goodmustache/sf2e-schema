@@ -70,7 +70,7 @@ An `Override` changes an entity defined in an earlier release (or earlier in the
 
 ## Choice scope
 
-Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `GrantProficiency.choiceId`, `ChoiceFilter.matchesChoice`, `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `WeaponMatch.fromChoice`, `WeaponConfig.damageTypeChoice`, `WeaponConfig.groupChoice`, `WeaponConfig.traitsChoice`, `ModifyItem.traitsChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity, or, inside an `ItemVariant`, in that variant's own `effects`.
+Choice ids (`ChoiceSet.id`, `Ref.choiceId`, `Term.choiceId`, `GrantEntity.choiceId`, `GrantProficiency.choiceId`, `ChoiceFilter.matchesChoice`, `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `WeaponMatch.fromChoice`, `WeaponConfig.damageTypeChoice`, `WeaponConfig.groupChoice`, `WeaponConfig.traitsChoice`, `ModifyItem.traitsChoice`, `GrantSpellcasting.choiceIds`, `GrantSpellcasting.traditionChoice`, `GrantSpells.choiceIds`, `GrantSpells.replacesChoice`, `ModifySpellcasting.traditionChoice`, `SpellFilter.traditionChoice`) are local slugs. A choice id is scoped to the entity instance that grants it, so two entities may reuse the same slug without clashing. A reference resolves against the `ChoiceSet` in the same entity, or, inside an `ItemVariant`, in that variant's own `effects`. `ChoicePreset.choiceId` is a local slug too, but names a `ChoiceSet` of the granted entity.
 
 A `ChoiceSet` picks from one of three sources: `explicit` entity ids, a `filter` over entities, or an `optionList` of non-entity options (`ChoiceOption`: a slug `id`, a `label`, an optional `cost` of at least 1, an optional `when`, and an optional `trait` that the option adds to a weapon). A pick of an option list is the option's slug, tested with `TERM_KIND_CHOICE_OPTION`.
 
@@ -204,7 +204,7 @@ Wearing armor means light, medium or heavy armor. That meaning decides only whet
 | `TERM_KIND_TOGGLE_ACTIVE`                                                                                                    | A `toggleId` (local slug) in the same entity. The term reads the toggle, not its effect: it is true while that toggle is on, whether or not the toggled effect applies, such as while its item is stowed or not invested. The player switches the toggle in play, so the builder leaves the term open. |
 | `TERM_KIND_PROFICIENCY_AT_LEAST`                                                                                             | Unused. The term uses its structured `selector` and `rank` fields instead: true when the proficiency rank in `selector` is at least `rank`.                                                                                                                                                            |
 
-Trait names elsewhere (`Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`, `ModifyItem.removeTraits`, `ModifyItem.addTraits`, `ChoiceOption.trait`) follow the same rule: `trait.<name>` must be a trait entity.
+Trait names elsewhere (`SpellcastingMatch.featTraits`, `SpellGrant.removeTraits`, `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`, `ModifyItem.removeTraits`, `ModifyItem.addTraits`, `ChoiceOption.trait`) follow the same rule: `trait.<name>` must be a trait entity.
 
 ### `Ref`
 
@@ -261,9 +261,15 @@ What a bought or found item gives counts as temporary, so it meets no prerequisi
 
 ### Choices and spellcasting
 
-- `ChoiceFilter.kind` is the `EntityKind` the choice picks from. `traditionId` matches spells whose `traditions` contain it. For spells, `maxLevel` compares against the spell `rank`.
-- `GrantSpellcasting.id` is a slug naming the entry, unique across the character's spellcasting entries (all the entities the character has, not just the granting one). `SPELL_ATTACK` and `SPELL_DC` selectors in any of the character's entities use it as their key; a class, for example, grants spell DC proficiency keyed to an entry its class feature grants. In a bundle, the ids are unique across all entities. `attribute` is optional; unset means the class key attribute.
+- `ChoiceFilter.kind` is the `EntityKind` the choice picks from. `traditionId` matches spells whose `traditions` contain it. For spells, `maxLevel` compares against the spell `rank`. A cantrip has rank 1, so a choice asks for cantrips with `spell.cantrip`, not with `maxLevel`.
+- `GrantSpellcasting.id` is a required slug naming the entry, unique across the character's spellcasting entries (all the entities the character has, not just the granting one). `SPELL_ATTACK` and `SPELL_DC` selectors, `SpellcastingRef.entryId` and `SpellcastingMatch.entryIds` in any of the character's entities name an entry by it. In a bundle, the ids are unique across all entities. `attribute` is optional; unset means Charisma on an innate entry and the class key attribute on any other.
+- The class entry is the prepared or spontaneous entry that the character's class or one of its class features grants; `SpellcastingRef.classEntry` names it. A class's `SPELL_ATTACK` and `SPELL_DC` proficiencies have no key, so they reach its innate spells too.
 - `GrantSpellcasting.spellIds` are fixed spells the entry always grants. Repertoire and spellbook picks come from `ChoiceSet`s in the same entity, named by `GrantSpellcasting.choiceIds`.
+- An entry's tradition is `traditionId`, the pick of its `traditionChoice`, or what a `ModifySpellcasting` sets, which replaces the other two. A subclass that decides its class's tradition sets it that way.
+- `SpellSlots.rank` 0 is the number of cantrips a prepared caster prepares each day, and is only for a prepared entry. Protovalidate rejects it in another entry's own `slots`, but can't check a `GrantSpells`, whose entry another entity can grant. `count` is required. An innate spell's uses are slots of its rank, and spells with separate uses need separate entries. Slots return daily, unless `recharge` says otherwise.
+- A `GrantSpells` adds spells, picks or slots to an entry that any entity grants, and does nothing for a character without that entry. The entry's tradition is used for every spell in it, on that tradition's list or not. Its `replacesChoice` names a choice whose picks leave the entry, and does nothing unless the entry is spontaneous ([RULING-069](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-069)). A `GrantEntity` of a spell puts it in no entry.
+- `SpellGrant.rank` unset is the spell's own rank, except that a cantrip or a focus spell heightens with level. A set rank fixes it. A spell no Starfinder book has an entry for leaves `spellId` unset, and its `note` names it ([RULING-072](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-072)).
+- A focus pool is worked out from the spells of the focus entries. It is not a `Resource`.
 - A level-1 character starts with `ProgressionBody.startingWealth` (150 credits in the standard progression).
 - The standard progression's feat slots are the ones every class shares. Class feats start "at 1st or 2nd level, depending on the class" (_Starfinder Player Core_, p. 100), so the shared schedule has class feats from 2nd level, and a class that grants a 1st-level class feat carries its own `grantFeatSlot` effect (`level: 1`, `FEAT_CATEGORY_CLASS`).
 
@@ -580,6 +586,20 @@ A `ChoiceFilter` with `kind` `ENTITY_KIND_ITEM` offers items:
 
 Access to uncommon and rare items isn't checked: a pick of one stands and is flagged as unverified. A filter that names a `rarity` still limits the picks to it ([RULING-012](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-012)).
 
+### Spell and tradition choices
+
+The `spell` (a `SpellFilter`), `notTraditionOf` and `anyOf` fields of a `ChoiceFilter` narrow a choice of spells or traditions (MODEL-066):
+
+| Field                   | Offers                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spell.cantrip`         | Only cantrips when true, only other spells when false.                                                                                                                                                                                                                                                                                                                                                 |
+| `spell.traditionOf`     | Spells on the list of that entry's tradition.                                                                                                                                                                                                                                                                                                                                                          |
+| `spell.traditionChoice` | Spells on the list of the tradition picked in that choice of the same entity.                                                                                                                                                                                                                                                                                                                          |
+| `spell.pickedIn`        | Spells the player picked for that entry, when it is spontaneous. For any other entry, without the entry, or when no other choice joins the entry, there is no limit and the choice is complete without a pick. A choice that a preset fills, or that itself replaces others, isn't another choice here ([RULING-069](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-069)). |
+| `spell.pickRank`        | Each spell at each rank from its own through `maxLevel`. The pick is a spell and a rank; without this field it is the spell's id. A preset's `entityId` means the spell at its own rank.                                                                                                                                                                                                               |
+| `notTraditionOf`        | Traditions other than that entry's.                                                                                                                                                                                                                                                                                                                                                                    |
+| `anyOf`                 | What also matches at least one of these filters. The fields beside `anyOf` still apply. None of the filters holds `anyOf`, `owned`, `maxLevel`, `matchesChoice`, `spell.pickedIn` or `spell.pickRank`.                                                                                                                                                                                                 |
+
 ### Granted slots
 
 A `GrantSlot` adds its `slot` to one target: the `body`, the `wornArmor` (the armor that counts for AC, a flight suit included when it is that armor) or every item `items` matches. A granted slot replaces an earlier slot of the same target with the same `Slot.id`, and what is in that slot stays there. So a feat that enlarges a cheek pouch grants the larger slot under the pouch's id. An item that fits only one slot kind goes into a granted slot of that kind as into any other.
@@ -730,7 +750,7 @@ The number is `ClassBody.additionalSkills` + Intelligence modifier, picked at le
 >
 > — _Starfinder Player Core_, p. 99 (ORC; text as on Archives of Nethys, which matches the book)
 
-The class's `keyAttributes`. With more than one, the player picks one (the class carries an `attributeBoosts` effect whose `chooseOneOf` lists them), and the class boost goes to it. `REF_KIND_KEY_ATTRIBUTE_MODIFIER` and an unset `GrantSpellcasting.attribute` read it.
+The class's `keyAttributes`. With more than one, the player picks one (the class carries an `attributeBoosts` effect whose `chooseOneOf` lists them), and the class boost goes to it. `REF_KIND_KEY_ATTRIBUTE_MODIFIER` and an unset `GrantSpellcasting.attribute` read it, except on an innate entry, where unset means Charisma.
 
 **class DC**
 
@@ -772,7 +792,7 @@ The sf2e-data validator (S2) must also check what no generated layer does; the c
 
 - `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON; a PATCH `fieldMask` path that names a body member (such as `feat.level`) names the target's body member, the same oneof case as the target, otherwise the patch clears the target's body and switches its kind.
 - `Effect.id`, `ChoiceSet.id` and `Effect.toggleId` are each unique within an `effects` list, an entity's or an `ItemVariant`'s. The same toggle id in two of an item's and its variants' lists is the same toggle. So `Ref.choiceId`, `Term.choiceId` and the other choice references are unambiguous (`GrantSpellcasting.id` is scoped differently: see "Reference conventions").
-- The choice references no layer resolves are checked by the S2 validator: `ChoicePreset.choiceId` and `ChoicePreset.fromChoice`, `GrantFeatPool.fromChoice`, `GrantProficiency.choiceId`, `WeaponMatch.fromChoice`, the choices of `WeaponConfig` and `ModifyItem.traitsChoice`, the option-list `Term.choiceId` and the option slug in `Term.value`, and `AttributeChoice.fromDeity` (see the checklist).
+- No layer resolves the choice references, so the S2 validator checks them: the choice ids listed in [Choice scope](#choice-scope), `ChoicePreset.choiceId`, the option slug in `Term.value`, and `AttributeChoice.fromDeity` (see the checklist).
 - An item that goes into any slot but a `SLOT_KIND_STORAGE` slot or a mount sets `installsInto`.
 - A `GrantSlot` adds no `SLOT_KIND_UPGRADE` slot to a shield (protovalidate checks only the shield's own slots).
 - `GrantPlace.itemId` names an item the character is granted.
@@ -782,17 +802,17 @@ The sf2e-data validator (S2) must also check what no generated layer does; the c
 
 The closure is every entity id an entity or override refers to. The tests of the two level-1 bundles (Authoring examples) check exactly this list, and every item must resolve to an entity:
 
-Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`, `unarmedAttackIds`
+Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellId`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`, `unarmedAttackIds`
 
 (`parent.key` means `key` directly inside `parent`; `overrides` is `ConditionBody.overrides`.) In addition:
 
 - `Selector.key` when `target` is `SELECTOR_TARGET_SKILL`, `SELECTOR_TARGET_SPEED`, `SELECTOR_TARGET_STRIKE_ATTACK` or `SELECTOR_TARGET_STRIKE_DAMAGE`;
 - `Term.value` when `kind` is `TERM_KIND_SELF_CONDITION`, `TERM_KIND_HAS_ENTITY`, `TERM_KIND_WEAPON_GROUP` or `TERM_KIND_CHOICE_EQUALS`;
 - the `entityId` of a `PresetPick` and of a `GrantProficiency.redundantGrant` (a `GrantEntity`, so its `entityId` is already a key above);
-- trait names, as `trait.<name>`: `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`, `ModifyItem.removeTraits`, `ModifyItem.addTraits`, `ChoiceOption.trait` and `Term.value` for the `*_TRAIT` kinds;
+- trait names, as `trait.<name>`: `SpellcastingMatch.featTraits`, `Entity.traits[].name`, `ChoiceFilter.traits`, `Immunity.trait`, `AncestryBody.featTraits`, `HeritageBody.featTraits`, `GrantFeatPool.traits`, `ProgressionBody.lineageTrait`, `ClassBody.classTrait`, `WeaponMatch.traits`, `ArmorMatch.traits`, `ItemMatch.traits`, `Slot.occupantTraits`, `WeaponMode.traits`, `ItemVariant.traits`, `ModifyItem.removeTraits`, `ModifyItem.addTraits`, `SpellGrant.removeTraits`, `ChoiceOption.trait` and `Term.value` for the `*_TRAIT` kinds;
 - `trait.holy` and `trait.unholy` whenever a `GrantSanctification` effect is present (convention ids, no field names them).
 
-`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool` and `WeaponMatch`), `damageTypeChoice`, `groupChoice`, `traitsChoice` (also on `ModifyItem`), `toggleId`, `Slot.id`, `GrantPlace.slot`, `WeaponMode.id`, `BuiltIn.id` and `ItemBody.exclusiveGroups` are local slugs and `GrantSpellcasting.id` is a character-scoped slug; none is an entity id, and `sourceId` names a source.
+`choiceId` (also on `GrantProficiency` and `ChoicePreset`), `choiceIds`, `fromChoice` (also on `GrantFeatPool` and `WeaponMatch`), `damageTypeChoice`, `groupChoice`, `traitsChoice` (also on `ModifyItem`), `matchesChoice`, `traditionChoice`, `replacesChoice`, `toggleId`, `Slot.id`, `GrantPlace.slot`, `WeaponMode.id`, `BuiltIn.id` and `ItemBody.exclusiveGroups` are local slugs. `GrantSpellcasting.id` is a character-scoped slug, which `entryId` and `entryIds` name. None is an entity id, and `sourceId` names a source.
 
 ## Authoring examples
 
@@ -932,6 +952,30 @@ choiceSet:
     - Sampling
   filter:
     kind: ENTITY_KIND_SKILL
+```
+
+### `choiceSet` (choice-set-spell-filter)
+
+From `test/fixtures/valid/effect/choice-set-spell-filter.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+choiceSet:
+  id: example-spell
+  prompt: Pick a spell and its rank.
+  count:
+    constant: 1
+  filter:
+    kind: ENTITY_KIND_SPELL
+    maxLevel:
+      constant: 3
+    spell:
+      cantrip: false
+      traditionOf:
+        classEntry: true
+      pickedIn:
+        entryId: example-casting
+      pickRank: true
 ```
 
 ### `choiceSet` (choice-set-explicit)
@@ -1214,6 +1258,45 @@ grantSpellcasting:
     - repertoire
 ```
 
+### `grantSpells` (grant-spells)
+
+From `test/fixtures/valid/effect/grant-spells.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantSpells:
+  entry:
+    entryId: example-casting
+  spells:
+    - spellId: spell.example-spark
+    - spellId: spell.example-glow
+      rank: 1
+      removeTraits:
+        - manipulate
+    - rank: 3
+      note:
+        origin: TEXT_ORIGIN_ORIGINAL
+        markdown: Example Chant, a made-up spell without an entry.
+  choiceIds:
+    - example-extra-spell
+  signature: true
+  onSpellList: true
+```
+
+### `grantSpells` (grant-spells-replace)
+
+From `test/fixtures/valid/effect/grant-spells-replace.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantSpells:
+  entry:
+    classEntry: true
+  choiceIds:
+    - example-new-cantrip
+  replacesChoice: example-old-cantrip
+```
+
 ### `immunity` (immunity)
 
 From `test/fixtures/valid/effect/immunity.yaml`.
@@ -1451,6 +1534,35 @@ modifyItem:
     - name: bulwark
       value: "4"
   traitsChoice: example-traits
+```
+
+### `modifySpellcasting` (modify-spellcasting-ids)
+
+From `test/fixtures/valid/effect/modify-spellcasting-ids.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifySpellcasting:
+  match:
+    entryIds:
+      - example-casting
+      - example-focus
+  traditionId: tradition.example-arcane
+```
+
+### `modifySpellcasting` (modify-spellcasting-kind)
+
+From `test/fixtures/valid/effect/modify-spellcasting-kind.yaml`.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+modifySpellcasting:
+  match:
+    kind: SPELLCASTING_KIND_INNATE
+    featCategory: FEAT_CATEGORY_ANCESTRY
+    featTraits:
+      - example-folk
+  classStatistics: true
 ```
 
 ### `note` (note)

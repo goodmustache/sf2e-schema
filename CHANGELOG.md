@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.11.0
+
+MINOR: spellcasting for level-1 characters. The new fields are additive on the wire and in JSON, but this release tightens validation (0.x, `docs/versioning.md`) for spellcasting entries and their slots (first item), and a consumer reads some existing values differently (second item).
+
+- Tightened:
+  - `SpellSlots.rank` is required and is from 0 to 10 (MODEL-023, MODEL-031). Migration: set `rank` on every slot entry, with 0 for the cantrips a prepared caster prepares.
+  - `SpellSlots.count` is required (MODEL-023, MODEL-031). Migration: set `count` on every slot entry.
+  - `GrantSpellcasting.id` is required (MODEL-023, MODEL-031). Migration: give every entry a slug that is unique across the character's entries.
+  - `GrantSpellcasting.slots` has rank 0 only on a prepared entry (`grant_spellcasting.rank_zero_needs_prepared`, MODEL-023). Migration: remove those slots from entries of another kind.
+- Existing values with a changed or newly defined meaning:
+  - An unset `GrantSpellcasting.attribute` means Charisma on an innate entry. On any other entry it still means the class key attribute (MODEL-023). Migration: set `attribute` on an innate entry that uses another one.
+  - A class's `SPELL_ATTACK` and `SPELL_DC` proficiencies carry no key, because they also apply to innate spells. Migration: remove the key from them (MODEL-023).
+  - `SpellSlots.rank` 0 is the number of cantrips a prepared caster prepares each day (MODEL-023).
+  - A cantrip has `SpellBody.rank` 1, and a choice asks for cantrips with `spell.cantrip` (MODEL-066, MODEL-067). Migration: set cantrips to rank 1, replace `maxLevel: 0` with `spell.cantrip: true`, and add `spell.cantrip: false` to choices of ranked spells.
+  - The focus pool is worked out from the spells of the focus entries and is not a `Resource` (MODEL-023). Migration: remove the resource and grant an entry of kind `SPELLCASTING_KIND_FOCUS`.
+  - A `GrantEntity` of a spell puts it in no spellcasting entry. Migration: grant the spells of a subclass with `GrantSpells` (MODEL-064).
+  - `SpellBody.cantrip` follows the printed heading, not the cantrip trait ([RULING-073](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-073)), and `SpellBody.traditions` holds the traditions the entry prints, except that a starship station spell has none ([RULING-074](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-074)) (MODEL-067).
+- New effects: `GrantSpells` adds spells, picks or slots to a spellcasting entry that any entity grants (MODEL-064), and `ModifySpellcasting` sets the tradition of entries or gives them the class's spell statistics (MODEL-065).
+- `GrantSpellcasting` has `traditionChoice`, for a tradition the player picks, and `recharge`, for slots that don't return daily (MODEL-023).
+- `ChoiceFilter` has `spell` (`SpellFilter`), `notTraditionOf` and `anyOf`, for choices of cantrips, of spells on an entry's tradition list, of spells already picked and of a spell with its rank (MODEL-066).
+- `DeityBody.spells` lists the spells a deity gives (MODEL-067).
+- The reference closure (MODEL-018) has the key `spellId` and the trait lists `SpellGrant.removeTraits` and `SpellcastingMatch.featTraits`. The new local slugs are `traditionChoice`, `replacesChoice`, `entryId` and `entryIds` (MODEL-001, MODEL-028).
+
 ## 0.10.1
 
 PATCH: comments, annotations and docs say more exactly when an item's effects apply, what a grenade is and how penalties are written. No change to the wire or JSON format, or to validation. A consumer that computes effects should check its reading of a stowed or invested item.

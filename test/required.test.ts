@@ -1,6 +1,6 @@
 // Tests for docs/specs/data-model.md: required fields (MODEL-031) and
 // whole-entity container rules (MODEL-032).
-import { getOption } from "@bufbuild/protobuf";
+import { getOption, ScalarType } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { escapeRegExp } from "../scripts/cli.mjs";
 import { field as fieldRules } from "../gen/ts/buf/validate/validate_pb.js";
@@ -71,7 +71,12 @@ const TABLE = [
   "DamageAdjustment.value",
   "Resource.max",
   "Resource.recharge",
+  "GrantSpellcasting.id",
   "GrantSpellcasting.kind",
+  "SpellSlots.rank",
+  "SpellSlots.count",
+  "GrantSpells.entry",
+  "ModifySpellcasting.match",
   "GrantFeatSlot.category",
   "AncestryBody.size",
   "ClassBody.keyAttributes",
@@ -299,8 +304,20 @@ const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
     required: ["max", "recharge"],
   },
   GrantSpellcasting: {
-    sample: { kind: "SPELLCASTING_KIND_PREPARED" },
-    required: ["kind"],
+    sample: { id: "example", kind: "SPELLCASTING_KIND_PREPARED" },
+    required: ["id", "kind"],
+  },
+  SpellSlots: {
+    sample: { rank: 0, count: { constant: 1 } },
+    required: ["rank", "count"],
+  },
+  GrantSpells: {
+    sample: { entry: { classEntry: true }, deitySpells: true },
+    required: ["entry"],
+  },
+  ModifySpellcasting: {
+    sample: { match: { entryIds: ["arcane"] }, classStatistics: true },
+    required: ["match"],
   },
   GrantFeatSlot: {
     sample: { category: "FEAT_CATEGORY_GENERAL" },
@@ -435,9 +452,9 @@ describe("required fields (MODEL-031)", () => {
       "missing (strict JSON Schema)",
     ).toBe(false);
 
-    // An explicit empty string or list is not "set" either. (Enums: MODEL-002 covers *_UNSPECIFIED.)
+    // An explicit empty string or list is not "set" either, but an explicit 0 is. (Enums: MODEL-002 covers *_UNSPECIFIED.)
     const empty =
-      field.fieldKind === "scalar"
+      field.fieldKind === "scalar" && field.scalar === ScalarType.STRING
         ? ""
         : field.fieldKind === "list"
           ? []

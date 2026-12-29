@@ -5,12 +5,14 @@
   "description": "One preset pick. Exactly one kind is set.",
   "patternProperties": {
     "^(entity_id)$": {
+      "description": "In a choice with `spell.pick_rank`, the spell at its own rank.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
   },
   "properties": {
     "entityId": {
+      "description": "In a choice with `spell.pick_rank`, the spell at its own rank.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     },

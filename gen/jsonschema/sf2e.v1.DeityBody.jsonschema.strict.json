@@ -56,6 +56,13 @@
       ],
       "title": "Sanctification",
       "type": "string"
+    },
+    "spells": {
+      "description": "The spells the deity's entry lists, each at the rank it prints. A spell no Starfinder book has\n an entry for sets no spell_id and is named in its note.",
+      "items": {
+        "$ref": "sf2e.v1.SpellGrant.jsonschema.strict.json"
+      },
+      "type": "array"
     }
   },
   "title": "Deity Body",

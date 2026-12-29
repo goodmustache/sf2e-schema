@@ -23,3 +23,10 @@ value:
     anathema:
       - origin: TEXT_ORIGIN_ORIGINAL
         markdown: Made-up anathema, waste what could be mended.
+    spells:
+      - spellId: spell.example
+        rank: 1
+      - rank: 3
+        note:
+          origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up spell that has no entry.

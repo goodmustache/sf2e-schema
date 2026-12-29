@@ -1,0 +1,10 @@
+# A subclass gives two entries of its class their tradition.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifySpellcasting:
+    match:
+      entryIds:
+        - example-casting
+        - example-focus
+    traditionId: tradition.example-arcane

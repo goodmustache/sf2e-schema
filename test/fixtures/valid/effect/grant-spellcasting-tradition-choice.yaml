@@ -1,0 +1,15 @@
+# An innate spell of a chosen tradition, whose slot returns after 10 minutes.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSpellcasting:
+    id: example-innate
+    traditionChoice: example-tradition
+    kind: SPELLCASTING_KIND_INNATE
+    slots:
+      - rank: 1
+        count:
+          constant: 1
+    spellIds:
+      - spell.example-spark
+    recharge: RECHARGE_TEN_MINUTES

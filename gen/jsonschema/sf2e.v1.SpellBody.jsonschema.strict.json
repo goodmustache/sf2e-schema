@@ -5,17 +5,20 @@
   "description": "A spell.",
   "properties": {
     "cantrip": {
+      "description": "True for a spell headed \"Cantrip\", with or without the cantrip trait.",
       "type": "boolean"
     },
     "cast": {
       "$ref": "sf2e.v1.ActionCost.jsonschema.strict.json"
     },
     "rank": {
+      "description": "A cantrip has rank 1.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
     },
     "traditions": {
+      "description": "The traditions the entry prints. A focus spell that prints none has none. A\n starship station spell has none although its entry prints them.",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"

@@ -1,0 +1,106 @@
+{
+  "$id": "sf2e.v1.SpellcastingMatch.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Selects the character's spellcasting entries by id, or by kind and the feat that\n grants them.",
+  "patternProperties": {
+    "^(entry_ids)$": {
+      "description": "`GrantSpellcasting.id`s. Exactly one of this and `kind` is set.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "^(feat_category)$": {
+      "anyOf": [
+        {
+          "enum": [
+            "FEAT_CATEGORY_ANCESTRY",
+            "FEAT_CATEGORY_CLASS",
+            "FEAT_CATEGORY_SKILL",
+            "FEAT_CATEGORY_GENERAL",
+            "FEAT_CATEGORY_ARCHETYPE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Only entries granted by a feat of this category. Valid only with `kind`.",
+      "title": "Feat Category"
+    },
+    "^(feat_traits)$": {
+      "description": "Only entries granted by a feat with all of these traits. Valid only with\n `kind`.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "properties": {
+    "entryIds": {
+      "description": "`GrantSpellcasting.id`s. Exactly one of this and `kind` is set.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "featCategory": {
+      "anyOf": [
+        {
+          "enum": [
+            "FEAT_CATEGORY_ANCESTRY",
+            "FEAT_CATEGORY_CLASS",
+            "FEAT_CATEGORY_SKILL",
+            "FEAT_CATEGORY_GENERAL",
+            "FEAT_CATEGORY_ARCHETYPE"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Only entries granted by a feat of this category. Valid only with `kind`.",
+      "title": "Feat Category"
+    },
+    "featTraits": {
+      "description": "Only entries granted by a feat with all of these traits. Valid only with\n `kind`.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "SPELLCASTING_KIND_PREPARED",
+            "SPELLCASTING_KIND_SPONTANEOUS",
+            "SPELLCASTING_KIND_INNATE",
+            "SPELLCASTING_KIND_FOCUS"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Every entry of this kind.",
+      "title": "Spellcasting Kind"
+    }
+  },
+  "title": "Spellcasting Match",
+  "type": "object"
+}

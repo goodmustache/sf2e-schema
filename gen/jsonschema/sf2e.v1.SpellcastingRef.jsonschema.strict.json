@@ -1,0 +1,22 @@
+{
+  "$id": "sf2e.v1.SpellcastingRef.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Names one of the character's spellcasting entries.",
+  "properties": {
+    "classEntry": {
+      "description": "The prepared or spontaneous entry granted by the character's class or one of\n its class features, for options any class can take.",
+      "enum": [
+        true
+      ],
+      "type": "boolean"
+    },
+    "entryId": {
+      "description": "A `GrantSpellcasting.id`.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "title": "Spellcasting Ref",
+  "type": "object"
+}

@@ -6,6 +6,7 @@ package sf2e.v1;
 import "buf/validate/validate.proto";
 import "sf2e/v1/annotation.proto";
 import "sf2e/v1/common.proto";
+import "sf2e/v1/effect.proto";
 import "sf2e/v1/expr.proto";
 import "sf2e/v1/predicate.proto";
 import "sf2e/v1/text.proto";
@@ -741,10 +742,17 @@ message SpellBody {
       ]
     }
   };
+  // A cantrip has rank 1.
   int32 rank = 1;
-  repeated string traditions = 2 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
+  // The traditions the entry prints. A focus spell that prints none has none. A
+  // starship station spell has none although its entry prints them.
+  repeated string traditions = 2 [
+    (field_annotations) = {modelling_choice: "a starship station spell has no traditions, though its entry prints them: it is cast from the ship's repository, so a character doesn't learn it and no choice offers it. (RULING-074)"},
+    (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
   ActionCost cast = 3;
-  bool cantrip = 4;
+  // True for a spell headed "Cantrip", with or without the cantrip trait.
+  bool cantrip = 4 [(field_annotations) = {modelling_choice: "a spell headed \"Cantrip\" is a cantrip even without the cantrip trait. (RULING-073)"}];
 }
 
 // A language.
@@ -1011,6 +1019,37 @@ message DeityBody {
           "Edicts and Anathema"
         ]
       }
+    }
+  ];
+  // The spells the deity's entry lists, each at the rank it prints. A spell no Starfinder book has
+  // an entry for sets no spell_id and is named in its note.
+  repeated SpellGrant spells = 6 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Introduction",
+          "Religion",
+          "Deities"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Mystic",
+          "Mystic Feats",
+          "1st Level",
+          "Divine Bond"
+        ]
+      }
+    },
+    (buf.validate.field).repeated.items.cel = {
+      id: "deity_body.spell_rank"
+      message: "a deity's spell has a rank"
+      expression: "has(this.rank)"
     }
   ];
 }

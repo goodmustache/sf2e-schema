@@ -4,6 +4,13 @@
   "additionalProperties": false,
   "description": "Selects the entities a choice may pick from.",
   "properties": {
+    "anyOf": {
+      "description": "The candidate also matches at least one of these. Each is a whole filter, so\n one that sets a field tied to a kind repeats `kind`. None holds an `any_of`,\n `owned`, `max_level`, `matches_choice`, `spell.picked_in` or\n `spell.pick_rank`.",
+      "items": {
+        "$ref": "#"
+      },
+      "type": "array"
+    },
     "item": {
       "$ref": "sf2e.v1.ItemMatch.jsonschema.strict.json",
       "description": "The items the choice offers."
@@ -57,6 +64,10 @@
       "title": "Proficiency Rank",
       "type": "string"
     },
+    "notTraditionOf": {
+      "$ref": "sf2e.v1.SpellcastingRef.jsonschema.strict.json",
+      "description": "Any tradition but the one of this entry. Valid only when `kind` is\n ENTITY_KIND_TRADITION."
+    },
     "owned": {
       "description": "The pick is one of the items the character owns, not an entry of the rules.",
       "type": "boolean"
@@ -70,6 +81,10 @@
       ],
       "title": "Rarity",
       "type": "string"
+    },
+    "spell": {
+      "$ref": "sf2e.v1.SpellFilter.jsonschema.strict.json",
+      "description": "The spells the choice offers. Valid only when `kind` is ENTITY_KIND_SPELL."
     },
     "traditionId": {
       "description": "Matches spells whose `traditions` contain this tradition id.",
