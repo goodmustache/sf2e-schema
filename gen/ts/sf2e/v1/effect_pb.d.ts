@@ -1374,8 +1374,8 @@ export declare const SpellcastingRefSchema: GenMessage<SpellcastingRef>;
  */
 export declare type SpellGrant = Message<"sf2e.v1.SpellGrant"> & {
   /**
-   * Unset only when no Starfinder book has the spell's entry; `note` then names
-   * the spell and `rank` is set.
+   * Unset only when no source prints the spell; `note` then names it and `rank` is
+   * set. A spell that Pathfinder Player Core prints is referred to by its id.
    *
    * @generated from field: string spell_id = 1;
    */
@@ -2262,7 +2262,7 @@ export declare const TraitsMatchSchema: GenEnum<TraitsMatch>;
 
 /**
  * What happens when a granted proficiency is already held.
- * ON_REDUNDANT_CHOOSE_SKILL applies to skills at 1st level only; the book has no general rule.
+ * ON_REDUNDANT_CHOOSE_SKILL is for skills only; the book has no such rule for other proficiencies.
  *
  * @generated from enum sf2e.v1.OnRedundant
  */

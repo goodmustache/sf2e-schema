@@ -13,7 +13,7 @@
       "type": "array"
     },
     "^(spell_id)$": {
-      "description": "Unset only when no Starfinder book has the spell's entry; `note` then names\n the spell and `rank` is set.",
+      "description": "Unset only when no source prints the spell; `note` then names it and `rank` is\n set. A spell that Pathfinder Player Core prints is referred to by its id.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
@@ -46,7 +46,7 @@
       "type": "array"
     },
     "spellId": {
-      "description": "Unset only when no Starfinder book has the spell's entry; `note` then names\n the spell and `rank` is set.",
+      "description": "Unset only when no source prints the spell; `note` then names it and `rank` is\n set. A spell that Pathfinder Player Core prints is referred to by its id.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }

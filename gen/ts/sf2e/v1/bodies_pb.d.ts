@@ -727,8 +727,9 @@ export declare type DeityBody = Message<"sf2e.v1.DeityBody"> & {
   edicts: TextBlock[];
 
   /**
-   * The spells the deity's entry lists, each at the rank it prints. A spell no Starfinder book has
-   * an entry for sets no spell_id and is named in its note.
+   * The spells the deity's entry lists, each at the rank it prints. A spell no source prints sets no
+   * spell_id and is named in its note; one that Pathfinder Player Core prints is referred
+   * to by its id.
    *
    * @generated from field: repeated sf2e.v1.SpellGrant spells = 6;
    */

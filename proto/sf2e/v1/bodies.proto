@@ -1021,8 +1021,9 @@ message DeityBody {
       }
     }
   ];
-  // The spells the deity's entry lists, each at the rank it prints. A spell no Starfinder book has
-  // an entry for sets no spell_id and is named in its note.
+  // The spells the deity's entry lists, each at the rank it prints. A spell no source prints sets no
+  // spell_id and is named in its note; one that Pathfinder Player Core prints is referred
+  // to by its id.
   repeated SpellGrant spells = 6 [
     (field_annotations) = {
       rules: {

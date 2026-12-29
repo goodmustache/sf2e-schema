@@ -300,7 +300,7 @@ enum TraitsMatch {
 }
 
 // What happens when a granted proficiency is already held.
-// ON_REDUNDANT_CHOOSE_SKILL applies to skills at 1st level only; the book has no general rule.
+// ON_REDUNDANT_CHOOSE_SKILL is for skills only; the book has no such rule for other proficiencies.
 enum OnRedundant {
   option (enum_annotations) = {
     rules: {
@@ -323,8 +323,8 @@ enum OnRedundant {
   };
   option (enum_annotations) = {modelling_choice: "a grant is redundant when the skill is already trained at the granted rank or better; the book speaks only of becoming trained in a skill already trained, and a grant of a rank the character already holds or exceeds adds nothing (RULING-025)."};
   ON_REDUNDANT_UNSPECIFIED = 0;
-  ON_REDUNDANT_NONE = 1 [(enum_value_annotations) = {modelling_choice: "the book has no rule for a redundant proficiency beyond the 1st-level skill case, so an unmarked or `ON_REDUNDANT_NONE` redundant grant gives no substitute (RULING-019)."}];
-  ON_REDUNDANT_CHOOSE_SKILL = 2 [(enum_value_annotations) = {modelling_choice: "the redundant-training replacement is mandatory: the general rule on repeated training governs over the softer \"can select\" wording of the class and background entries, and the replacement is any skill the character is not trained in, a Lore when the redundant skill is a Lore (RULING-001)."}];
+  ON_REDUNDANT_NONE = 1 [(enum_value_annotations) = {modelling_choice: "the book has no rule for a redundant proficiency beyond skill training, so an unmarked or `ON_REDUNDANT_NONE` redundant grant gives no substitute (RULING-019)."}];
+  ON_REDUNDANT_CHOOSE_SKILL = 2 [(enum_value_annotations) = {modelling_choice: "the redundant-training replacement is mandatory: the general rule on repeated training governs over the softer \"can select\" wording of the class and background entries, and the replacement is a skill other than a Lore that the character is not trained in, or a Lore when the redundant skill is a Lore (RULING-001)."}];
   // Grants `GrantProficiency.redundant_grant` instead.
   ON_REDUNDANT_GRANT_ENTITY = 3 [(enum_value_annotations) = {
     rules: {
@@ -2140,9 +2140,9 @@ message SpellGrant {
       ]
     }
   };
-  option (message_annotations) = {modelling_choice: "a spell that no Starfinder book has an entry for keeps the name its source prints, in the note, and has no id (RULING-072)."};
-  // Unset only when no Starfinder book has the spell's entry; `note` then names
-  // the spell and `rank` is set.
+  option (message_annotations) = {modelling_choice: "a spell that no source prints keeps the name it is listed by, in the note, and has no id; a spell that Pathfinder Player Core prints is referred to by its id (RULING-072)."};
+  // Unset only when no source prints the spell; `note` then names it and `rank` is
+  // set. A spell that Pathfinder Player Core prints is referred to by its id.
   string spell_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   // The rank the spell is granted at. Unset means the spell's own rank, except that
   // a cantrip or a focus spell heightens with level. A set rank fixes it.
