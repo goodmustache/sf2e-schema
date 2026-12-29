@@ -531,6 +531,7 @@ const CLOSURE_KEYS = [
   "classId",
   "conditionId",
   "featureIds",
+  "spellId",
   "spellIds",
   "traditions",
   "traditionId",
@@ -555,6 +556,8 @@ const CLOSURE_KEY_SET = new Set(CLOSURE_KEYS);
 const LOCAL_ID_KEYS = new Set([
   "choiceId",
   "choiceIds",
+  "entryId",
+  "entryIds",
   "toggleId",
   "sourceId",
 ]);
@@ -1232,6 +1235,44 @@ describe("reference closure (MODEL-018)", () => {
     }
   });
 
+  it("[MODEL-018] the published closure names every trait list the requirement names", () => {
+    const [, traits = ""] = requirement("MODEL-018").split("and trait names (");
+    const named = [...traits.matchAll(/`([A-Z]\w+\.\w+)`/g)].map((m) => m[1]);
+    expect(named).toContain("SpellGrant.removeTraits");
+    const line =
+      readDoc("model.md")
+        .split("\n")
+        .find((l) => l.startsWith("- trait names, as ")) ?? "";
+    expect(named.filter((n) => !line.includes(`\`${n}\``))).toEqual([]);
+  });
+
+  it("[MODEL-018] every field that names a choice is in the published lists of choice ids and local slugs", async () => {
+    const fields = (await schemaFiles()).flatMap((f) =>
+      f.messages.flatMap((m) =>
+        m.fields
+          .filter(
+            (x) =>
+              m.name !== "Annotation" &&
+              (x.fieldKind === "scalar" || x.fieldKind === "list") &&
+              /choice(Ids?)?$/i.test(x.jsonName),
+          )
+          .map((x) => ({ message: m.name, name: x.jsonName })),
+      ),
+    );
+    expect(fields).toContainEqual({
+      message: "GrantSpells",
+      name: "replacesChoice",
+    });
+    const lines = readDoc("model.md").split("\n");
+    const ids = lines.find((l) => l.startsWith("Choice ids (")) ?? "";
+    const slugs = lines.find((l) => l.startsWith("`choiceId` (also on")) ?? "";
+    expect(
+      fields.filter((f) => !ids.includes(`\`${f.message}.${f.name}\``)),
+    ).toEqual([]);
+    expect(fields.filter((f) => !slugs.includes(`\`${f.name}\``))).toEqual([]);
+    expectTokens(slugs, ["`entryId`", "`entryIds`"]);
+  });
+
   it("[MODEL-018] the published closure list in docs/model.md equals the test's list", () => {
     const layers = docSection(readDoc("model.md"), "## Validation layers");
     const list = /Entity-id keys:([^\n]*)/.exec(layers);
@@ -1591,6 +1632,26 @@ describe("gear references in the closure (MODEL-018)", () => {
     ],
     ["ItemVariant.traits", withItem({ variants: [{ traits: missing }] })],
     [
+      "SpellGrant.removeTraits",
+      withEffect({
+        grantSpells: {
+          entry: { classEntry: true },
+          spells: [
+            { spellId: "spell.example-spark", removeTraits: ["missing"] },
+          ],
+        },
+      }),
+    ],
+    [
+      "SpellcastingMatch.featTraits",
+      withEffect({
+        modifySpellcasting: {
+          match: { kind: "SPELLCASTING_KIND_INNATE", featTraits: ["missing"] },
+          classStatistics: true,
+        },
+      }),
+    ],
+    [
       "ItemVariant.slots",
       withItem({
         variants: [{ slots: [{ id: "x", occupantTraits: missing }] }],
@@ -1831,10 +1892,46 @@ describe("level-1 caster is computable (MODEL-023)", () => {
     expect(strictValidator("ChoiceFilter")({ traditionId: "Bad" })).toBe(false);
   });
 
+  it("[MODEL-023] a class's spell proficiencies carry no key, and its entry has choices", () => {
+    const b = l1();
+    const byId = new Map(b.entities.map((e) => [e.id, e]));
+    let classEntries = 0;
+    for (const e of b.entities) {
+      if (!e.class) continue;
+      const spell = effectsOf(e).flatMap((x) => {
+        const sel = (x.grantProficiency as { selector: Sel } | undefined)
+          ?.selector;
+        return sel?.target.startsWith("SELECTOR_TARGET_SPELL_") ? [sel] : [];
+      });
+      expect(spell, e.id).toEqual([
+        { target: "SELECTOR_TARGET_SPELL_ATTACK" },
+        { target: "SELECTOR_TARGET_SPELL_DC" },
+      ]);
+      const { advancement } = e.class as {
+        advancement: { featureIds: string[] }[];
+      };
+      const features = advancement.flatMap((a) => a.featureIds);
+      for (const x of [e.id, ...features].flatMap((id) =>
+        effectsOf(byId.get(id)!),
+      )) {
+        const gs = x.grantSpellcasting as
+          { kind: string; choiceIds?: string[] } | undefined;
+        if (
+          gs?.kind !== "SPELLCASTING_KIND_PREPARED" &&
+          gs?.kind !== "SPELLCASTING_KIND_SPONTANEOUS"
+        )
+          continue;
+        classEntries++;
+        expect(gs.choiceIds?.length, e.id).toBeGreaterThan(0);
+      }
+    }
+    expect(classEntries).toBe(2);
+  });
+
   it("[MODEL-023] the fixture grants the class's initial proficiencies and wires spell choices", () => {
     const b = l1();
     const sels: Sel[] = [];
-    const castingIds: string[] = [];
+    let entries = 0;
     for (const e of b.entities) {
       const choiceIds = new Set(
         effectsOf(e).flatMap((x) =>
@@ -1848,9 +1945,8 @@ describe("level-1 caster is computable (MODEL-023)", () => {
           { id?: string; choiceIds?: string[] } | undefined;
         if (!gs) continue;
         expect(gs.id, `${e.id} grantSpellcasting.id`).toBeDefined();
-        castingIds.push(gs.id!);
-        expect(gs.choiceIds?.length, `${e.id} choiceIds`).toBeGreaterThan(0);
-        for (const c of gs.choiceIds!)
+        entries++;
+        for (const c of gs.choiceIds ?? [])
           expect(choiceIds.has(c), `${e.id}: choice ${c}`).toBe(true);
       }
     }
@@ -1865,11 +1961,7 @@ describe("level-1 caster is computable (MODEL-023)", () => {
     expect(
       sels.some((s) => s.target === "SELECTOR_TARGET_WEAPON_PROFICIENCY"),
     ).toBe(true);
-    expect(castingIds.length).toBeGreaterThan(0);
-    for (const id of castingIds) {
-      expect(has("SELECTOR_TARGET_SPELL_ATTACK", id), id).toBe(true);
-      expect(has("SELECTOR_TARGET_SPELL_DC", id), id).toBe(true);
-    }
+    expect(entries).toBeGreaterThan(0);
   });
 });
 
@@ -1908,8 +2000,11 @@ describe("option lists, budgets and lore topics (MODEL-034, MODEL-035, MODEL-036
     ).toEqual([]);
   });
 
-  it("[MODEL-034] [MODEL-039] the invalid effect fixtures are exactly these, each failing the named layer with exactly one error", async () => {
+  it("[MODEL-034] [MODEL-039] [MODEL-064] [MODEL-065] the invalid effect fixtures are exactly these, each failing the named layer with exactly one error", async () => {
     const names = [
+      "grant-spells-bad-entry-id",
+      "grant-spells-class-entry-false",
+      "modify-spellcasting-class-statistics-false",
       "option-without-id",
       "option-bad-slug",
       "option-cost-zero",
@@ -2523,7 +2618,7 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
     release,
   };
 
-  it("[MODEL-007] [MODEL-040] [MODEL-041] [MODEL-042] [MODEL-043] [MODEL-045] [MODEL-047] [MODEL-057] [MODEL-058] [MODEL-059] [MODEL-060] the valid effect fixtures are exactly these", () => {
+  it("[MODEL-007] [MODEL-040] [MODEL-041] [MODEL-042] [MODEL-043] [MODEL-045] [MODEL-047] [MODEL-057] [MODEL-058] [MODEL-059] [MODEL-060] [MODEL-064] [MODEL-065] [MODEL-066] the valid effect fixtures are exactly these", () => {
     const names = [
       "attribute-boosts",
       "attribute-boosts-from-deity",
@@ -2545,6 +2640,15 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
       "grant-sanctification",
       "grant-sense",
       "grant-spellcasting",
+      "grant-spellcasting-tradition-choice",
+      "grant-spells",
+      "grant-spells-deity",
+      "grant-spells-replace",
+      "modify-spellcasting-ids",
+      "modify-spellcasting-kind",
+      "choice-set-spell-filter",
+      "choice-set-any-of",
+      "choice-set-not-tradition-of",
       "immunity",
       "modifier",
       "modifier-all-checks-and-dcs",
@@ -2763,6 +2867,34 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
     }
   });
 
+  it("[MODEL-067] the deity fixture lists its spells by rank, one by a note alone, and passes both layers and protovalidate", async () => {
+    const f = "valid/entity/deity.yaml";
+    const r = await runFixture(f);
+    expect(
+      r.schemaOk && r.fromJsonOk && r.roundTripOk,
+      `${r.schemaErrors} ${r.fromJsonError ?? ""}`,
+    ).toBe(true);
+    const { value } = loadYaml(f) as {
+      value: { deity: { spells: Record<string, unknown>[] } };
+    };
+    expect(value.deity.spells.map((s) => [s.rank, "spellId" in s])).toEqual([
+      [1, true],
+      [3, false],
+    ]);
+    expect(value.deity.spells[1].note).toBeDefined();
+    expect(
+      protovalidateViolations(await messageSchema("DeityBody"), value.deity),
+    ).toEqual([]);
+  });
+
+  it("[MODEL-067] a deity's spell without a rank fails protovalidate once", async () => {
+    await expectOneViolation(
+      "DeityBody",
+      deity({ spells: [{ spellId: "spell.example" }] }),
+      "deity_body.spell_rank",
+    );
+  });
+
   it("[MODEL-040] divineSkillIds is in the reference closure and the lore fields are documented as not modelled", () => {
     const refs = new Set<string>();
     const stray: string[] = [];
@@ -2775,6 +2907,7 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
     expect([...refs].sort()).toEqual([
       "skill.example-crafting",
       "skill.example-performance",
+      "spell.example",
       "trait.example",
     ]);
     expect(stray).toEqual([]);
@@ -3213,6 +3346,95 @@ describe("spellcasting id scope (MODEL-028)", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("[MODEL-028] entry ids and choice slugs of spellcasting effects resolve", () => {
+    const b = l1();
+    const entries = new Set<unknown>();
+    walkObjects(b.entities, (o) => {
+      if (o.grantSpellcasting) entries.add((o.grantSpellcasting as Obj).id);
+    });
+    const named: unknown[] = [];
+    const seen = new Set<string>();
+    for (const e of b.entities) {
+      const choices = effectsOf(e).flatMap((x) =>
+        x.choiceSet ? [(x.choiceSet as Obj).id] : [],
+      );
+      walkObjects(effectsOf(e), (o) => {
+        if (o.entryId !== undefined) named.push(o.entryId);
+        if (o.entryIds !== undefined) named.push(...(o.entryIds as unknown[]));
+        for (const key of ["choiceIds", "replacesChoice", "traditionChoice"])
+          if (o[key] !== undefined) seen.add(key);
+        for (const c of [
+          ...((o.choiceIds ?? []) as unknown[]),
+          o.replacesChoice,
+          o.traditionChoice,
+        ])
+          if (c !== undefined) expect(choices, e.id).toContain(c);
+      });
+    }
+    expect([...seen].sort()).toEqual([
+      "choiceIds",
+      "replacesChoice",
+      "traditionChoice",
+    ]);
+    expect(new Set(named).size).toBeGreaterThan(2);
+    for (const id of named) expect(entries, String(id)).toContain(id);
+  });
+
+  it("[MODEL-064] [MODEL-065] [MODEL-067] the caster fixture adds to entries, changes them and has deity spells", () => {
+    const kinds = l1().entities.flatMap((e) =>
+      effectsOf(e).flatMap((x) => {
+        if (x.grantSpells)
+          return (x.grantSpells as Obj).deitySpells ? "deity" : "spells";
+        return x.modifySpellcasting ? "modify" : [];
+      }),
+    );
+    expect(new Set(kinds)).toEqual(new Set(["deity", "spells", "modify"]));
+    const deity = l1().entities.find((e) => e.deity)!.deity as Obj;
+    expect(deity.spells).toHaveLength(2);
+  });
+
+  it("[MODEL-064] no caster entity grants a spell with `grantEntity`", () => {
+    const b = l1();
+    const spellChoices = new Set<unknown>();
+    walkObjects(b.entities, (o) => {
+      if ((o.filter as Obj | undefined)?.kind === "ENTITY_KIND_SPELL")
+        spellChoices.add(o.id);
+    });
+    expect(spellChoices.size).toBeGreaterThan(0);
+    walkObjects(b.entities, (o) => {
+      const grant = o.grantEntity as Obj | undefined;
+      if (!grant) return;
+      expect(String(grant.entityId)).not.toMatch(/^spell\./);
+      expect(spellChoices).not.toContain(grant.choiceId);
+    });
+  });
+
+  it("[MODEL-023] the caster fixture's focus pool is not a resource", () => {
+    const b = l1();
+    let focusEntries = 0;
+    walkObjects(b.entities, (o) => {
+      const casting = o.grantSpellcasting as Obj | undefined;
+      if (casting?.kind === "SPELLCASTING_KIND_FOCUS") focusEntries++;
+      const resource = o.resource as Obj | undefined;
+      if (resource) expect(String(resource.id)).not.toContain("focus");
+    });
+    expect(focusEntries).toBeGreaterThan(0);
+  });
+
+  it("[MODEL-066] [MODEL-067] the caster fixture's cantrips are rank 1 and its choices ask for them with `spell.cantrip`", () => {
+    const b = l1();
+    const cantrips = b.entities.filter((e) => (e.spell as Obj)?.cantrip);
+    expect(cantrips.length).toBeGreaterThan(0);
+    for (const c of cantrips) expect((c.spell as Obj).rank, c.id).toBe(1);
+    let filters = 0;
+    walkObjects(b.entities, (o) => {
+      if (o.kind !== "ENTITY_KIND_SPELL") return;
+      filters++;
+      expect((o.spell as Obj | undefined)?.cantrip).toBeTypeOf("boolean");
+    });
+    expect(filters).toBeGreaterThan(0);
+  });
+
   it("[MODEL-028] the docs scope GrantSpellcasting.id to the character", () => {
     const model = readDoc("model.md");
     expectLine(docSection(model, "## Reference conventions"), [
@@ -3564,15 +3786,46 @@ describe("review fixes: documented rules", () => {
         "unique within an `effects` list",
         "in two of an item's and its variants' lists is the same toggle",
       ]);
-      expectLine(duties, [
-        "`ChoicePreset.choiceId`",
+      const listed = [
+        "`ChoicePreset.fromChoice`",
         "`GrantFeatPool.fromChoice`",
         "`GrantProficiency.choiceId`",
-        "`AttributeChoice.fromDeity`",
         "`WeaponMatch.fromChoice`",
-        "WeaponConfig",
+        "`WeaponConfig.damageTypeChoice`",
+        "`WeaponConfig.groupChoice`",
+        "`WeaponConfig.traitsChoice`",
         "`ModifyItem.traitsChoice`",
-      ]);
+      ];
+      const spells = [
+        "`GrantSpells.choiceIds`",
+        "`GrantSpells.replacesChoice`",
+      ];
+      const own = ["`ChoicePreset.choiceId`", "`AttributeChoice.fromDeity`"];
+      if (name === "model.md") {
+        expectLine(duties, ["(#choice-scope)", "`Term.value`", ...own]);
+        expectLine(docSection(doc, "## Choice scope"), [
+          "Choice ids",
+          ...listed,
+          ...spells,
+          "`GrantSpellcasting.choiceIds`",
+          "`GrantSpellcasting.traditionChoice`",
+          "`ModifySpellcasting.traditionChoice`",
+          "`SpellFilter.traditionChoice`",
+        ]);
+      } else {
+        expectLine(duties, [...own, ...listed]);
+        expectLine(duties, [
+          "`GrantSpellcasting.choiceIds`",
+          "`GrantEntity.choiceId`",
+          "`ChoiceFilter.matchesChoice`",
+          "`Ref.choiceId`",
+          "`Term.choiceId`",
+        ]);
+        expectLine(duties, [
+          ...spells,
+          "`traditionChoice` of `GrantSpellcasting`, `ModifySpellcasting` and `SpellFilter`",
+        ]);
+      }
       for (const duty of [
         ["`installsInto`", "`SLOT_KIND_STORAGE`", "mount"],
         ["`GrantSlot`", "`SLOT_KIND_UPGRADE`", "shield"],
@@ -4685,6 +4938,8 @@ describe("rules citations (MODEL-033)", async () => {
       ["GrantEntity.ignore_prerequisites", "066"],
       ["GrantEntity.invested", "021"],
       ["GrantHands.max_bulk", "047"],
+      ["GrantSpells", "067"],
+      ["GrantSpells.replaces_choice", "069"],
       ["HeritageBody", "020"],
       ["ItemBody.upgrades_apply_to", "021"],
       ["ItemMatch.max_bulk", "047"],
@@ -4714,6 +4969,9 @@ describe("rules citations (MODEL-033)", async () => {
       ["Slot.ignored_bulk", "050"],
       ["Slot.wield_hands", "043"],
       ["SlotKind.SLOT_KIND_UPGRADE", "059"],
+      ["SpellBody.cantrip", "073"],
+      ["SpellBody.traditions", "074"],
+      ["SpellGrant", "072"],
       ["TermKind.TERM_KIND_ARMOR_CATEGORY", "060"],
       ["TermKind.TERM_KIND_GEAR", "060"],
       ["WeaponFamiliarity", "032"],
@@ -5842,6 +6100,9 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "item = 9",
       "owned = 10",
       "min_rank = 11",
+      "spell = 12",
+      "any_of = 13",
+      "not_tradition_of = 14",
     ]);
     expect(await numbers("ChoiceOption", 5)).toEqual(["trait = 5"]);
     expect(await values("ItemState")).toEqual([
@@ -5870,6 +6131,8 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "grant_hands = 32",
       "set_size = 33",
       "armor_strength = 34",
+      "grant_spells = 35",
+      "modify_spellcasting = 36",
     ]);
     const published: Record<string, string[]> = {
       GrantSlot: ["slot = 1", "body = 2", "worn_armor = 3", "items = 4"],
@@ -6286,7 +6549,8 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "`ITEM_STATE_WORN`",
     ]);
     expectTokens(
-      docSubsection(doc, "### Item choices"),
+      docSubsection(doc, "### Item choices") +
+        docSubsection(doc, "### Spell and tradition choices"),
       await jsonNames("ChoiceFilter", 9),
     );
     expectTokens(
@@ -7448,6 +7712,15 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       ],
     ],
     [
+      "[MODEL-023]",
+      [
+        "Unset means Charisma on an innate entry",
+        "unset means daily",
+        "It is not a `Resource`",
+      ],
+    ],
+    ["[MODEL-064]", ["A `GrantEntity` of a spell puts it in no entry"]],
+    [
       "[MODEL-063]",
       [
         "the traits and the progression keep their rules names",
@@ -7457,4 +7730,335 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
   ])("%s the requirement states %j", (id, tokens) => {
     expectTokens(requirement(id.slice(1, -1)), tokens);
   });
+});
+
+describe("spell grants, spellcasting changes and spell filters (MODEL-023, MODEL-064 to MODEL-066)", () => {
+  const fields = async (message: string, from = 1) =>
+    (await messageSchema(message)).fields
+      .filter((f) => f.number >= from)
+      .map((f) => `${f.name} = ${f.number}`);
+  const spellId = "spell.example-spark";
+  const note = { origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Example Chant." };
+  const entry = { classEntry: true };
+  const constant = (value: number) => ({ constant: value });
+  const spells = (extra: Obj): Obj => ({ kind: "ENTITY_KIND_SPELL", ...extra });
+  const feats = (extra: Obj): Obj => ({ kind: "ENTITY_KIND_FEAT", ...extra });
+  const innate = { kind: "SPELLCASTING_KIND_INNATE" };
+  const ids = { entryIds: ["example-casting"] };
+
+  it.each([
+    ["MODEL-064", "grant-spells"],
+    ["MODEL-064", "grant-spells-deity"],
+    ["MODEL-064", "grant-spells-replace"],
+    ["MODEL-023", "grant-spellcasting-tradition-choice"],
+    ["MODEL-065", "modify-spellcasting-ids"],
+    ["MODEL-065", "modify-spellcasting-kind"],
+    ["MODEL-066", "choice-set-spell-filter"],
+    ["MODEL-066", "choice-set-any-of"],
+    ["MODEL-066", "choice-set-not-tradition-of"],
+  ])("[%s] %s is valid", async (_id, name) => {
+    await validEffectFixture(name);
+  });
+
+  it("[MODEL-064] [MODEL-065] [MODEL-066] the messages have their published names and numbers", async () => {
+    const published: Record<string, string[]> = {
+      SpellcastingRef: ["entry_id = 1", "class_entry = 2"],
+      SpellGrant: ["spell_id = 1", "rank = 2", "remove_traits = 3", "note = 4"],
+      GrantSpells: [
+        "entry = 1",
+        "spells = 2",
+        "choice_ids = 3",
+        "deity_spells = 4",
+        "slots = 5",
+        "signature = 6",
+        "on_spell_list = 7",
+        "cached = 8",
+        "replaces_choice = 9",
+      ],
+      SpellcastingMatch: [
+        "entry_ids = 1",
+        "kind = 2",
+        "feat_category = 3",
+        "feat_traits = 4",
+      ],
+      ModifySpellcasting: [
+        "match = 1",
+        "tradition_id = 2",
+        "tradition_choice = 3",
+        "class_statistics = 4",
+      ],
+      SpellFilter: [
+        "cantrip = 1",
+        "tradition_of = 2",
+        "tradition_choice = 3",
+        "picked_in = 4",
+        "pick_rank = 5",
+      ],
+    };
+    for (const [message, want] of Object.entries(published))
+      expect(await fields(message), message).toEqual(want);
+    expect(await fields("GrantSpellcasting", 8)).toEqual([
+      "tradition_choice = 8",
+      "recharge = 9",
+    ]);
+    expect(await fields("Effect", 35)).toEqual([
+      "grant_spells = 35",
+      "modify_spellcasting = 36",
+    ]);
+    expect(await fields("ChoiceFilter", 12)).toEqual([
+      "spell = 12",
+      "any_of = 13",
+      "not_tradition_of = 14",
+    ]);
+  });
+
+  it.each([
+    ["SpellcastingRef", {}, "ref"],
+    ["SpellcastingRef", { entryId: "Bad.Slug" }, "entry_id"],
+    ["SpellcastingRef", { classEntry: false }, "class_entry"],
+    ["SpellGrant", { spellId: "spark" }, "spell_id"],
+    ["SpellGrant", { spellId, removeTraits: ["Bad"] }, "remove_traits[0]"],
+    ["SpellGrant", {}, "spell_grant.unnamed_needs_note_and_rank"],
+    ["SpellGrant", { note }, "spell_grant.unnamed_needs_note_and_rank"],
+    ["SpellGrant", { rank: 1 }, "spell_grant.unnamed_needs_note_and_rank"],
+    ["SpellGrant", { spellId, rank: 0 }, "rank"],
+    ["SpellGrant", { spellId, rank: 11 }, "rank"],
+    ["SpellGrant", { rank: 0, note }, "rank"],
+    ["GrantSpells", { deitySpells: true }, "entry"],
+    ["GrantSpells", { entry }, "grant_spells.adds_something"],
+    [
+      "GrantSpells",
+      { entry, deitySpells: false, signature: true, replacesChoice: "old" },
+      "grant_spells.adds_something",
+    ],
+    ["GrantSpells", { entry, choiceIds: ["Bad.Slug"] }, "choice_ids[0]"],
+    [
+      "GrantSpells",
+      { entry, deitySpells: true, replacesChoice: "Bad.Slug" },
+      "replaces_choice",
+    ],
+  ] as [string, Obj, string][])(
+    "[MODEL-064] %s %j fails on %s",
+    expectOneViolation,
+  );
+
+  const slots = (rank: number) => [{ rank, count: constant(1) }];
+  const rankZero = "grant_spellcasting.rank_zero_needs_prepared";
+  it.each([
+    ["SpellSlots", { count: constant(1) }, "rank"],
+    ["SpellSlots", { rank: -1, count: constant(1) }, "rank"],
+    ["SpellSlots", { rank: 11, count: constant(1) }, "rank"],
+    ["SpellSlots", { rank: 1 }, "count"],
+    ["GrantSpellcasting", innate, "id"],
+    ["GrantSpellcasting", { id: "example", slots: slots(0) }, "kind"],
+    [
+      "GrantSpellcasting",
+      { id: "example", ...innate, slots: slots(0) },
+      rankZero,
+    ],
+    [
+      "GrantSpellcasting",
+      {
+        id: "example",
+        kind: "SPELLCASTING_KIND_SPONTANEOUS",
+        slots: [...slots(1), ...slots(0)],
+      },
+      rankZero,
+    ],
+    [
+      "GrantSpellcasting",
+      { id: "example", kind: "SPELLCASTING_KIND_FOCUS", slots: slots(0) },
+      rankZero,
+    ],
+    [
+      "GrantSpellcasting",
+      { id: "example", ...innate, slots: [{ count: constant(1) }] },
+      "rank",
+    ],
+    [
+      "GrantSpellcasting",
+      {
+        id: "example",
+        ...innate,
+        traditionId: "tradition.example-arcane",
+        traditionChoice: "example-tradition",
+      },
+      "grant_spellcasting.one_tradition",
+    ],
+    [
+      "GrantSpellcasting",
+      { id: "example", ...innate, traditionChoice: "Bad.Slug" },
+      "tradition_choice",
+    ],
+    [
+      "GrantSpellcasting",
+      { id: "example", ...innate, recharge: "RECHARGE_UNSPECIFIED" },
+      "recharge",
+    ],
+  ] as [string, Obj, string][])(
+    "[MODEL-023] %s %j fails on %s",
+    expectOneViolation,
+  );
+
+  it.each([
+    ["SpellcastingMatch", {}, "spellcasting_match.ids_or_kind"],
+    [
+      "SpellcastingMatch",
+      { ...ids, ...innate },
+      "spellcasting_match.ids_or_kind",
+    ],
+    [
+      "SpellcastingMatch",
+      { ...ids, featCategory: "FEAT_CATEGORY_ANCESTRY" },
+      "spellcasting_match.feat_fields_need_kind",
+    ],
+    [
+      "SpellcastingMatch",
+      { ...ids, featTraits: ["example-folk"] },
+      "spellcasting_match.feat_fields_need_kind",
+    ],
+    [
+      "SpellcastingMatch",
+      { featCategory: "FEAT_CATEGORY_ANCESTRY" },
+      "spellcasting_match.ids_or_kind",
+    ],
+    [
+      "SpellcastingMatch",
+      { featTraits: ["example-folk"] },
+      "spellcasting_match.ids_or_kind",
+    ],
+    ["SpellcastingMatch", { entryIds: ["Bad.Slug"] }, "entry_ids[0]"],
+    ["SpellcastingMatch", { ...innate, featTraits: ["Bad"] }, "feat_traits[0]"],
+    ["SpellcastingMatch", { kind: "SPELLCASTING_KIND_UNSPECIFIED" }, "kind"],
+    [
+      "SpellcastingMatch",
+      { ...innate, featCategory: "FEAT_CATEGORY_UNSPECIFIED" },
+      "feat_category",
+    ],
+    ["ModifySpellcasting", { classStatistics: true }, "match"],
+    ["ModifySpellcasting", { match: innate }, "change"],
+    [
+      "ModifySpellcasting",
+      { match: innate, classStatistics: false },
+      "class_statistics",
+    ],
+    [
+      "ModifySpellcasting",
+      { match: innate, traditionId: "arcane" },
+      "tradition_id",
+    ],
+    [
+      "ModifySpellcasting",
+      { match: innate, traditionChoice: "Bad.Slug" },
+      "tradition_choice",
+    ],
+  ] as [string, Obj, string][])(
+    "[MODEL-065] %s %j fails on %s",
+    expectOneViolation,
+  );
+
+  it.each([
+    ["SpellFilter", { traditionChoice: "Bad.Slug" }, "tradition_choice"],
+    [
+      "ChoiceFilter",
+      { spell: { cantrip: true } },
+      "choice_filter.spell_needs_spell_kind",
+    ],
+    [
+      "ChoiceFilter",
+      feats({ spell: { cantrip: true } }),
+      "choice_filter.spell_needs_spell_kind",
+    ],
+    [
+      "ChoiceFilter",
+      { notTraditionOf: entry },
+      "choice_filter.not_tradition_of_needs_tradition_kind",
+    ],
+    [
+      "ChoiceFilter",
+      spells({ notTraditionOf: entry }),
+      "choice_filter.not_tradition_of_needs_tradition_kind",
+    ],
+    [
+      "ChoiceFilter",
+      spells({ spell: { pickRank: true } }),
+      "choice_filter.pick_rank_needs_max_level",
+    ],
+    [
+      "ChoiceFilter",
+      spells({ anyOf: [spells({ anyOf: [spells({})] })] }),
+      "choice_filter.any_of_child",
+    ],
+    [
+      "ChoiceFilter",
+      spells({ anyOf: [spells({}), spells({ maxLevel: constant(2) })] }),
+      "choice_filter.any_of_child",
+    ],
+    [
+      "ChoiceFilter",
+      spells({ anyOf: [spells({ matchesChoice: "example-spell" })] }),
+      "choice_filter.any_of_child",
+    ],
+    [
+      "ChoiceFilter",
+      spells({
+        anyOf: [spells({ maxLevel: constant(2), spell: { pickRank: true } })],
+      }),
+      "choice_filter.any_of_child",
+    ],
+    [
+      "ChoiceFilter",
+      spells({ anyOf: [spells({ spell: { pickedIn: entry } })] }),
+      "choice_filter.any_of_child",
+    ],
+    [
+      "ChoiceFilter",
+      {
+        kind: "ENTITY_KIND_ITEM",
+        anyOf: [{ kind: "ENTITY_KIND_ITEM", owned: true }],
+      },
+      "choice_filter.any_of_child",
+    ],
+  ] as [string, Obj, string][])(
+    "[MODEL-066] %s %j fails on %s",
+    expectOneViolation,
+  );
+
+  it.each([
+    ["MODEL-064", "SpellGrant", { spellId }],
+    ["MODEL-064", "SpellGrant", { spellId, rank: 1 }],
+    ["MODEL-064", "SpellGrant", { spellId, rank: 10 }],
+    ["MODEL-064", "SpellGrant", { rank: 3, note }],
+    ["MODEL-064", "GrantSpells", { entry, spells: [{ spellId }] }],
+    ["MODEL-064", "GrantSpells", { entry, choiceIds: ["example-spell"] }],
+    ["MODEL-064", "GrantSpells", { entry, deitySpells: true }],
+    ["MODEL-064", "GrantSpells", { entry, slots: slots(0) }],
+    ["MODEL-023", "SpellSlots", { rank: 10, count: constant(1) }],
+    ["MODEL-023", "GrantSpellcasting", { id: "example", ...innate }],
+    [
+      "MODEL-023",
+      "GrantSpellcasting",
+      { id: "example", ...innate, slots: slots(1) },
+    ],
+    [
+      "MODEL-023",
+      "GrantSpellcasting",
+      { id: "example", kind: "SPELLCASTING_KIND_PREPARED", slots: slots(0) },
+    ],
+    ["MODEL-065", "SpellcastingMatch", innate],
+    [
+      "MODEL-066",
+      "ChoiceFilter",
+      spells({
+        anyOf: [spells({ spell: { cantrip: true, pickRank: false } })],
+      }),
+    ],
+  ] as [string, string, Obj][])(
+    "[%s] %s %j is valid",
+    async (_id, message, value) => {
+      expect(
+        protovalidateViolations(await messageSchema(message), value),
+      ).toEqual([]);
+    },
+  );
 });

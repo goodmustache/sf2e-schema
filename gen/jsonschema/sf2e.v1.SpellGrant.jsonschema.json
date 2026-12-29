@@ -1,0 +1,56 @@
+{
+  "$id": "sf2e.v1.SpellGrant.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One spell added to an entry.",
+  "patternProperties": {
+    "^(remove_traits)$": {
+      "description": "Names of traits the spell doesn't have when cast from this entry.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "^(spell_id)$": {
+      "description": "Unset only when no Starfinder book has the spell's entry; `note` then names\n the spell and `rank` is set.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "note": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.json",
+      "description": "What the source says about this spell only."
+    },
+    "rank": {
+      "anyOf": [
+        {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The rank the spell is granted at. Unset means the spell's own rank, except that\n a cantrip or a focus spell heightens with level. A set rank fixes it."
+    },
+    "removeTraits": {
+      "description": "Names of traits the spell doesn't have when cast from this entry.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "spellId": {
+      "description": "Unset only when no Starfinder book has the spell's entry; `note` then names\n the spell and `rank` is set.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    }
+  },
+  "title": "Spell Grant",
+  "type": "object"
+}

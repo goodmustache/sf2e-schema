@@ -58,6 +58,9 @@
     "grantSpellcasting": {
       "$ref": "sf2e.v1.GrantSpellcasting.jsonschema.strict.json"
     },
+    "grantSpells": {
+      "$ref": "sf2e.v1.GrantSpells.jsonschema.strict.json"
+    },
     "id": {
       "description": "A local slug, unique within its `effects` list.",
       "pattern": "^[a-z][a-z0-9-]*$",
@@ -78,6 +81,9 @@
     },
     "modifyItem": {
       "$ref": "sf2e.v1.ModifyItem.jsonschema.strict.json"
+    },
+    "modifySpellcasting": {
+      "$ref": "sf2e.v1.ModifySpellcasting.jsonschema.strict.json"
     },
     "note": {
       "$ref": "sf2e.v1.Note.jsonschema.strict.json"

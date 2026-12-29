@@ -1,0 +1,20 @@
+# A cantrip with one trait, or on the list of the tradition picked in another choice.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-cantrip
+    prompt: Pick a cantrip.
+    count:
+      constant: 1
+    filter:
+      kind: ENTITY_KIND_SPELL
+      spell:
+        cantrip: true
+      anyOf:
+        - kind: ENTITY_KIND_SPELL
+          traits:
+            - example-spore
+        - kind: ENTITY_KIND_SPELL
+          spell:
+            traditionChoice: example-tradition

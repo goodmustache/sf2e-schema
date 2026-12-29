@@ -214,6 +214,18 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
      */
     value: ArmorStrength;
     case: "armorStrength";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantSpells grant_spells = 35;
+     */
+    value: GrantSpells;
+    case: "grantSpells";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.ModifySpellcasting modify_spellcasting = 36;
+     */
+    value: ModifySpellcasting;
+    case: "modifySpellcasting";
   } | { case: undefined; value?: undefined };
 };
 
@@ -551,6 +563,8 @@ export declare type PresetPick = Message<"sf2e.v1.PresetPick"> & {
    */
   kind: {
     /**
+     * In a choice with `spell.pick_rank`, the spell at its own rank.
+     *
      * @generated from field: string entity_id = 1;
      */
     value: string;
@@ -808,7 +822,7 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
   /**
    * Matches spells whose `traditions` contain this tradition id.
    *
-   * The fields below are valid only when `kind` is ENTITY_KIND_ITEM.
+   * `item`, `owned` and `min_rank` are valid only when `kind` is ENTITY_KIND_ITEM.
    *
    * @generated from field: string tradition_id = 8;
    */
@@ -835,6 +849,31 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
    * @generated from field: sf2e.v1.ProficiencyRank min_rank = 11;
    */
   minRank: ProficiencyRank;
+
+  /**
+   * The spells the choice offers. Valid only when `kind` is ENTITY_KIND_SPELL.
+   *
+   * @generated from field: sf2e.v1.SpellFilter spell = 12;
+   */
+  spell?: SpellFilter | undefined;
+
+  /**
+   * The candidate also matches at least one of these. Each is a whole filter, so
+   * one that sets a field tied to a kind repeats `kind`. None holds an `any_of`,
+   * `owned`, `max_level`, `matches_choice`, `spell.picked_in` or
+   * `spell.pick_rank`.
+   *
+   * @generated from field: repeated sf2e.v1.ChoiceFilter any_of = 13;
+   */
+  anyOf: ChoiceFilter[];
+
+  /**
+   * Any tradition but the one of this entry. Valid only when `kind` is
+   * ENTITY_KIND_TRADITION.
+   *
+   * @generated from field: sf2e.v1.SpellcastingRef not_tradition_of = 14;
+   */
+  notTraditionOf?: SpellcastingRef | undefined;
 };
 
 /**
@@ -842,6 +881,60 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
  * Use `create(ChoiceFilterSchema)` to create a new message.
  */
 export declare const ChoiceFilterSchema: GenMessage<ChoiceFilter>;
+
+/**
+ * Selects spells. A spell matches when it meets every field that is set.
+ *
+ * @generated from message sf2e.v1.SpellFilter
+ */
+export declare type SpellFilter = Message<"sf2e.v1.SpellFilter"> & {
+  /**
+   * True: only cantrips. False: only spells that aren't cantrips.
+   *
+   * @generated from field: bool cantrip = 1;
+   */
+  cantrip: boolean;
+
+  /**
+   * On the spell list of this entry's tradition.
+   *
+   * @generated from field: sf2e.v1.SpellcastingRef tradition_of = 2;
+   */
+  traditionOf?: SpellcastingRef | undefined;
+
+  /**
+   * On the spell list of the tradition picked in this `ChoiceSet` of the same
+   * entity. A local slug.
+   *
+   * @generated from field: string tradition_choice = 3;
+   */
+  traditionChoice: string;
+
+  /**
+   * A spell the player picked for this entry, when the entry is spontaneous.
+   * Adds no limit when the entry is of another kind, is absent, or is one that no
+   * other choice joins, and the choice is then complete without a pick. A choice
+   * that a preset fills, or that itself replaces others, isn't another choice here.
+   *
+   * @generated from field: sf2e.v1.SpellcastingRef picked_in = 4;
+   */
+  pickedIn?: SpellcastingRef | undefined;
+
+  /**
+   * The pick is a spell and a rank, offered at every rank from the spell's own
+   * through the filter's `max_level`, which must be set. Otherwise the pick is the
+   * spell's id.
+   *
+   * @generated from field: bool pick_rank = 5;
+   */
+  pickRank: boolean;
+};
+
+/**
+ * Describes the message sf2e.v1.SpellFilter.
+ * Use `create(SpellFilterSchema)` to create a new message.
+ */
+export declare const SpellFilterSchema: GenMessage<SpellFilter>;
 
 /**
  * Grants a proficiency rank in a statistic.
@@ -1140,6 +1233,9 @@ export declare const ImmunitySchema: GenMessage<Immunity>;
  */
 export declare type SpellSlots = Message<"sf2e.v1.SpellSlots"> & {
   /**
+   * From 1 to 10 for spell slots. 0 is the number of cantrips a prepared caster
+   * prepares each day, and is only for a prepared entry.
+   *
    * @generated from field: int32 rank = 1;
    */
   rank: number;
@@ -1172,6 +1268,9 @@ export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
   id: string;
 
   /**
+   * At most one of this and `tradition_choice` is set. With neither, a
+   * `ModifySpellcasting` supplies the tradition.
+   *
    * @generated from field: string tradition_id = 1;
    */
   traditionId: string;
@@ -1182,13 +1281,17 @@ export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
   kind: SpellcastingKind;
 
   /**
-   * The spellcasting attribute. Unset means the class key attribute.
+   * The spellcasting attribute. Unset means Charisma on an innate entry, and the
+   * class key attribute on any other.
    *
    * @generated from field: sf2e.v1.Attribute attribute = 3;
    */
   attribute: Attribute;
 
   /**
+   * On an innate entry, the uses of a spell are slots of its rank. Spells with
+   * separate uses need separate entries.
+   *
    * @generated from field: repeated sf2e.v1.SpellSlots slots = 4;
    */
   slots: SpellSlots[];
@@ -1207,6 +1310,20 @@ export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
    * @generated from field: repeated string choice_ids = 7;
    */
   choiceIds: string[];
+
+  /**
+   * The `ChoiceSet` of the same entity (a local slug) that picks the tradition.
+   *
+   * @generated from field: string tradition_choice = 8;
+   */
+  traditionChoice: string;
+
+  /**
+   * When the entry's slots return. Unset means daily.
+   *
+   * @generated from field: sf2e.v1.Recharge recharge = 9;
+   */
+  recharge: Recharge;
 };
 
 /**
@@ -1214,6 +1331,257 @@ export declare type GrantSpellcasting = Message<"sf2e.v1.GrantSpellcasting"> & {
  * Use `create(GrantSpellcastingSchema)` to create a new message.
  */
 export declare const GrantSpellcastingSchema: GenMessage<GrantSpellcasting>;
+
+/**
+ * Names one of the character's spellcasting entries.
+ *
+ * @generated from message sf2e.v1.SpellcastingRef
+ */
+export declare type SpellcastingRef = Message<"sf2e.v1.SpellcastingRef"> & {
+  /**
+   * @generated from oneof sf2e.v1.SpellcastingRef.ref
+   */
+  ref: {
+    /**
+     * A `GrantSpellcasting.id`.
+     *
+     * @generated from field: string entry_id = 1;
+     */
+    value: string;
+    case: "entryId";
+  } | {
+    /**
+     * The prepared or spontaneous entry granted by the character's class or one of
+     * its class features, for options any class can take.
+     *
+     * @generated from field: bool class_entry = 2;
+     */
+    value: boolean;
+    case: "classEntry";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.SpellcastingRef.
+ * Use `create(SpellcastingRefSchema)` to create a new message.
+ */
+export declare const SpellcastingRefSchema: GenMessage<SpellcastingRef>;
+
+/**
+ * One spell added to an entry.
+ *
+ * @generated from message sf2e.v1.SpellGrant
+ */
+export declare type SpellGrant = Message<"sf2e.v1.SpellGrant"> & {
+  /**
+   * Unset only when no Starfinder book has the spell's entry; `note` then names
+   * the spell and `rank` is set.
+   *
+   * @generated from field: string spell_id = 1;
+   */
+  spellId: string;
+
+  /**
+   * The rank the spell is granted at. Unset means the spell's own rank, except that
+   * a cantrip or a focus spell heightens with level. A set rank fixes it.
+   *
+   * @generated from field: int32 rank = 2;
+   */
+  rank: number;
+
+  /**
+   * Names of traits the spell doesn't have when cast from this entry.
+   *
+   * @generated from field: repeated string remove_traits = 3;
+   */
+  removeTraits: string[];
+
+  /**
+   * What the source says about this spell only.
+   *
+   * @generated from field: sf2e.v1.TextBlock note = 4;
+   */
+  note?: TextBlock | undefined;
+};
+
+/**
+ * Describes the message sf2e.v1.SpellGrant.
+ * Use `create(SpellGrantSchema)` to create a new message.
+ */
+export declare const SpellGrantSchema: GenMessage<SpellGrant>;
+
+/**
+ * Adds spells or slots to a spellcasting entry, wherever the entry was granted.
+ *
+ * @generated from message sf2e.v1.GrantSpells
+ */
+export declare type GrantSpells = Message<"sf2e.v1.GrantSpells"> & {
+  /**
+   * The entry the spells and slots are added to.
+   *
+   * @generated from field: sf2e.v1.SpellcastingRef entry = 1;
+   */
+  entry?: SpellcastingRef | undefined;
+
+  /**
+   * Fixed spells.
+   *
+   * @generated from field: repeated sf2e.v1.SpellGrant spells = 2;
+   */
+  spells: SpellGrant[];
+
+  /**
+   * Ids of ChoiceSets in the same entity whose picks are added. Local slugs.
+   *
+   * @generated from field: repeated string choice_ids = 3;
+   */
+  choiceIds: string[];
+
+  /**
+   * Adds the spells of the deity the character worships.
+   *
+   * @generated from field: bool deity_spells = 4;
+   */
+  deitySpells: boolean;
+
+  /**
+   * Extra slots. Rank 0 is only for a prepared entry, which isn't checked here,
+   * because another entity can grant the entry.
+   *
+   * @generated from field: repeated sf2e.v1.SpellSlots slots = 5;
+   */
+  slots: SpellSlots[];
+
+  /**
+   * The added spells are signature spells.
+   *
+   * @generated from field: bool signature = 6;
+   */
+  signature: boolean;
+
+  /**
+   * The added spells also join the character's spell list, which decides the spell
+   * gems the character can use.
+   *
+   * @generated from field: bool on_spell_list = 7;
+   */
+  onSpellList: boolean;
+
+  /**
+   * The added spells are in the spell cache.
+   *
+   * @generated from field: bool cached = 8;
+   */
+  cached: boolean;
+
+  /**
+   * The `ChoiceSet` of the same entity (a local slug) whose picks leave the entry.
+   * Does nothing unless the entry is spontaneous.
+   *
+   * @generated from field: string replaces_choice = 9;
+   */
+  replacesChoice: string;
+};
+
+/**
+ * Describes the message sf2e.v1.GrantSpells.
+ * Use `create(GrantSpellsSchema)` to create a new message.
+ */
+export declare const GrantSpellsSchema: GenMessage<GrantSpells>;
+
+/**
+ * Selects the character's spellcasting entries by id, or by kind and the feat that
+ * grants them.
+ *
+ * @generated from message sf2e.v1.SpellcastingMatch
+ */
+export declare type SpellcastingMatch = Message<"sf2e.v1.SpellcastingMatch"> & {
+  /**
+   * `GrantSpellcasting.id`s. Exactly one of this and `kind` is set.
+   *
+   * @generated from field: repeated string entry_ids = 1;
+   */
+  entryIds: string[];
+
+  /**
+   * Every entry of this kind.
+   *
+   * @generated from field: sf2e.v1.SpellcastingKind kind = 2;
+   */
+  kind: SpellcastingKind;
+
+  /**
+   * Only entries granted by a feat of this category. Valid only with `kind`.
+   *
+   * @generated from field: sf2e.v1.FeatCategory feat_category = 3;
+   */
+  featCategory: FeatCategory;
+
+  /**
+   * Only entries granted by a feat with all of these traits. Valid only with
+   * `kind`.
+   *
+   * @generated from field: repeated string feat_traits = 4;
+   */
+  featTraits: string[];
+};
+
+/**
+ * Describes the message sf2e.v1.SpellcastingMatch.
+ * Use `create(SpellcastingMatchSchema)` to create a new message.
+ */
+export declare const SpellcastingMatchSchema: GenMessage<SpellcastingMatch>;
+
+/**
+ * Changes spellcasting entries granted elsewhere.
+ *
+ * @generated from message sf2e.v1.ModifySpellcasting
+ */
+export declare type ModifySpellcasting = Message<"sf2e.v1.ModifySpellcasting"> & {
+  /**
+   * The entries to change.
+   *
+   * @generated from field: sf2e.v1.SpellcastingMatch match = 1;
+   */
+  match?: SpellcastingMatch | undefined;
+
+  /**
+   * @generated from oneof sf2e.v1.ModifySpellcasting.change
+   */
+  change: {
+    /**
+     * The entries' tradition.
+     *
+     * @generated from field: string tradition_id = 2;
+     */
+    value: string;
+    case: "traditionId";
+  } | {
+    /**
+     * The `ChoiceSet` of the same entity (a local slug) that picks the entries'
+     * tradition.
+     *
+     * @generated from field: string tradition_choice = 3;
+     */
+    value: string;
+    case: "traditionChoice";
+  } | {
+    /**
+     * The entries use the class entry's tradition, attribute, spell attack and
+     * spell DC. Does nothing without a class entry.
+     *
+     * @generated from field: bool class_statistics = 4;
+     */
+    value: boolean;
+    case: "classStatistics";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message sf2e.v1.ModifySpellcasting.
+ * Use `create(ModifySpellcastingSchema)` to create a new message.
+ */
+export declare const ModifySpellcastingSchema: GenMessage<ModifySpellcasting>;
 
 /**
  * Grants a feat slot.
@@ -1944,7 +2312,7 @@ export enum Recharge {
   DAILY = 1,
 
   /**
-   * Refocus restores 1 Focus Point; it is not a full reset.
+   * An ability or a slot with this recharge returns after 10 minutes.
    *
    * @generated from enum value: RECHARGE_TEN_MINUTES = 2;
    */

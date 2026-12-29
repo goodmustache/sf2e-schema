@@ -1,0 +1,11 @@
+# Innate entries from the ancestry feats of one ancestry use the class entry's statistics.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  modifySpellcasting:
+    match:
+      kind: SPELLCASTING_KIND_INNATE
+      featCategory: FEAT_CATEGORY_ANCESTRY
+      featTraits:
+        - example-folk
+    classStatistics: true

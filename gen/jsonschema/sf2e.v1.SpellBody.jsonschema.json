@@ -5,6 +5,7 @@
   "description": "A spell.",
   "properties": {
     "cantrip": {
+      "description": "True for a spell headed \"Cantrip\", with or without the cantrip trait.",
       "type": "boolean"
     },
     "cast": {
@@ -21,9 +22,11 @@
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "A cantrip has rank 1."
     },
     "traditions": {
+      "description": "The traditions the entry prints. A focus spell that prints none has none. A\n starship station spell has none although its entry prints them.",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"

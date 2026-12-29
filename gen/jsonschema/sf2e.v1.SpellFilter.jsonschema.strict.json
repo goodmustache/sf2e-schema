@@ -1,0 +1,31 @@
+{
+  "$id": "sf2e.v1.SpellFilter.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Selects spells. A spell matches when it meets every field that is set.",
+  "properties": {
+    "cantrip": {
+      "description": "True: only cantrips. False: only spells that aren't cantrips.",
+      "type": "boolean"
+    },
+    "pickRank": {
+      "description": "The pick is a spell and a rank, offered at every rank from the spell's own\n through the filter's `max_level`, which must be set. Otherwise the pick is the\n spell's id.",
+      "type": "boolean"
+    },
+    "pickedIn": {
+      "$ref": "sf2e.v1.SpellcastingRef.jsonschema.strict.json",
+      "description": "A spell the player picked for this entry, when the entry is spontaneous.\n Adds no limit when the entry is of another kind, is absent, or is one that no\n other choice joins, and the choice is then complete without a pick. A choice\n that a preset fills, or that itself replaces others, isn't another choice here."
+    },
+    "traditionChoice": {
+      "description": "On the spell list of the tradition picked in this `ChoiceSet` of the same\n entity. A local slug.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "traditionOf": {
+      "$ref": "sf2e.v1.SpellcastingRef.jsonschema.strict.json",
+      "description": "On the spell list of this entry's tradition."
+    }
+  },
+  "title": "Spell Filter",
+  "type": "object"
+}

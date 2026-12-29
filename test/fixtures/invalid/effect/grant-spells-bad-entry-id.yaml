@@ -1,0 +1,8 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSpells:
+    entry:
+      entryId: Bad.Slug
+    deitySpells: true

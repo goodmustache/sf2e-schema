@@ -10,17 +10,22 @@
     "rank": {
       "anyOf": [
         {
-          "maximum": 2147483647,
-          "minimum": -2147483648,
+          "maximum": 10,
+          "minimum": 0,
           "type": "integer"
         },
         {
           "pattern": "^-?[0-9]+$",
           "type": "string"
         }
-      ]
+      ],
+      "description": "From 1 to 10 for spell slots. 0 is the number of cantrips a prepared caster\n prepares each day, and is only for a prepared entry."
     }
   },
+  "required": [
+    "rank",
+    "count"
+  ],
   "title": "Spell Slots",
   "type": "object"
 }

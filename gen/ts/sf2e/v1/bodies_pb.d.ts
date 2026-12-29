@@ -10,6 +10,7 @@ import type { ActionCost, Attribute, FeatCategory, Price, ProficiencyRank, Size 
 import type { Expr } from "./expr_pb.js";
 import type { Predicate } from "./predicate_pb.js";
 import type { TextBlock } from "./text_pb.js";
+import type { SpellGrant } from "./effect_pb.js";
 
 /**
  * Describes the file sf2e/v1/bodies.proto.
@@ -557,11 +558,16 @@ export declare const VariantBodySchema: GenMessage<VariantBody>;
  */
 export declare type SpellBody = Message<"sf2e.v1.SpellBody"> & {
   /**
+   * A cantrip has rank 1.
+   *
    * @generated from field: int32 rank = 1;
    */
   rank: number;
 
   /**
+   * The traditions the entry prints. A focus spell that prints none has none. A
+   * starship station spell has none although its entry prints them.
+   *
    * @generated from field: repeated string traditions = 2;
    */
   traditions: string[];
@@ -572,6 +578,8 @@ export declare type SpellBody = Message<"sf2e.v1.SpellBody"> & {
   cast?: ActionCost | undefined;
 
   /**
+   * True for a spell headed "Cantrip", with or without the cantrip trait.
+   *
    * @generated from field: bool cantrip = 4;
    */
   cantrip: boolean;
@@ -717,6 +725,14 @@ export declare type DeityBody = Message<"sf2e.v1.DeityBody"> & {
    * @generated from field: repeated sf2e.v1.TextBlock edicts = 5;
    */
   edicts: TextBlock[];
+
+  /**
+   * The spells the deity's entry lists, each at the rank it prints. A spell no Starfinder book has
+   * an entry for sets no spell_id and is named in its note.
+   *
+   * @generated from field: repeated sf2e.v1.SpellGrant spells = 6;
+   */
+  spells: SpellGrant[];
 };
 
 /**

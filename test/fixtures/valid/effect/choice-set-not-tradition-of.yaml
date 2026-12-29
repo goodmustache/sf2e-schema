@@ -1,0 +1,13 @@
+# Any magical tradition but the class entry's.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-tradition
+    prompt: Pick a tradition.
+    count:
+      constant: 1
+    filter:
+      kind: ENTITY_KIND_TRADITION
+      notTraditionOf:
+        classEntry: true

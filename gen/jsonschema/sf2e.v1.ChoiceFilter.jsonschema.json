@@ -4,6 +4,13 @@
   "additionalProperties": false,
   "description": "Selects the entities a choice may pick from.",
   "patternProperties": {
+    "^(any_of)$": {
+      "description": "The candidate also matches at least one of these. Each is a whole filter, so\n one that sets a field tied to a kind repeats `kind`. None holds an `any_of`,\n `owned`, `max_level`, `matches_choice`, `spell.picked_in` or\n `spell.pick_rank`.",
+      "items": {
+        "$ref": "#"
+      },
+      "type": "array"
+    },
     "^(matches_choice)$": {
       "description": "The id of an earlier ChoiceSet this filter matches against. A local slug.",
       "pattern": "^[a-z][a-z0-9-]*$",
@@ -33,6 +40,10 @@
       "description": "Offers only weapons and armor in which the character already has this rank\n or a higher one.",
       "title": "Proficiency Rank"
     },
+    "^(not_tradition_of)$": {
+      "$ref": "sf2e.v1.SpellcastingRef.jsonschema.json",
+      "description": "Any tradition but the one of this entry. Valid only when `kind` is\n ENTITY_KIND_TRADITION."
+    },
     "^(tradition_id)$": {
       "description": "Matches spells whose `traditions` contain this tradition id.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
@@ -57,6 +68,13 @@
     }
   },
   "properties": {
+    "anyOf": {
+      "description": "The candidate also matches at least one of these. Each is a whole filter, so\n one that sets a field tied to a kind repeats `kind`. None holds an `any_of`,\n `owned`, `max_level`, `matches_choice`, `spell.picked_in` or\n `spell.pick_rank`.",
+      "items": {
+        "$ref": "#"
+      },
+      "type": "array"
+    },
     "item": {
       "$ref": "sf2e.v1.ItemMatch.jsonschema.json",
       "description": "The items the choice offers."
@@ -128,6 +146,10 @@
       "description": "Offers only weapons and armor in which the character already has this rank\n or a higher one.",
       "title": "Proficiency Rank"
     },
+    "notTraditionOf": {
+      "$ref": "sf2e.v1.SpellcastingRef.jsonschema.json",
+      "description": "Any tradition but the one of this entry. Valid only when `kind` is\n ENTITY_KIND_TRADITION."
+    },
     "owned": {
       "description": "The pick is one of the items the character owns, not an entry of the rules.",
       "type": "boolean"
@@ -150,6 +172,10 @@
         }
       ],
       "title": "Rarity"
+    },
+    "spell": {
+      "$ref": "sf2e.v1.SpellFilter.jsonschema.json",
+      "description": "The spells the choice offers. Valid only when `kind` is ENTITY_KIND_SPELL."
     },
     "traditionId": {
       "description": "Matches spells whose `traditions` contain this tradition id.",

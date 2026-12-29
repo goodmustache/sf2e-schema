@@ -20,7 +20,13 @@
       },
       "type": "array"
     },
+    "^(tradition_choice)$": {
+      "description": "The `ChoiceSet` of the same entity (a local slug) that picks the tradition.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
     "^(tradition_id)$": {
+      "description": "At most one of this and `tradition_choice` is set. With neither, a\n `ModifySpellcasting` supplies the tradition.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
@@ -45,7 +51,7 @@
           "type": "integer"
         }
       ],
-      "description": "The spellcasting attribute. Unset means the class key attribute.",
+      "description": "The spellcasting attribute. Unset means Charisma on an innate entry, and the\n class key attribute on any other.",
       "title": "Attribute"
     },
     "choiceIds": {
@@ -58,6 +64,7 @@
     },
     "id": {
       "description": "A slug naming this entry, unique across the character's spellcasting\n entries (not just this entity). SPELL_ATTACK and SPELL_DC selectors in any\n of the character's entities use it as their key.",
+      "minLength": 1,
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
@@ -80,7 +87,31 @@
       ],
       "title": "Spellcasting Kind"
     },
+    "recharge": {
+      "anyOf": [
+        {
+          "enum": [
+            "RECHARGE_DAILY",
+            "RECHARGE_TEN_MINUTES",
+            "RECHARGE_NEVER",
+            "RECHARGE_HOUR",
+            "RECHARGE_MINUTE",
+            "RECHARGE_ROUND",
+            "RECHARGE_SESSION"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 7,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "When the entry's slots return. Unset means daily.",
+      "title": "Recharge"
+    },
     "slots": {
+      "description": "On an innate entry, the uses of a spell are slots of its rank. Spells with\n separate uses need separate entries.",
       "items": {
         "$ref": "sf2e.v1.SpellSlots.jsonschema.json"
       },
@@ -94,12 +125,19 @@
       },
       "type": "array"
     },
+    "traditionChoice": {
+      "description": "The `ChoiceSet` of the same entity (a local slug) that picks the tradition.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
     "traditionId": {
+      "description": "At most one of this and `tradition_choice` is set. With neither, a\n `ModifySpellcasting` supplies the tradition.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }
   },
   "required": [
+    "id",
     "kind"
   ],
   "title": "Grant Spellcasting",

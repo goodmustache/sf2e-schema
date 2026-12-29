@@ -1,0 +1,21 @@
+# Adds fixed spells and a chosen one to an entry, as signature spells on the character's spell list.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSpells:
+    entry:
+      entryId: example-casting
+    spells:
+      - spellId: spell.example-spark
+      - spellId: spell.example-glow
+        rank: 1
+        removeTraits:
+          - manipulate
+      - rank: 3
+        note:
+          origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Example Chant, a made-up spell without an entry.
+    choiceIds:
+      - example-extra-spell
+    signature: true
+    onSpellList: true

@@ -1,6 +1,6 @@
 message: ReleaseBundle
 value:
-  schemaVersion: 0.1.0
+  schemaVersion: 0.11.0
   source:
     id: example-source
     title: Example Source
@@ -24,6 +24,18 @@ value:
       text:
         - origin: TEXT_ORIGIN_ORIGINAL
           markdown: Made-up text for Example Arcane.
+      tradition: {}
+    - id: tradition.example-wild
+      name: Example Wild
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Wild.
       tradition: {}
     - id: language.example-tongue
       name: Example Tongue
@@ -108,6 +120,18 @@ value:
       text:
         - origin: TEXT_ORIGIN_ORIGINAL
           markdown: Made-up text for Example Caster.
+      trait: {}
+    - id: trait.example-channeler
+      name: Example Channeler
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Channeler.
       trait: {}
     - id: condition.example-condition
       name: Example Condition
@@ -615,7 +639,6 @@ value:
           grantProficiency:
             selector:
               target: SELECTOR_TARGET_SPELL_ATTACK
-              key: arcane-casting
             rank: PROFICIENCY_RANK_TRAINED
             onRedundant: ON_REDUNDANT_NONE
         - id: spell-dc
@@ -623,7 +646,6 @@ value:
           grantProficiency:
             selector:
               target: SELECTOR_TARGET_SPELL_DC
-              key: arcane-casting
             rank: PROFICIENCY_RANK_TRAINED
             onRedundant: ON_REDUNDANT_NONE
     - id: class-feature.example-casting
@@ -669,9 +691,9 @@ value:
             filter:
               kind: ENTITY_KIND_SPELL
               traditionId: tradition.example-arcane
-              maxLevel:
-                constant: 0
               rarity: RARITY_COMMON
+              spell:
+                cantrip: true
         - id: spellbook-rank-1
           activation: ACTIVATION_PASSIVE
           choiceSet:
@@ -685,6 +707,8 @@ value:
               maxLevel:
                 constant: 1
               rarity: RARITY_COMMON
+              spell:
+                cantrip: false
     - id: class-feature.example-focus
       name: Example Focus
       rarity: RARITY_COMMON
@@ -700,18 +724,14 @@ value:
         classId: class.example-caster
         level: 3
       effects:
-        - id: focus-pool
+        - id: focus-spells
           activation: ACTIVATION_PASSIVE
-          resource:
-            id: focus-points
-            max:
-              op:
-                operator: OPERATOR_MAX
-                args:
-                  - constant: 1
-                  - ref:
-                      kind: REF_KIND_KEY_ATTRIBUTE_MODIFIER
-            recharge: RECHARGE_TEN_MINUTES
+          grantSpellcasting:
+            id: arcane-focus
+            traditionId: tradition.example-arcane
+            kind: SPELLCASTING_KIND_FOCUS
+            spellIds:
+              - spell.example-ward
     - id: subclass.example-evoker
       name: Example Evoker
       rarity: RARITY_COMMON
@@ -729,8 +749,331 @@ value:
       effects:
         - id: school-spell
           activation: ACTIVATION_PASSIVE
-          grantEntity:
-            entityId: spell.example-bolt
+          grantSpells:
+            entry:
+              entryId: arcane-casting
+            spells:
+              - spellId: spell.example-bolt
+    - id: class.example-channeler
+      name: Example Channeler
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Channeler.
+      class:
+        classTrait: example-channeler
+        keyAttributes:
+          - ATTRIBUTE_WISDOM
+        hpPerLevel: 6
+        additionalSkills:
+          constant: 4
+        advancement:
+          - level: 1
+            featureIds:
+              - class-feature.example-channeling
+        subclassSlots:
+          - id: connection
+            label: Connection
+            level: 1
+            subclassKind: connection
+      effects:
+        - id: spell-attack
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SPELL_ATTACK
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+        - id: spell-dc
+          activation: ACTIVATION_PASSIVE
+          grantProficiency:
+            selector:
+              target: SELECTOR_TARGET_SPELL_DC
+            rank: PROFICIENCY_RANK_TRAINED
+            onRedundant: ON_REDUNDANT_NONE
+    - id: class-feature.example-channeling
+      name: Example Channeling
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Channeling.
+      classFeature:
+        classId: class.example-channeler
+        level: 1
+      effects:
+        - id: spellcasting
+          activation: ACTIVATION_PASSIVE
+          grantSpellcasting:
+            id: channeling
+            kind: SPELLCASTING_KIND_SPONTANEOUS
+            slots:
+              - rank: 1
+                count:
+                  constant: 2
+            choiceIds:
+              - repertoire-cantrips
+              - repertoire-rank-1
+        - id: repertoire-cantrips
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: repertoire-cantrips
+            prompt: Pick cantrips for your repertoire.
+            count:
+              constant: 5
+            filter:
+              kind: ENTITY_KIND_SPELL
+              spell:
+                cantrip: true
+                traditionOf:
+                  entryId: channeling
+        - id: repertoire-rank-1
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: repertoire-rank-1
+            prompt: Pick rank-1 spells for your repertoire.
+            count:
+              constant: 2
+            filter:
+              kind: ENTITY_KIND_SPELL
+              maxLevel:
+                constant: 1
+              spell:
+                cantrip: false
+                traditionOf:
+                  entryId: channeling
+                pickRank: true
+        - id: focus-spells
+          activation: ACTIVATION_PASSIVE
+          grantSpellcasting:
+            id: channeling-focus
+            kind: SPELLCASTING_KIND_FOCUS
+    - id: subclass.example-wild-connection
+      name: Example Wild Connection
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Wild Connection.
+      subclass:
+        classId: class.example-channeler
+        subclassKind: connection
+      effects:
+        - id: connection-tradition
+          activation: ACTIVATION_PASSIVE
+          modifySpellcasting:
+            match:
+              entryIds:
+                - channeling
+                - channeling-focus
+            traditionId: tradition.example-wild
+        - id: connection-spells
+          activation: ACTIVATION_PASSIVE
+          grantSpells:
+            entry:
+              entryId: channeling
+            spells:
+              - spellId: spell.example-gust
+              - spellId: spell.example-bolt
+        - id: connection-focus-spell
+          activation: ACTIVATION_PASSIVE
+          grantSpells:
+            entry:
+              entryId: channeling-focus
+            spells:
+              - spellId: spell.example-ward
+    - id: deity.example-star
+      name: Example Star
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Star.
+      deity:
+        divineAttributes:
+          - ATTRIBUTE_WISDOM
+          - ATTRIBUTE_CHARISMA
+        divineSkillIds:
+          - skill.example-acrobatics
+        spells:
+          - spellId: spell.example-bolt
+            rank: 1
+          - rank: 3
+            note:
+              origin: TEXT_ORIGIN_ORIGINAL
+              markdown: Made-up spell that has no entry.
+    - id: feat.example-bond
+      name: Example Bond
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Bond.
+      feat:
+        level: 1
+        category: FEAT_CATEGORY_CLASS
+      effects:
+        - id: deity-spells
+          activation: ACTIVATION_PASSIVE
+          grantSpells:
+            entry:
+              classEntry: true
+            deitySpells: true
+            signature: true
+            onSpellList: true
+    - id: feat.example-inborn-cantrip
+      name: Example Inborn Cantrip
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Inborn Cantrip.
+      feat:
+        level: 1
+        category: FEAT_CATEGORY_ANCESTRY
+      effects:
+        - id: inborn-magic
+          activation: ACTIVATION_PASSIVE
+          grantSpellcasting:
+            id: inborn-magic
+            kind: SPELLCASTING_KIND_INNATE
+            traditionId: tradition.example-wild
+            choiceIds:
+              - inborn-cantrip
+        - id: inborn-cantrip
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: inborn-cantrip
+            prompt: Pick an inborn cantrip.
+            count:
+              constant: 1
+            filter:
+              kind: ENTITY_KIND_SPELL
+              spell:
+                cantrip: true
+                traditionOf:
+                  entryId: inborn-magic
+    - id: feat.example-swapped-cantrip
+      name: Example Swapped Cantrip
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Swapped Cantrip.
+      feat:
+        level: 1
+        category: FEAT_CATEGORY_ANCESTRY
+      effects:
+        - id: other-tradition
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: other-tradition
+            prompt: Pick another tradition.
+            count:
+              constant: 1
+            filter:
+              kind: ENTITY_KIND_TRADITION
+              notTraditionOf:
+                classEntry: true
+        - id: new-cantrip
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: new-cantrip
+            prompt: Pick a cantrip of that tradition.
+            count:
+              constant: 1
+            filter:
+              kind: ENTITY_KIND_SPELL
+              spell:
+                cantrip: true
+                traditionChoice: other-tradition
+        - id: old-cantrip
+          activation: ACTIVATION_PASSIVE
+          choiceSet:
+            id: old-cantrip
+            prompt: Pick the cantrip it replaces.
+            count:
+              constant: 1
+            filter:
+              kind: ENTITY_KIND_SPELL
+              spell:
+                cantrip: true
+                pickedIn:
+                  classEntry: true
+        - id: swap-cantrip
+          activation: ACTIVATION_PASSIVE
+          grantSpells:
+            entry:
+              classEntry: true
+            choiceIds:
+              - new-cantrip
+            replacesChoice: old-cantrip
+            onSpellList: true
+    - id: spell.example-gust
+      name: Example Gust
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Gust.
+      spell:
+        rank: 1
+        cantrip: true
+        traditions:
+          - tradition.example-wild
+        cast:
+          kind: ACTION_KIND_ACTIONS
+          actions: 2
+    - id: spell.example-ward
+      name: Example Ward
+      rarity: RARITY_COMMON
+      automation: AUTOMATION_FULL
+      provenance:
+        sourceId: example-source
+        releaseDate: "2026-01-01"
+        page: 1
+      text:
+        - origin: TEXT_ORIGIN_ORIGINAL
+          markdown: Made-up text for Example Ward.
+      spell:
+        rank: 1
+        cantrip: false
+        cast:
+          kind: ACTION_KIND_ACTIONS
+          actions: 2
     - id: spell.example-spark
       name: Example Spark
       rarity: RARITY_COMMON
@@ -743,7 +1086,7 @@ value:
         - origin: TEXT_ORIGIN_ORIGINAL
           markdown: Made-up text for Example Spark.
       spell:
-        rank: 0
+        rank: 1
         cantrip: true
         traditions:
           - tradition.example-arcane
@@ -762,7 +1105,7 @@ value:
         - origin: TEXT_ORIGIN_ORIGINAL
           markdown: Made-up text for Example Chill.
       spell:
-        rank: 0
+        rank: 1
         cantrip: true
         traditions:
           - tradition.example-arcane
@@ -835,6 +1178,7 @@ value:
           modifier:
             selector:
               target: SELECTOR_TARGET_SPELL_DC
+              key: arcane-casting
             bonusType: BONUS_TYPE_CIRCUMSTANCE
             value:
               constant: 1
@@ -852,13 +1196,16 @@ value:
               traitsMatch: TRAITS_MATCH_ANY
               traits:
                 - example-trait
-              maxLevel:
-                constant: 0
               rarity: RARITY_COMMON
+              spell:
+                cantrip: true
         - id: grant-pick
           activation: ACTIVATION_PASSIVE
-          grantEntity:
-            choiceId: chosen-spell
+          grantSpells:
+            entry:
+              classEntry: true
+            choiceIds:
+              - chosen-spell
         - id: spark-note
           activation: ACTIVATION_PASSIVE
           when:

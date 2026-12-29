@@ -1,0 +1,10 @@
+# Swaps a cantrip the player picked for a chosen one.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantSpells:
+    entry:
+      classEntry: true
+    choiceIds:
+      - example-new-cantrip
+    replacesChoice: example-old-cantrip

@@ -1,0 +1,8 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  modifySpellcasting:
+    match:
+      kind: SPELLCASTING_KIND_INNATE
+    classStatistics: false
