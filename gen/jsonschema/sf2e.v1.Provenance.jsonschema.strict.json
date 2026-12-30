@@ -5,10 +5,15 @@
   "description": "Where an entity was published. `source_id` and `release_date` are required\n on a whole entity (container rules; see Entity.body), not here, so a PATCH\n partial may set only `page`.",
   "properties": {
     "page": {
-      "description": "Page number in the source, if known.",
+      "description": "Page number in the source, if known, or in the book `printed_in` names.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "type": "integer"
+    },
+    "printedIn": {
+      "description": "The `Reprint.id` of the book that prints the entity, listed in the entity's own\n source. Unset means the source prints it.",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "type": "string"
     },
     "releaseDate": {
       "description": "The `SourceRelease.release_date` the entity was taken from, \"YYYY-MM-DD\".",

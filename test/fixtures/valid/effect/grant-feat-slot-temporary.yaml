@@ -1,0 +1,8 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  temporary: TEMPORARY_LIMIT_PERMANENT_OPTIONS
+  remadeDaily: true
+  grantFeatSlot:
+    level: 1
+    category: FEAT_CATEGORY_SKILL

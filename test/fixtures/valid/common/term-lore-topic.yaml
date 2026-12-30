@@ -1,0 +1,8 @@
+message: Term
+value:
+  kind: TERM_KIND_PROFICIENCY_AT_LEAST
+  selector:
+    target: SELECTOR_TARGET_SKILL
+    key: skill.example-lore
+  rank: PROFICIENCY_RANK_TRAINED
+  loreTopic: Lighthouse

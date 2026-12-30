@@ -34,18 +34,24 @@
             "ENTITY_KIND_TRADITION",
             "ENTITY_KIND_ITEM",
             "ENTITY_KIND_DEITY",
-            "ENTITY_KIND_PHILOSOPHY"
+            "ENTITY_KIND_PHILOSOPHY",
+            "ENTITY_KIND_ARMOR_GROUP"
           ],
           "type": "string"
         },
         {
-          "maximum": 22,
+          "maximum": 23,
           "minimum": 1,
           "type": "integer"
         }
       ],
       "description": "The kind of entity whose presence is tested, for TERM_KIND_HAS_KIND (and only then): true when\n any granted entity has this kind. Typed, so a misspelling fails validation.",
       "title": "Entity Kind"
+    },
+    "^(lore_topic)$": {
+      "description": "The Lore topic that must have the rank: a bare topic (no \" Lore\" suffix),\n compared as telescope compares Lore topics (NFC, then lowercase). Valid only\n for TERM_KIND_PROFICIENCY_AT_LEAST with a SELECTOR_TARGET_SKILL selector, whose\n key must be the Lore template skill (an S2 validator check). Without it, a term\n on the Lore template holds when any Lore topic has the rank, also in an entity\n with a `ChoiceSet` that allows Lore topics.",
+      "minLength": 1,
+      "type": "string"
     }
   },
   "properties": {
@@ -79,12 +85,13 @@
             "ENTITY_KIND_TRADITION",
             "ENTITY_KIND_ITEM",
             "ENTITY_KIND_DEITY",
-            "ENTITY_KIND_PHILOSOPHY"
+            "ENTITY_KIND_PHILOSOPHY",
+            "ENTITY_KIND_ARMOR_GROUP"
           ],
           "type": "string"
         },
         {
-          "maximum": 22,
+          "maximum": 23,
           "minimum": 1,
           "type": "integer"
         }
@@ -127,6 +134,11 @@
         }
       ],
       "title": "Term Kind"
+    },
+    "loreTopic": {
+      "description": "The Lore topic that must have the rank: a bare topic (no \" Lore\" suffix),\n compared as telescope compares Lore topics (NFC, then lowercase). Valid only\n for TERM_KIND_PROFICIENCY_AT_LEAST with a SELECTOR_TARGET_SKILL selector, whose\n key must be the Lore template skill (an S2 validator check). Without it, a term\n on the Lore template holds when any Lore topic has the rank, also in an entity\n with a `ChoiceSet` that allows Lore topics.",
+      "minLength": 1,
+      "type": "string"
     },
     "rank": {
       "anyOf": [

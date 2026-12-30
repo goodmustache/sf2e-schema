@@ -1,0 +1,8 @@
+message: Reprint
+fails: schema
+value:
+  id: Example Other Book
+  title: Example Other Book
+  printing: 1st
+  attribution: Example attribution.
+  trademarkNotice: Example trademark notice.

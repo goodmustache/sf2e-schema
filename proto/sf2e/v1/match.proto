@@ -937,6 +937,54 @@ message ItemMatch {
   ];
 }
 
+// Which effects of what is in a slot apply. An item in several slots, one inside
+// another, is judged first by the slot it is in. Each slot further out only takes
+// effects away, at any depth and whatever a slot inside says:
+// SLOT_CONTENTS_NOTHING, and an extradimensional space of an item with the field
+// unset, take all of them; SLOT_CONTENTS_CONSTANT_EFFECTS takes all but those it
+// keeps; SLOT_CONTENTS_EVERYTHING, and any other slot with the field unset, take
+// none.
+enum SlotContents {
+  option (enum_annotations) = {modelling_choice: "the books say what works inside in each entry's own words; three values cover them."};
+  SLOT_CONTENTS_UNSPECIFIED = 0;
+  // None, passive effects and those with `Effect.while_stowed` included.
+  SLOT_CONTENTS_NOTHING = 1 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Magic Items",
+        "Specific Magic Items",
+        "Null Space Chamber"
+      ]
+    }
+  }];
+  // The effects of an item that is invested or an augmentation, without its
+  // ACTIVATION_TOGGLED ones, which aren't constant. No other item has an effect.
+  SLOT_CONTENTS_CONSTANT_EFFECTS = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Tech Core"
+      headings: [
+        "Tech Ancestries",
+        "Living Hologram",
+        "Traits"
+      ]
+    }
+  }];
+  // All of them, also while the item with the slot is itself stowed or only
+  // carried. An item that must be invested still must be.
+  SLOT_CONTENTS_EVERYTHING = 3 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Weapons",
+        "Weapon Traits"
+      ]
+    }
+  }];
+}
+
 // A place in an item or in the body that holds items.
 message Slot {
   option (message_annotations) = {modelling_choice: "the books describe upgrade slots, mounts, compartments and containers each in their own words; one message covers what they share."};
@@ -1124,6 +1172,19 @@ message Slot {
         ]
       }
     },
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // Which effects of what is in the slot apply, in place of the rules for stowed
+  // items and extradimensional spaces. For an effect that
+  // SLOT_CONTENTS_CONSTANT_EFFECTS or SLOT_CONTENTS_EVERYTHING keeps on, the item
+  // counts as used the way its activation asks, and a TERM_KIND_GEAR term that
+  // matches the item itself is met whichever state it lists. Any other effect's
+  // gear term still reads the item's state.
+  SlotContents contents_work = 12 [
+    (field_annotations) = {modelling_choice: "unset leaves the rules for stowed items: what is in a storage slot keeps only its passive effects and those with `while_stowed`, and at any depth in an extradimensional space of an item not even those (RULING-021)."},
     (buf.validate.field).enum = {
       defined_only: true
       not_in: [0]

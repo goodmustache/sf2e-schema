@@ -7,6 +7,9 @@
     "ancestry": {
       "$ref": "sf2e.v1.AncestryBody.jsonschema.strict.json"
     },
+    "armorGroup": {
+      "$ref": "sf2e.v1.ArmorGroupBody.jsonschema.strict.json"
+    },
     "automation": {
       "enum": [
         "AUTOMATION_FULL",

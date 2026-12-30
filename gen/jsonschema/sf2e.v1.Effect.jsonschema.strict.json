@@ -28,6 +28,9 @@
     "choiceSet": {
       "$ref": "sf2e.v1.ChoiceSet.jsonschema.strict.json"
     },
+    "grantAccess": {
+      "$ref": "sf2e.v1.GrantAccess.jsonschema.strict.json"
+    },
     "grantEntity": {
       "$ref": "sf2e.v1.GrantEntity.jsonschema.strict.json"
     },
@@ -88,6 +91,10 @@
     "note": {
       "$ref": "sf2e.v1.Note.jsonschema.strict.json"
     },
+    "remadeDaily": {
+      "description": "The player makes the effect's choice again during each daily preparations. This\n doesn't make the gain temporary. Not set for prepared spells, invested items\n and resources that return daily, which other fields describe. Valid only with\n `choice_set`, `grant_feat_slot` and `grant_language`.",
+      "type": "boolean"
+    },
     "resistance": {
       "$ref": "sf2e.v1.DamageAdjustment.jsonschema.strict.json"
     },
@@ -99,6 +106,15 @@
     },
     "setSpeed": {
       "$ref": "sf2e.v1.SetSpeed.jsonschema.strict.json"
+    },
+    "temporary": {
+      "description": "Set when what the effect gives is held only for a time: what it can't support\n meanwhile. Unset means the effect itself sets no limit; what a bought or found\n item gives is still limited (RULING-057). An item's own effects don't set it: one\n whose text calls what it gives temporary is ACTIVATION_WHILE_EQUIPPED instead, if\n its kind can have that value.\n Everything a granted entity or a picked one gives is temporary too, an item\n included, with the stricter limit where an effect among them sets its own. The\n activation still says when the effect applies. Valid only with `grant_entity`,\n `grant_proficiency`, `choice_set` and `grant_feat_slot`.",
+      "enum": [
+        "TEMPORARY_LIMIT_PERMANENT_OPTIONS",
+        "TEMPORARY_LIMIT_ANY_OPTION"
+      ],
+      "title": "Temporary Limit",
+      "type": "string"
     },
     "toggleId": {
       "description": "The toggle's id, set exactly when activation is ACTIVATION_TOGGLED (an S2\n validator check). A local slug, unique within one `effects` list. The same\n toggle id in two of an item's and its variants' lists is the same toggle.",
@@ -114,6 +130,10 @@
     "when": {
       "$ref": "sf2e.v1.Predicate.jsonschema.strict.json",
       "description": "The effect applies only while this holds."
+    },
+    "whileStowed": {
+      "description": "The effect also applies while its item is stowed or only carried, whatever\n state its activation asks for. Where the activation needs the item invested, it\n still does. In an extradimensional space of an item, at any depth, the effect\n is off, unless that slot's `contents_work` says otherwise. Such an effect has\n the gear term for its item's printed usage like any other, and the term's\n `states` include ITEM_STATE_CARRIED, which is how a stowed item reads. An item\n that is merely within reach isn't covered: it is at ITEM_STATE_ELSEWHERE, where\n no effect applies.",
+      "type": "boolean"
     }
   },
   "required": [

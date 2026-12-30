@@ -1,0 +1,10 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  grantAccess:
+    items:
+      - weapon:
+          - itemIds:
+              - item.example-cannon
+      - itemIds:
+          - item.example-lamp

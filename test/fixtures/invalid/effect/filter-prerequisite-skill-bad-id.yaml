@@ -1,0 +1,11 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-choice
+    count:
+      constant: 1
+    filter:
+      kind: ENTITY_KIND_FEAT
+      prerequisiteSkillId: acrobatics

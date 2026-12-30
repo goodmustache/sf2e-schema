@@ -113,7 +113,7 @@
       "title": "Sanctification"
     },
     "spells": {
-      "description": "The spells the deity's entry lists, each at the rank it prints. A spell no source prints sets no\n spell_id and is named in its note; one that Pathfinder Player Core prints is referred\n to by its id.",
+      "description": "The spells the deity's entry lists, each at the rank it prints. A spell no source prints sets no\n spell_id and is named in its note; one that only a Pathfinder book prints is\n referred to by its id.",
       "items": {
         "$ref": "sf2e.v1.SpellGrant.jsonschema.json"
       },

@@ -77,5 +77,6 @@ message Entity {
     // 20-39 are taken, so the next member continues at 40.
     DeityBody deity = 40;
     PhilosophyBody philosophy = 41;
+    ArmorGroupBody armor_group = 42;
   }
 }

@@ -1,0 +1,5 @@
+message: ArmorStats
+fails: schema
+value:
+  category: ARMOR_CATEGORY_MEDIUM
+  groupId: plate

@@ -46,6 +46,9 @@ The generated layers do not check these, so the sf2e-data validator must:
 - check that `GrantSpellcasting.id`s are unique across the bundle (they are character-scoped), and that every `SPELL_ATTACK`/`SPELL_DC` selector key, `SpellcastingRef.entryId` and id in `SpellcastingMatch.entryIds` names one of them, wherever it was granted;
 - check that `GrantSpells.choiceIds`, `GrantSpells.replacesChoice` and the `traditionChoice` of `GrantSpellcasting`, `ModifySpellcasting` and `SpellFilter` name a `ChoiceSet` in the same `effects` list;
 - for `TERM_KIND_CHOICE_EQUALS`, check `Term.choiceId` names a `ChoiceSet` in the same entity and `Term.value` is an entity id (no `<choice>=<id>` strings);
+- check that the selector of a term with `Term.loreTopic` has the Lore template skill (`isLoreTemplate`) as its key, and that the topic is a bare one, with no " Lore" suffix;
+- check that an item's own effects, its variants' included, leave `Effect.temporary` unset;
+- check that `Provenance.printedIn` is the `id` of one of the `reprints` of the entity's own source;
 - check an item that goes into any slot but a `SLOT_KIND_STORAGE` slot or a mount (`SLOT_KIND_WEAPON_MOUNT`, `SLOT_KIND_SHIELD_MOUNT`) sets `installsInto`;
 - check a `GrantSlot` adds no `SLOT_KIND_UPGRADE` slot to a shield (protovalidate checks only the shield's own slots, with `item_body.shield_upgrade_slot`);
 - check `GrantPlace.itemId` names an item the character is granted;

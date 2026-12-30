@@ -48,6 +48,11 @@
         }
       ]
     },
+    "^(group_id)$": {
+      "description": "The armor group's entity id.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
     "^(speed_penalty)$": {
       "anyOf": [
         {
@@ -157,6 +162,11 @@
     "exclusive": {
       "description": "True for armor that can't be taken off, such as scales or a shell. No other armor is worn with it.",
       "type": "boolean"
+    },
+    "groupId": {
+      "description": "The armor group's entity id.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
     },
     "speedPenalty": {
       "anyOf": [

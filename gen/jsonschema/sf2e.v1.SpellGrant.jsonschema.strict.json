@@ -23,7 +23,7 @@
       "type": "array"
     },
     "spellId": {
-      "description": "Unset only when no source prints the spell; `note` then names it and `rank` is\n set. A spell that Pathfinder Player Core prints is referred to by its id.",
+      "description": "Unset only when no source prints the spell; `note` then names it and `rank` is\n set. A spell that only a Pathfinder book prints is referred to by its id.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
       "type": "string"
     }

@@ -79,7 +79,7 @@ message Source {
   string trademark_notice = 8;
   // Authors in the order credited.
   repeated string authors = 9;
-  // Publisher's product page.
+  // The publisher's product page, or the document's own page.
   string homepage_url = 10;
   // The source every selection includes (Player Core). A catalog has at most
   // one; it declares no requires, amends or revises.
@@ -101,6 +101,10 @@ message Source {
       string: {pattern: "^[a-z0-9][a-z0-9-]*$"}
     }
   }];
+  // The other books this source takes entries from: entries that this source names
+  // and only the other book prints. Such an entry belongs to the source of the
+  // Starfinder book that names it.
+  repeated Reprint reprints = 15;
 
   // The relation checks across sources (at most one core source, ids naming
   // catalog sources, no cycle, the same relations on every release) need the
@@ -110,6 +114,40 @@ message Source {
     message: "amends is set exactly when kind is SOURCE_KIND_ERRATA or SOURCE_KIND_FAQ"
     expression: "(this.amends != '') == (this.kind == 2 || this.kind == 3)"
   };
+  option (buf.validate.message).cel = {
+    id: "source.reprint_ids_unique"
+    message: "each reprint has its own id"
+    expression: "this.reprints.map(r, r.id).unique()"
+  };
+}
+
+// Another book that a source takes entries from.
+message Reprint {
+  // A slug, unique within `Source.reprints`. `Provenance.printed_in` names it.
+  string id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9-]*$"
+  ];
+  // The book's title.
+  string title = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  // The printing the entries follow, e.g. "3rd".
+  string printing = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  // Verbatim credit line required by the book's license.
+  string attribution = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  // Verbatim trademark notice for the book.
+  string trademark_notice = 5 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.min_len = 1
+  ];
 }
 
 // A dated release (printing, errata drop, FAQ update) of a source.

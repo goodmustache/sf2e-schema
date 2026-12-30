@@ -22,3 +22,4 @@ value:
     - name: free-hand
     - name: installed
   standsFor: ITEM_KIND_ARMOR
+  contentsWork: SLOT_CONTENTS_CONSTANT_EFFECTS

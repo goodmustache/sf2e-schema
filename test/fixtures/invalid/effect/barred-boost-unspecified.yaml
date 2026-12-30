@@ -1,0 +1,7 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  attributeBoosts:
+    barredAncestryBoosts:
+      - ATTRIBUTE_UNSPECIFIED

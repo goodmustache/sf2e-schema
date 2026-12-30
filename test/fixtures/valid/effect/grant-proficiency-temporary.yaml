@@ -1,0 +1,9 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  temporary: TEMPORARY_LIMIT_PERMANENT_OPTIONS
+  grantProficiency:
+    selector:
+      target: SELECTOR_TARGET_SKILL
+      key: skill.example-acrobatics
+    rank: PROFICIENCY_RANK_TRAINED

@@ -1,0 +1,17 @@
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  choiceSet:
+    id: example-skill-feat
+    prompt: Pick a skill feat for either skill.
+    count:
+      constant: 1
+    filter:
+      kind: ENTITY_KIND_FEAT
+      traits:
+        - skill
+      anyOf:
+        - kind: ENTITY_KIND_FEAT
+          prerequisiteSkillId: skill.example-acrobatics
+        - kind: ENTITY_KIND_FEAT
+          prerequisiteSkillId: skill.example-stealth

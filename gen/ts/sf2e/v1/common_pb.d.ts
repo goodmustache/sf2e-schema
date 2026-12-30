@@ -158,11 +158,19 @@ export declare type Provenance = Message<"sf2e.v1.Provenance"> & {
   releaseDate: string;
 
   /**
-   * Page number in the source, if known.
+   * Page number in the source, if known, or in the book `printed_in` names.
    *
    * @generated from field: int32 page = 3;
    */
   page: number;
+
+  /**
+   * The `Reprint.id` of the book that prints the entity, listed in the entity's own
+   * source. Unset means the source prints it.
+   *
+   * @generated from field: string printed_in = 4;
+   */
+  printedIn: string;
 };
 
 /**
@@ -558,6 +566,11 @@ export enum EntityKind {
    * @generated from enum value: ENTITY_KIND_PHILOSOPHY = 22;
    */
   PHILOSOPHY = 22,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_ARMOR_GROUP = 23;
+   */
+  ARMOR_GROUP = 23,
 }
 
 /**

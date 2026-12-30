@@ -4,6 +4,31 @@
   "additionalProperties": false,
   "description": "Attribute boosts and flaws.",
   "patternProperties": {
+    "^(barred_ancestry_boosts)$": {
+      "description": "Attributes that the ancestry's free boosts can't raise. Fixed boosts and boosts from\n other sources aren't affected.",
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
     "^(choose_one_of)$": {
       "items": {
         "$ref": "sf2e.v1.AttributeChoice.jsonschema.json"
@@ -25,6 +50,31 @@
     }
   },
   "properties": {
+    "barredAncestryBoosts": {
+      "description": "Attributes that the ancestry's free boosts can't raise. Fixed boosts and boosts from\n other sources aren't affected.",
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ATTRIBUTE_STRENGTH",
+              "ATTRIBUTE_DEXTERITY",
+              "ATTRIBUTE_CONSTITUTION",
+              "ATTRIBUTE_INTELLIGENCE",
+              "ATTRIBUTE_WISDOM",
+              "ATTRIBUTE_CHARISMA"
+            ],
+            "type": "string"
+          },
+          {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          }
+        ],
+        "title": "Attribute"
+      },
+      "type": "array"
+    },
     "chooseOneOf": {
       "items": {
         "$ref": "sf2e.v1.AttributeChoice.jsonschema.json"

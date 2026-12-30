@@ -1,0 +1,50 @@
+{
+  "$id": "sf2e.v1.Reprint.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Another book that a source takes entries from.",
+  "patternProperties": {
+    "^(trademark_notice)$": {
+      "description": "Verbatim trademark notice for the book.",
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "properties": {
+    "attribution": {
+      "description": "Verbatim credit line required by the book's license.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "id": {
+      "description": "A slug, unique within `Source.reprints`. `Provenance.printed_in` names it.",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "type": "string"
+    },
+    "printing": {
+      "description": "The printing the entries follow, e.g. \"3rd\".",
+      "minLength": 1,
+      "type": "string"
+    },
+    "title": {
+      "description": "The book's title.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "trademarkNotice": {
+      "description": "Verbatim trademark notice for the book.",
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "printing",
+    "attribution",
+    "trademarkNotice"
+  ],
+  "title": "Reprint",
+  "type": "object"
+}

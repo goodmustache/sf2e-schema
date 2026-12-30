@@ -1,0 +1,9 @@
+{
+  "$id": "sf2e.v1.ArmorGroupBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An armor group. Its armor specialization effect, where the book prints one, is the entity's text.\n The Hardness, HP and BT that the book gives for the group's material aren't in the data.",
+  "properties": {},
+  "title": "Armor Group Body",
+  "type": "object"
+}

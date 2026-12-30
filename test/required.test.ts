@@ -38,6 +38,11 @@ const TABLE = [
   "Source.publisher",
   "Source.license",
   "Source.attribution",
+  "Reprint.id",
+  "Reprint.title",
+  "Reprint.printing",
+  "Reprint.attribution",
+  "Reprint.trademarkNotice",
   "SourceRelease.sourceId",
   "SourceRelease.releaseDate",
   "ReleaseRef.sourceId",
@@ -105,6 +110,7 @@ const TABLE = [
   "BuiltIn.itemId",
   "GrantSlot.slot",
   "ModifyItem.items",
+  "GrantAccess.items",
   "WeaponFamiliarity.weapon",
   "ArmorFamiliarity.armor",
   "MirrorProficiency.from",
@@ -234,6 +240,10 @@ const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
     sample: { items: { itemIds: ["item.example"] } },
     required: ["items"],
   },
+  GrantAccess: {
+    sample: { items: [{ itemIds: ["item.example"] }] },
+    required: ["items"],
+  },
   WeaponFamiliarity: {
     sample: { weapon: [{ itemIds: ["item.example"] }] },
     required: ["weapon"],
@@ -249,6 +259,16 @@ const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
   Source: {
     sample: source,
     required: ["id", "title", "kind", "publisher", "license", "attribution"],
+  },
+  Reprint: {
+    sample: {
+      id: "example",
+      title: "Example",
+      printing: "1st",
+      attribution: "Example attribution.",
+      trademarkNotice: "Example trademark notice.",
+    },
+    required: ["id", "title", "printing", "attribution", "trademarkNotice"],
   },
   SourceRelease: { sample: release, required: ["sourceId", "releaseDate"] },
   ReleaseRef: { sample: release, required: ["sourceId", "releaseDate"] },

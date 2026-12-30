@@ -363,6 +363,18 @@ export declare type Slot = Message<"sf2e.v1.Slot"> & {
    * @generated from field: sf2e.v1.ItemKind stands_for = 11;
    */
   standsFor: ItemKind;
+
+  /**
+   * Which effects of what is in the slot apply, in place of the rules for stowed
+   * items and extradimensional spaces. For an effect that
+   * SLOT_CONTENTS_CONSTANT_EFFECTS or SLOT_CONTENTS_EVERYTHING keeps on, the item
+   * counts as used the way its activation asks, and a TERM_KIND_GEAR term that
+   * matches the item itself is met whichever state it lists. Any other effect's
+   * gear term still reads the item's state.
+   *
+   * @generated from field: sf2e.v1.SlotContents contents_work = 12;
+   */
+  contentsWork: SlotContents;
 };
 
 /**
@@ -740,4 +752,50 @@ export enum AreaSave {
  * Describes the enum sf2e.v1.AreaSave.
  */
 export declare const AreaSaveSchema: GenEnum<AreaSave>;
+
+/**
+ * Which effects of what is in a slot apply. An item in several slots, one inside
+ * another, is judged first by the slot it is in. Each slot further out only takes
+ * effects away, at any depth and whatever a slot inside says:
+ * SLOT_CONTENTS_NOTHING, and an extradimensional space of an item with the field
+ * unset, take all of them; SLOT_CONTENTS_CONSTANT_EFFECTS takes all but those it
+ * keeps; SLOT_CONTENTS_EVERYTHING, and any other slot with the field unset, take
+ * none.
+ *
+ * @generated from enum sf2e.v1.SlotContents
+ */
+export enum SlotContents {
+  /**
+   * @generated from enum value: SLOT_CONTENTS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * None, passive effects and those with `Effect.while_stowed` included.
+   *
+   * @generated from enum value: SLOT_CONTENTS_NOTHING = 1;
+   */
+  NOTHING = 1,
+
+  /**
+   * The effects of an item that is invested or an augmentation, without its
+   * ACTIVATION_TOGGLED ones, which aren't constant. No other item has an effect.
+   *
+   * @generated from enum value: SLOT_CONTENTS_CONSTANT_EFFECTS = 2;
+   */
+  CONSTANT_EFFECTS = 2,
+
+  /**
+   * All of them, also while the item with the slot is itself stowed or only
+   * carried. An item that must be invested still must be.
+   *
+   * @generated from enum value: SLOT_CONTENTS_EVERYTHING = 3;
+   */
+  EVERYTHING = 3,
+}
+
+/**
+ * Describes the enum sf2e.v1.SlotContents.
+ */
+export declare const SlotContentsSchema: GenEnum<SlotContents>;
 

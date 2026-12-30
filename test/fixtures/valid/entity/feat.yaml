@@ -28,3 +28,4 @@ value:
       origin: TEXT_ORIGIN_ORIGINAL
       markdown: You wield a weapon
     repeatable: true
+    maxTimes: 3

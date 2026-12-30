@@ -1,0 +1,19 @@
+message: Source
+value:
+  id: example
+  title: Example
+  kind: SOURCE_KIND_RULEBOOK
+  publisher: Example Press
+  license: LICENSE_ORIGINAL
+  attribution: Example attribution.
+  reprints:
+    - id: example-other-book
+      title: Example Other Book
+      printing: 1st
+      attribution: Example Other Book, copyright Example Press.
+      trademarkNotice: Example Other Book is a trademark of Example Press.
+    - id: 2nd-example-book
+      title: Second Example Book
+      printing: 2nd
+      attribution: Second Example Book, copyright Example Press.
+      trademarkNotice: Second Example Book is a trademark of Example Press.

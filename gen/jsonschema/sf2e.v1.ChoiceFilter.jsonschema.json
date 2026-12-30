@@ -44,6 +44,11 @@
       "$ref": "sf2e.v1.SpellcastingRef.jsonschema.json",
       "description": "Any tradition but the one of this entry. Valid only when `kind` is\n ENTITY_KIND_TRADITION."
     },
+    "^(prerequisite_skill_id)$": {
+      "description": "Keeps only feats whose prerequisites name this skill and no other skill.\n Valid only when `kind` is ENTITY_KIND_FEAT.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
     "^(tradition_id)$": {
       "description": "Matches spells whose `traditions` contain this tradition id.",
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
@@ -104,12 +109,13 @@
             "ENTITY_KIND_TRADITION",
             "ENTITY_KIND_ITEM",
             "ENTITY_KIND_DEITY",
-            "ENTITY_KIND_PHILOSOPHY"
+            "ENTITY_KIND_PHILOSOPHY",
+            "ENTITY_KIND_ARMOR_GROUP"
           ],
           "type": "string"
         },
         {
-          "maximum": 22,
+          "maximum": 23,
           "minimum": 1,
           "type": "integer"
         }
@@ -153,6 +159,11 @@
     "owned": {
       "description": "The pick is one of the items the character owns, not an entry of the rules.",
       "type": "boolean"
+    },
+    "prerequisiteSkillId": {
+      "description": "Keeps only feats whose prerequisites name this skill and no other skill.\n Valid only when `kind` is ENTITY_KIND_FEAT.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
     },
     "rarity": {
       "anyOf": [

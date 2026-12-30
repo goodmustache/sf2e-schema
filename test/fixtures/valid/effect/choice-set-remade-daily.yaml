@@ -1,0 +1,14 @@
+# Remade each day, but not temporary.
+message: Effect
+value:
+  activation: ACTIVATION_PASSIVE
+  remadeDaily: true
+  choiceSet:
+    id: example-adaptation
+    prompt: Pick today's adaptation.
+    count:
+      constant: 1
+    filter:
+      kind: ENTITY_KIND_FEAT
+      traits:
+        - example-adaptation

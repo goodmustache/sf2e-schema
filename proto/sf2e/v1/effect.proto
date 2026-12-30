@@ -17,6 +17,7 @@ import "sf2e/v1/text.proto";
 // An item is stowed when it is in a slot of kind SLOT_KIND_STORAGE, of an item or of the body, or in, installed in or
 // built into a stowed item. Its state stays ITEM_STATE_CARRIED. What is in, installed in or built into an item at
 // ITEM_STATE_ELSEWHERE is elsewhere too and not stowed, so none of its effects apply.
+// `Effect.while_stowed` and `Slot.contents_work` change which effects apply to a stowed item.
 enum Activation {
   option (enum_annotations) = {
     rules: {
@@ -117,7 +118,7 @@ enum Activation {
         ]
       }
     },
-    (enum_value_annotations) = {modelling_choice: "a passive effect of a granted item can meet a prerequisite, except one that depends on the character's gear or whose own text says it can't (RULING-057)."},
+    (enum_value_annotations) = {modelling_choice: "a passive effect of a granted item can meet a prerequisite, except one that depends on the character's gear or whose own text says it can't or calls what it gives temporary (RULING-057)."},
     (enum_value_annotations) = {modelling_choice: "a passive effect of an item still applies while the item is stowed, but not at any depth in an extradimensional space of an item, a storage slot whose printed `ignored_bulk` equals its `capacity_bulk`; on an item with the invested trait it is for a benefit that doesn't need the item invested; see `ACTIVATION_WHILE_INVESTED` (RULING-021)."}
   ];
   ACTIVATION_TOGGLED = 2 [
@@ -470,6 +471,38 @@ enum SpellcastingKind {
   SPELLCASTING_KIND_FOCUS = 4 [(enum_value_annotations) = {modelling_choice: "a focus pool is a source of points, not a preparation method; it is kept here for convenience."}];
 }
 
+// What a gain that is held only for a time can't support while it is held.
+enum TemporaryLimit {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Classes",
+        "Envoy",
+        "Class Features",
+        "Adaptive Talent"
+      ]
+    }
+  };
+  TEMPORARY_LIMIT_UNSPECIFIED = 0;
+  // The gain can't meet a prerequisite of a permanent option or support anything
+  // else permanent, a skill increase included. It can support another temporary
+  // option.
+  TEMPORARY_LIMIT_PERMANENT_OPTIONS = 1 [(enum_value_annotations) = {modelling_choice: "an entry whose text gives no limit has this one, because a temporary gain never supports anything permanent (RULING-085)."}];
+  // The gain can't support any option, temporary ones included.
+  TEMPORARY_LIMIT_ANY_OPTION = 2 [(enum_value_annotations) = {
+    rules: {
+      book: "Starfinder Galactic Ancestries"
+      headings: [
+        "Legacy Ancestries",
+        "Elf",
+        "Heritages",
+        "Ivairan Elf"
+      ]
+    }
+  }];
+}
+
 // One rule applied by an entity.
 message Effect {
   // A local slug, unique within its `effects` list.
@@ -491,6 +524,95 @@ message Effect {
   // validator check). A local slug, unique within one `effects` list. The same
   // toggle id in two of an item's and its variants' lists is the same toggle.
   string toggle_id = 5 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*$"];
+  // Set when what the effect gives is held only for a time: what it can't support
+  // meanwhile. Unset means the effect itself sets no limit; what a bought or found
+  // item gives is still limited (RULING-057). An item's own effects don't set it: one
+  // whose text calls what it gives temporary is ACTIVATION_WHILE_EQUIPPED instead, if
+  // its kind can have that value.
+  // Everything a granted entity or a picked one gives is temporary too, an item
+  // included, with the stricter limit where an effect among them sets its own. The
+  // activation still says when the effect applies. Valid only with `grant_entity`,
+  // `grant_proficiency`, `choice_set` and `grant_feat_slot`.
+  TemporaryLimit temporary = 6 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Android",
+          "Android Ancestry Feats",
+          "1st Level",
+          "Memory Recovery"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Kasatha",
+          "Kasatha Heritages",
+          "Stellar Nomad Kasatha"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a temporary gain never blocks or replaces the same permanent one, and a feat held both ways applies once, as the permanent one (RULING-086)."},
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // The effect also applies while its item is stowed or only carried, whatever
+  // state its activation asks for. Where the activation needs the item invested, it
+  // still does. In an extradimensional space of an item, at any depth, the effect
+  // is off, unless that slot's `contents_work` says otherwise. Such an effect has
+  // the gear term for its item's printed usage like any other, and the term's
+  // `states` include ITEM_STATE_CARRIED, which is how a stowed item reads. An item
+  // that is merely within reach isn't covered: it is at ITEM_STATE_ELSEWHERE, where
+  // no effect applies.
+  bool while_stowed = 7 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Magic Items",
+          "Specific Magic Items",
+          "Programmer’s Plushie"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "an extradimensional space of an item still turns the effect off, because nothing works there, unless the slot's `contents_work` says otherwise (RULING-021)."}
+  ];
+  // The player makes the effect's choice again during each daily preparations. This
+  // doesn't make the gain temporary. Not set for prepared spells, invested items
+  // and resources that return daily, which other fields describe. Valid only with
+  // `choice_set`, `grant_feat_slot` and `grant_language`.
+  bool remade_daily = 8 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Playing the Game",
+          "Exploration Mode",
+          "Rest and Daily Preparations"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Barathu",
+          "Barathu Ancestry Feats",
+          "9th Level",
+          "Convergent Evolution"
+        ]
+      }
+    }
+  ];
 
   oneof kind {
     option (buf.validate.oneof).required = true;
@@ -522,7 +644,19 @@ message Effect {
     ArmorStrength armor_strength = 34;
     GrantSpells grant_spells = 35;
     ModifySpellcasting modify_spellcasting = 36;
+    GrantAccess grant_access = 37;
   }
+
+  option (buf.validate.message).cel = {
+    id: "effect.temporary_kind"
+    message: "temporary is valid only with grant_entity, grant_proficiency, choice_set or grant_feat_slot"
+    expression: "!has(this.temporary) || has(this.grant_entity) || has(this.grant_proficiency) || has(this.choice_set) || has(this.grant_feat_slot)"
+  };
+  option (buf.validate.message).cel = {
+    id: "effect.remade_daily_kind"
+    message: "remade_daily is valid only with choice_set, grant_feat_slot or grant_language"
+    expression: "!has(this.remade_daily) || has(this.choice_set) || has(this.grant_feat_slot) || has(this.grant_language)"
+  };
 }
 
 // A typed bonus or penalty to a statistic.
@@ -1340,7 +1474,7 @@ message ChoiceFilter {
         ]
       }
     },
-    (field_annotations) = {modelling_choice: "an uncommon or rare item can be picked and is flagged as unverified, because access is the GM's decision (RULING-012)."}
+    (field_annotations) = {modelling_choice: "an uncommon or rare item can be picked and is flagged as unverified, because access is the GM's decision; an uncommon one that a `GrantAccess` covers is verified (RULING-012)."}
   ];
   // The pick is one of the items the character owns, not an entry of the rules.
   bool owned = 10 [(field_annotations) = {
@@ -1407,6 +1541,23 @@ message ChoiceFilter {
       ]
     }
   }];
+  // Keeps only feats whose prerequisites name this skill and no other skill.
+  // Valid only when `kind` is ENTITY_KIND_FEAT.
+  string prerequisite_skill_id = 15 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Operative",
+          "Class Features",
+          "Operative’s Specialization"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "a skill feat for a skill is one whose prerequisites name that skill and no other skill; a feat that names several skills, or is for any skill, counts for none of them (RULING-087)."},
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
 
   option (buf.validate.message).cel = {
     id: "choice_filter.item_fields_need_item_kind"
@@ -1427,6 +1578,11 @@ message ChoiceFilter {
     id: "choice_filter.not_tradition_of_needs_tradition_kind"
     message: "not_tradition_of is valid only when kind is ENTITY_KIND_TRADITION"
     expression: "!has(this.not_tradition_of) || this.kind == 19"
+  };
+  option (buf.validate.message).cel = {
+    id: "choice_filter.prerequisite_skill_needs_feat_kind"
+    message: "prerequisite_skill_id is valid only when kind is ENTITY_KIND_FEAT"
+    expression: "!has(this.prerequisite_skill_id) || this.kind == 7"
   };
   option (buf.validate.message).cel = {
     id: "choice_filter.any_of_child"
@@ -1748,6 +1904,42 @@ message AttributeBoosts {
     (buf.validate.field).repeated.items.enum = {
       defined_only: true
       not_in: [0]
+    }
+  ];
+  // Attributes that the ancestry's free boosts can't raise. Fixed boosts and boosts from
+  // other sources aren't affected.
+  repeated Attribute barred_ancestry_boosts = 5 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Lashunta",
+          "Lashunta Heritages",
+          "Damaya Lashunta"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Lashunta",
+          "Lashunta Heritages",
+          "Korasha Lashunta"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the bar covers both free boosts of a player who takes two in place of the printed ones (RULING-082)."},
+    (buf.validate.field).repeated = {
+      unique: true
+      items: {
+        enum: {
+          defined_only: true
+          not_in: [0]
+        }
+      }
     }
   ];
 }
@@ -2139,9 +2331,9 @@ message SpellGrant {
       ]
     }
   };
-  option (message_annotations) = {modelling_choice: "a spell that no source prints keeps the name it is listed by, in the note, and has no id; a spell that Pathfinder Player Core prints is referred to by its id (RULING-072)."};
+  option (message_annotations) = {modelling_choice: "a spell that no source prints keeps the name it is listed by, in the note, and has no id; a spell that only a Pathfinder book prints is referred to by its id, as any other entry that a Starfinder book names is (RULING-072)."};
   // Unset only when no source prints the spell; `note` then names it and `rank` is
-  // set. A spell that Pathfinder Player Core prints is referred to by its id.
+  // set. A spell that only a Pathfinder book prints is referred to by its id.
   string spell_id = 1 [(buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   // The rank the spell is granted at. Unset means the spell's own rank, except that
   // a cantrip or a focus spell heightens with level. A set rank fixes it.
@@ -3530,5 +3722,41 @@ message ArmorStrength {
     },
     (field_annotations) = {modelling_choice: "the Strength modifier has to meet the threshold; another attribute that meets it for the penalties doesn't count (RULING-038)."},
     (field_annotations) = {modelling_choice: "the minimum of 1 never raises armor of light Bulk (RULING-053)."}
+  ];
+}
+
+// Gives access to uncommon items: an uncommon item that matches is verified,
+// whether picked, bought or found, unless the option that gives the access is
+// itself unverified. Languages and feats aren't covered.
+message GrantAccess {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Ancestries & Backgrounds",
+        "Kasatha",
+        "Kasatha Ancestry Feats",
+        "1st Level",
+        "Kasathan Weapon Familiarity"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Introduction",
+        "Playing the Game",
+        "Key Terms",
+        "Rarity"
+      ]
+    }
+  };
+  option (message_annotations) = {modelling_choice: "a rare or unique item that matches stays unverified, as does an uncommon one that no such effect covers (RULING-012)."};
+  // An item is covered when it satisfies any of these. A weapon match with
+  // `from_choice` covers the weapon picked in that choice of the same entity.
+  repeated ItemMatch items = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.min_items = 1
   ];
 }

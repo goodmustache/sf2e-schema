@@ -157,6 +157,18 @@ export declare type Term = Message<"sf2e.v1.Term"> & {
    * @generated from field: sf2e.v1.Size size = 9;
    */
   size: Size;
+
+  /**
+   * The Lore topic that must have the rank: a bare topic (no " Lore" suffix),
+   * compared as telescope compares Lore topics (NFC, then lowercase). Valid only
+   * for TERM_KIND_PROFICIENCY_AT_LEAST with a SELECTOR_TARGET_SKILL selector, whose
+   * key must be the Lore template skill (an S2 validator check). Without it, a term
+   * on the Lore template holds when any Lore topic has the rank, also in an entity
+   * with a `ChoiceSet` that allows Lore topics.
+   *
+   * @generated from field: string lore_topic = 10;
+   */
+  loreTopic: string;
 };
 
 /**

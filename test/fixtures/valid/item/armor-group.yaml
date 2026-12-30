@@ -1,0 +1,4 @@
+message: ArmorStats
+value:
+  category: ARMOR_CATEGORY_MEDIUM
+  groupId: armor-group.example

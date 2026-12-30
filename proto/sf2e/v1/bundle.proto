@@ -93,7 +93,7 @@ message ReleaseBundle {
     (buf.validate.field).repeated.items.cel = {
       id: "release_bundle.entity_body"
       message: "every entity in a release bundle must set a body"
-      expression: "has(this.ancestry) || has(this.heritage) || has(this.background) || has(this.class) || has(this.subclass) || has(this.class_feature) || has(this.feat) || has(this.skill) || has(this.condition) || has(this.trait) || has(this.progression) || has(this.variant) || has(this.spell) || has(this.language) || has(this.sense) || has(this.movement) || has(this.damage_type) || has(this.weapon_group) || has(this.tradition) || has(this.item) || has(this.deity) || has(this.philosophy)"
+      expression: "has(this.ancestry) || has(this.heritage) || has(this.background) || has(this.class) || has(this.subclass) || has(this.class_feature) || has(this.feat) || has(this.skill) || has(this.condition) || has(this.trait) || has(this.progression) || has(this.variant) || has(this.spell) || has(this.language) || has(this.sense) || has(this.movement) || has(this.damage_type) || has(this.weapon_group) || has(this.tradition) || has(this.item) || has(this.deity) || has(this.philosophy) || has(this.armor_group)"
     }
   ];
   repeated Override overrides = 5;
