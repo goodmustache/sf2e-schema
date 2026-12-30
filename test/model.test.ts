@@ -8376,8 +8376,45 @@ describe("temporary gains, access, stowed exceptions, armor groups, reprints, da
       ).toEqual([]);
   });
 
-  it("[MODEL-074] an attribute is barred once", async () => {
-    const barred = (list: string[]) => ({ barredAncestryBoosts: list });
+  it.each([
+    [
+      "MODEL-068",
+      "Effect",
+      effect("grantEntity", { temporary: "TEMPORARY_LIMIT_UNSPECIFIED" }),
+      "temporary",
+    ],
+    [
+      "MODEL-070",
+      "Slot",
+      {
+        id: "example-slot",
+        kind: "SLOT_KIND_STORAGE",
+        contentsWork: "SLOT_CONTENTS_UNSPECIFIED",
+      },
+      "contents_work",
+    ],
+    [
+      "MODEL-074",
+      "AttributeBoosts",
+      { barredAncestryBoosts: ["ATTRIBUTE_UNSPECIFIED"] },
+      "barred_ancestry_boosts",
+    ],
+  ] as [string, string, Obj, string][])(
+    "[%s] %s: protovalidate rejects the zero value %j",
+    async (_id, message, value, field) => {
+      await expectOneViolation(message, value, field);
+    },
+  );
+
+  it("[MODEL-074] an attribute is barred once and is a defined value", async () => {
+    const barred = (list: (string | number)[]) => ({
+      barredAncestryBoosts: list,
+    });
+    await expectOneViolation(
+      "AttributeBoosts",
+      barred([99]),
+      "barred_ancestry_boosts",
+    );
     expect(
       await violations(
         "AttributeBoosts",
