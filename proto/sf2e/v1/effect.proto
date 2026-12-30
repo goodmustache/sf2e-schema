@@ -724,7 +724,6 @@ message GrantEntity {
         headings: [
           "Tech Ancestries",
           "Living Hologram",
-          "Society",
           "Traits"
         ]
       }

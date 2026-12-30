@@ -4279,7 +4279,7 @@ const MATCH_RULES: Record<string, string[]> = {
   "GrantEntity.invested": [
     "Player Core › Equipment › Magic Items › Investing Magic Items",
     "Player Core › Equipment › Magic Items › Specific Magic Items › Aeon Stone",
-    "Tech Core › Tech Ancestries › Living Hologram › Society › Traits",
+    "Tech Core › Tech Ancestries › Living Hologram › Traits",
   ],
   "GrantEntity.separate": [
     "Player Core › Classes › Solarian › Solarian Feats › 1st Level › Twin Weapons",
