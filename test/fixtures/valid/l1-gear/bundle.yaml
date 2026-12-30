@@ -377,7 +377,7 @@ value:
             category: FEAT_CATEGORY_ANCESTRY
         maxRankByLevel:
           - level: 1
-            rank: PROFICIENCY_RANK_TRAINED
+            rank: PROFICIENCY_RANK_EXPERT
         startingWealth:
           credits: 150
         implantLimit: 4

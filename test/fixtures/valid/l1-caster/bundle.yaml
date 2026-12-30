@@ -282,9 +282,9 @@ value:
           - 19
         maxRankByLevel:
           - level: 1
-            rank: PROFICIENCY_RANK_TRAINED
+            rank: PROFICIENCY_RANK_EXPERT
           - level: 2
-            rank: PROFICIENCY_RANK_TRAINED
+            rank: PROFICIENCY_RANK_EXPERT
           - level: 3
             rank: PROFICIENCY_RANK_EXPERT
           - level: 4

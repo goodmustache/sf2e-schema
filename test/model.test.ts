@@ -1182,7 +1182,7 @@ describe("starting wealth and progression (MODEL-016)", () => {
     };
     expect(prog.startingWealth).toEqual({ credits: 150 });
     const expected = (l: number) =>
-      l <= 2 ? "TRAINED" : l <= 6 ? "EXPERT" : l <= 14 ? "MASTER" : "LEGENDARY";
+      l <= 6 ? "EXPERT" : l <= 14 ? "MASTER" : "LEGENDARY";
     for (const m of prog.maxRankByLevel)
       expect(m.rank, `level ${m.level}`).toBe(
         `PROFICIENCY_RANK_${expected(m.level)}`,
