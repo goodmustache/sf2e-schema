@@ -12,6 +12,25 @@
       "$ref": "sf2e.v1.Bulk.jsonschema.json",
       "description": "The most Bulk the slot holds, with everything inside the items in it. Unset means no limit."
     },
+    "^(contents_work)$": {
+      "anyOf": [
+        {
+          "enum": [
+            "SLOT_CONTENTS_NOTHING",
+            "SLOT_CONTENTS_CONSTANT_EFFECTS",
+            "SLOT_CONTENTS_EVERYTHING"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Which effects of what is in the slot apply, in place of the rules for stowed\n items and extradimensional spaces. For an effect that\n SLOT_CONTENTS_CONSTANT_EFFECTS or SLOT_CONTENTS_EVERYTHING keeps on, the item\n counts as used the way its activation asks, and a TERM_KIND_GEAR term that\n matches the item itself is met whichever state it lists. Any other effect's\n gear term still reads the item's state.",
+      "title": "Slot Contents"
+    },
     "^(ignored_bulk)$": {
       "$ref": "sf2e.v1.Bulk.jsonschema.json",
       "description": "How much of the Bulk in the slot doesn't count against the character's Bulk limits. Equal to\n `capacity_bulk`, it marks an extradimensional space, which ignores everything in it."
@@ -90,6 +109,25 @@
     "capacityBulk": {
       "$ref": "sf2e.v1.Bulk.jsonschema.json",
       "description": "The most Bulk the slot holds, with everything inside the items in it. Unset means no limit."
+    },
+    "contentsWork": {
+      "anyOf": [
+        {
+          "enum": [
+            "SLOT_CONTENTS_NOTHING",
+            "SLOT_CONTENTS_CONSTANT_EFFECTS",
+            "SLOT_CONTENTS_EVERYTHING"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "description": "Which effects of what is in the slot apply, in place of the rules for stowed\n items and extradimensional spaces. For an effect that\n SLOT_CONTENTS_CONSTANT_EFFECTS or SLOT_CONTENTS_EVERYTHING keeps on, the item\n counts as used the way its activation asks, and a TERM_KIND_GEAR term that\n matches the item itself is met whichever state it lists. Any other effect's\n gear term still reads the item's state.",
+      "title": "Slot Contents"
     },
     "count": {
       "anyOf": [

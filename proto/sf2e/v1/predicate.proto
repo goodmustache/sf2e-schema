@@ -178,7 +178,39 @@ message Term {
       not_in: [0]
     }
   ];
+  // The Lore topic that must have the rank: a bare topic (no " Lore" suffix),
+  // compared as telescope compares Lore topics (NFC, then lowercase). Valid only
+  // for TERM_KIND_PROFICIENCY_AT_LEAST with a SELECTOR_TARGET_SKILL selector, whose
+  // key must be the Lore template skill (an S2 validator check). Without it, a term
+  // on the Lore template holds when any Lore topic has the rank, also in an entity
+  // with a `ChoiceSet` that allows Lore topics.
+  string lore_topic = 10 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Feats",
+          "Seasoned"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Feats",
+          "Without a Trace"
+        ]
+      }
+    },
+    (buf.validate.field).string.min_len = 1
+  ];
 
+  option (buf.validate.message).cel = {
+    id: "term.lore_topic_needs_skill_proficiency"
+    message: "lore_topic is valid only when kind is TERM_KIND_PROFICIENCY_AT_LEAST and the selector's target is SELECTOR_TARGET_SKILL"
+    expression: "!has(this.lore_topic) || (this.kind == 4 && this.selector.target == 2)"
+  };
   option (buf.validate.message).cel = {
     id: "term.items_matches"
     message: "items is set exactly when kind is TERM_KIND_GEAR"

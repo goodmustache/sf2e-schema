@@ -38,6 +38,11 @@
       "description": "True for armor that can't be taken off, such as scales or a shell. No other armor is worn with it.",
       "type": "boolean"
     },
+    "groupId": {
+      "description": "The armor group's entity id.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "type": "string"
+    },
     "speedPenalty": {
       "description": "The printed Speed penalty in feet, as a positive number, before the Strength threshold and other changes.",
       "maximum": 2147483647,

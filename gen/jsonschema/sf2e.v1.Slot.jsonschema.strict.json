@@ -19,6 +19,16 @@
       "$ref": "sf2e.v1.Bulk.jsonschema.strict.json",
       "description": "The most Bulk the slot holds, with everything inside the items in it. Unset means no limit."
     },
+    "contentsWork": {
+      "description": "Which effects of what is in the slot apply, in place of the rules for stowed\n items and extradimensional spaces. For an effect that\n SLOT_CONTENTS_CONSTANT_EFFECTS or SLOT_CONTENTS_EVERYTHING keeps on, the item\n counts as used the way its activation asks, and a TERM_KIND_GEAR term that\n matches the item itself is met whichever state it lists. Any other effect's\n gear term still reads the item's state.",
+      "enum": [
+        "SLOT_CONTENTS_NOTHING",
+        "SLOT_CONTENTS_CONSTANT_EFFECTS",
+        "SLOT_CONTENTS_EVERYTHING"
+      ],
+      "title": "Slot Contents",
+      "type": "string"
+    },
     "count": {
       "description": "How many slots like this there are. Unset means one.",
       "exclusiveMaximum": 2147483648,

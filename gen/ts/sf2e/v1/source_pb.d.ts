@@ -80,7 +80,7 @@ export declare type Source = Message<"sf2e.v1.Source"> & {
   authors: string[];
 
   /**
-   * Publisher's product page.
+   * The publisher's product page, or the document's own page.
    *
    * @generated from field: string homepage_url = 10;
    */
@@ -115,6 +115,15 @@ export declare type Source = Message<"sf2e.v1.Source"> & {
    * @generated from field: repeated string revises = 14;
    */
   revises: string[];
+
+  /**
+   * The other books this source takes entries from: entries that this source names
+   * and only the other book prints. Such an entry belongs to the source of the
+   * Starfinder book that names it.
+   *
+   * @generated from field: repeated sf2e.v1.Reprint reprints = 15;
+   */
+  reprints: Reprint[];
 };
 
 /**
@@ -122,6 +131,54 @@ export declare type Source = Message<"sf2e.v1.Source"> & {
  * Use `create(SourceSchema)` to create a new message.
  */
 export declare const SourceSchema: GenMessage<Source>;
+
+/**
+ * Another book that a source takes entries from.
+ *
+ * @generated from message sf2e.v1.Reprint
+ */
+export declare type Reprint = Message<"sf2e.v1.Reprint"> & {
+  /**
+   * A slug, unique within `Source.reprints`. `Provenance.printed_in` names it.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * The book's title.
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * The printing the entries follow, e.g. "3rd".
+   *
+   * @generated from field: string printing = 3;
+   */
+  printing: string;
+
+  /**
+   * Verbatim credit line required by the book's license.
+   *
+   * @generated from field: string attribution = 4;
+   */
+  attribution: string;
+
+  /**
+   * Verbatim trademark notice for the book.
+   *
+   * @generated from field: string trademark_notice = 5;
+   */
+  trademarkNotice: string;
+};
+
+/**
+ * Describes the message sf2e.v1.Reprint.
+ * Use `create(ReprintSchema)` to create a new message.
+ */
+export declare const ReprintSchema: GenMessage<Reprint>;
 
 /**
  * A dated release (printing, errata drop, FAQ update) of a source.

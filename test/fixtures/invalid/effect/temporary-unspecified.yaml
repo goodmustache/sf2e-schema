@@ -1,0 +1,7 @@
+message: Effect
+fails: schema
+value:
+  activation: ACTIVATION_PASSIVE
+  temporary: TEMPORARY_LIMIT_UNSPECIFIED
+  grantEntity:
+    entityId: feat.example-knack

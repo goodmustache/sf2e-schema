@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.0
+
+MINOR: what the remaining entries of Starfinder Player Core need. Every new field, enum and message is additive, and existing data stays valid with the same meaning.
+
+- `Effect.temporary` marks a gain held only for a time and says what it can't support meanwhile (`TemporaryLimit`): permanent options, skill increases included, or any option. It is allowed on `grantEntity`, `grantProficiency`, `choiceSet` and `grantFeatSlot` (MODEL-068, [RULING-085](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-085), [RULING-086](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-086)).
+- `Effect.remadeDaily` marks a choice the player makes again during each daily preparations. It is allowed on `choiceSet`, `grantFeatSlot` and `grantLanguage` (MODEL-076).
+- `GrantAccess` is a new effect: an uncommon item it matches is verified, whether picked, bought or found, and a rare or unique one stays unverified (MODEL-069, [RULING-012](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-012)).
+- `Effect.whileStowed` keeps an effect on while its item is stowed or only carried, and `Slot.contentsWork` (`SlotContents`) says which effects of a slot's contents apply (MODEL-070, [RULING-021](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-021)).
+- `ArmorGroupBody` is a new body, with the member `Entity.armorGroup` and the kind `ENTITY_KIND_ARMOR_GROUP`, and `ArmorStats.groupId` names an armor's group (MODEL-071).
+- `Source.reprints` (`Reprint`) lists the other books a source takes entries from, for entries it names and only they print, and `Provenance.printedIn` names the one that prints an entry (MODEL-072, [RULING-072](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-072)).
+- `ChoiceFilter.prerequisiteSkillId` keeps only the feats whose prerequisites name the given skill and no other skill (MODEL-073, [RULING-087](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-087)).
+- `AttributeBoosts.barredAncestryBoosts` lists attributes that the ancestry's free boosts can't raise (MODEL-074, [RULING-082](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-082)).
+- `Term.loreTopic` names the topic of a proficiency term on the Lore template; without it, the term holds for any topic (MODEL-075).
+- `SpellBody.traditions` is empty for a spell that only a Pathfinder book prints and that Starfinder gives only through the entries of one ancestry, class or the like (MODEL-067, [RULING-074](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-074)).
+- `FeatBody.maxTimes` is the most permanent copies of a repeatable feat a character can have, for a feat that prints a limit (MODEL-077).
+- `Source.homepageUrl` can also be a document's own page.
+- The reference closure (MODEL-018) has the key `prerequisiteSkillId`, and `groupId` of armor is one of its keys.
+
 ## 0.12.0
 
 MINOR: a redundant skill can be replaced by any skill, even when it is a Lore. The new value is additive, and existing data stays valid with the same meaning.

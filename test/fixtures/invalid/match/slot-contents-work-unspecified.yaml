@@ -1,0 +1,6 @@
+message: Slot
+fails: schema
+value:
+  id: example-storage
+  kind: SLOT_KIND_STORAGE
+  contentsWork: SLOT_CONTENTS_UNSPECIFIED

@@ -26,7 +26,7 @@
       "description": "A cantrip has rank 1."
     },
     "traditions": {
-      "description": "The traditions the entry prints. A focus spell that prints none has none. A\n starship station spell has none although its entry prints them.",
+      "description": "The traditions the entry prints. A focus spell that prints none has none. A\n starship station spell has none although its entry prints them. A spell that\n only a Pathfinder book prints has them only when a Starfinder book makes the\n spell generally available, not when Starfinder gives it only through the\n entries of one ancestry, class or the like.",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
         "type": "string"

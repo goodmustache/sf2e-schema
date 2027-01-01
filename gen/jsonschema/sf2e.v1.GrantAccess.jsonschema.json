@@ -1,0 +1,21 @@
+{
+  "$id": "sf2e.v1.GrantAccess.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Gives access to uncommon items: an uncommon item that matches is verified,\n whether picked, bought or found, unless the option that gives the access is\n itself unverified. Languages and feats aren't covered.",
+  "properties": {
+    "items": {
+      "description": "An item is covered when it satisfies any of these. A weapon match with\n `from_choice` covers the weapon picked in that choice of the same entity.",
+      "items": {
+        "$ref": "sf2e.v1.ItemMatch.jsonschema.json"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "Grant Access",
+  "type": "object"
+}

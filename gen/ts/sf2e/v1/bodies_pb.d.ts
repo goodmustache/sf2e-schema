@@ -319,6 +319,16 @@ export declare type FeatBody = Message<"sf2e.v1.FeatBody"> & {
    * @generated from field: bool repeatable = 9;
    */
   repeatable: boolean;
+
+  /**
+   * The most permanent copies of the feat a character can have, picked or granted,
+   * when the feat prints a limit. A temporary copy doesn't count against a permanent
+   * one. Unset means the data states no limit: the feat prints none, or prints one
+   * without a fixed number, which only its text states. Valid only with `repeatable`.
+   *
+   * @generated from field: uint32 max_times = 14;
+   */
+  maxTimes: number;
 };
 
 /**
@@ -566,7 +576,10 @@ export declare type SpellBody = Message<"sf2e.v1.SpellBody"> & {
 
   /**
    * The traditions the entry prints. A focus spell that prints none has none. A
-   * starship station spell has none although its entry prints them.
+   * starship station spell has none although its entry prints them. A spell that
+   * only a Pathfinder book prints has them only when a Starfinder book makes the
+   * spell generally available, not when Starfinder gives it only through the
+   * entries of one ancestry, class or the like.
    *
    * @generated from field: repeated string traditions = 2;
    */
@@ -662,6 +675,21 @@ export declare type WeaponGroupBody = Message<"sf2e.v1.WeaponGroupBody"> & {
 export declare const WeaponGroupBodySchema: GenMessage<WeaponGroupBody>;
 
 /**
+ * An armor group. Its armor specialization effect, where the book prints one, is the entity's text.
+ * The Hardness, HP and BT that the book gives for the group's material aren't in the data.
+ *
+ * @generated from message sf2e.v1.ArmorGroupBody
+ */
+export declare type ArmorGroupBody = Message<"sf2e.v1.ArmorGroupBody"> & {
+};
+
+/**
+ * Describes the message sf2e.v1.ArmorGroupBody.
+ * Use `create(ArmorGroupBodySchema)` to create a new message.
+ */
+export declare const ArmorGroupBodySchema: GenMessage<ArmorGroupBody>;
+
+/**
  * A magical tradition.
  *
  * @generated from message sf2e.v1.TraditionBody
@@ -728,8 +756,8 @@ export declare type DeityBody = Message<"sf2e.v1.DeityBody"> & {
 
   /**
    * The spells the deity's entry lists, each at the rank it prints. A spell no source prints sets no
-   * spell_id and is named in its note; one that Pathfinder Player Core prints is referred
-   * to by its id.
+   * spell_id and is named in its note; one that only a Pathfinder book prints is
+   * referred to by its id.
    *
    * @generated from field: repeated sf2e.v1.SpellGrant spells = 6;
    */

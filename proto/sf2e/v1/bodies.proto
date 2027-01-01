@@ -333,6 +333,56 @@ message FeatBody {
   reserved 5, 6, 7, 8;
   // True when the feat can be taken more than once.
   bool repeatable = 9 [(field_annotations) = {modelling_choice: "a feat without `repeatable` is legal at most once per character; the books state no such rule and only imply it through the Special entry of feats that can be selected more than once (RULING-013)."}];
+  // The most permanent copies of the feat a character can have, picked or granted,
+  // when the feat prints a limit. A temporary copy doesn't count against a permanent
+  // one. Unset means the data states no limit: the feat prints none, or prints one
+  // without a fixed number, which only its text states. Valid only with `repeatable`.
+  uint32 max_times = 14 [
+    (buf.validate.field).uint32.gte = 2,
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Borai",
+          "Borai Ancestry Feats",
+          "1st Level",
+          "Death-Touched Caster"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Borai",
+          "Borai Ancestry Feats",
+          "9th Level",
+          "Unleash Pneuma"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Ancestries & Backgrounds",
+          "Vesk",
+          "Vesk Ancestry Feats",
+          "1st Level",
+          "Brutal Anatomy"
+        ]
+      }
+    },
+    (field_annotations) = {modelling_choice: "the character can have at most this many permanent copies of the feat, picked or granted; the entries print how often it can be taken or selected, and say nothing about a copy that something else gives (RULING-013)."}
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "feat_body.max_times_needs_repeatable"
+    message: "max_times needs repeatable"
+    expression: "!has(this.max_times) || this.repeatable"
+  };
 }
 
 // A skill.
@@ -745,9 +795,12 @@ message SpellBody {
   // A cantrip has rank 1.
   int32 rank = 1;
   // The traditions the entry prints. A focus spell that prints none has none. A
-  // starship station spell has none although its entry prints them.
+  // starship station spell has none although its entry prints them. A spell that
+  // only a Pathfinder book prints has them only when a Starfinder book makes the
+  // spell generally available, not when Starfinder gives it only through the
+  // entries of one ancestry, class or the like.
   repeated string traditions = 2 [
-    (field_annotations) = {modelling_choice: "a starship station spell has no traditions, though its entry prints them: it is cast from the ship's repository, so a character doesn't learn it and no choice offers it. (RULING-074)"},
+    (field_annotations) = {modelling_choice: "a starship station spell has no traditions, though its entry prints them: it is cast from the ship's repository, so a character doesn't learn it and no choice offers it; nor does a spell that only a Pathfinder book prints and that Starfinder gives only through the entries of one ancestry, class or the like. (RULING-074)"},
     (buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
   ];
   ActionCost cast = 3;
@@ -828,6 +881,21 @@ message WeaponGroupBody {
         "Equipment",
         "Weapons",
         "Critical Specialization Effects"
+      ]
+    }
+  };
+}
+
+// An armor group. Its armor specialization effect, where the book prints one, is the entity's text.
+// The Hardness, HP and BT that the book gives for the group's material aren't in the data.
+message ArmorGroupBody {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Armor",
+        "Armor Specialization Effects"
       ]
     }
   };
@@ -1022,8 +1090,8 @@ message DeityBody {
     }
   ];
   // The spells the deity's entry lists, each at the rank it prints. A spell no source prints sets no
-  // spell_id and is named in its note; one that Pathfinder Player Core prints is referred
-  // to by its id.
+  // spell_id and is named in its note; one that only a Pathfinder book prints is
+  // referred to by its id.
   repeated SpellGrant spells = 6 [
     (field_annotations) = {
       rules: {

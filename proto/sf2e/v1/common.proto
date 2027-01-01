@@ -248,6 +248,7 @@ enum EntityKind {
   ENTITY_KIND_ITEM = 20;
   ENTITY_KIND_DEITY = 21;
   ENTITY_KIND_PHILOSOPHY = 22;
+  ENTITY_KIND_ARMOR_GROUP = 23;
 }
 
 // The proficiency category of a weapon.
@@ -559,6 +560,13 @@ message Provenance {
   string source_id = 1 [(buf.validate.field).string.min_len = 1];
   // The `SourceRelease.release_date` the entity was taken from, "YYYY-MM-DD".
   string release_date = 2 [(buf.validate.field).string.pattern = "^\\d{4}-\\d{2}-\\d{2}$"];
-  // Page number in the source, if known.
+  // Page number in the source, if known, or in the book `printed_in` names.
   int32 page = 3;
+  // The `Reprint.id` of the book that prints the entity, listed in the entity's own
+  // source. Unset means the source prints it.
+  string printed_in = 4 [
+    (field_annotations) = {modelling_choice: "an entry that a Starfinder book names and only another book prints belongs to the source that names it (RULING-072)."},
+    (field_annotations) = {modelling_choice: "no open language pick, and no choice with a `filter`, offers or accepts a language with this field; an effect that names the language grants it, and a choice whose `explicit` list names it offers it (RULING-081)."},
+    (buf.validate.field).string.pattern = "^[a-z0-9][a-z0-9-]*$"
+  ];
 }

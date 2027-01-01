@@ -26,7 +26,7 @@
       "type": "boolean"
     },
     "homepageUrl": {
-      "description": "Publisher's product page.",
+      "description": "The publisher's product page, or the document's own page.",
       "type": "string"
     },
     "id": {
@@ -63,6 +63,13 @@
       "description": "Publisher name, e.g. \"Paizo Inc.\".",
       "minLength": 1,
       "type": "string"
+    },
+    "reprints": {
+      "description": "The other books this source takes entries from: entries that this source names\n and only the other book prints. Such an entry belongs to the source of the\n Starfinder book that names it.",
+      "items": {
+        "$ref": "sf2e.v1.Reprint.jsonschema.strict.json"
+      },
+      "type": "array"
     },
     "requires": {
       "description": "Source ids this source depends on, beyond the core source.",

@@ -1,0 +1,21 @@
+message: Effect
+value:
+  activation: ACTIVATION_WHILE_INVESTED
+  whileStowed: true
+  when:
+    term:
+      kind: TERM_KIND_GEAR
+      items:
+        itemIds:
+          - item.example-plush
+      states:
+        - ITEM_STATE_HELD
+        - ITEM_STATE_WIELDED
+        - ITEM_STATE_CARRIED
+  modifier:
+    selector:
+      target: SELECTOR_TARGET_SKILL
+      key: skill.example-acrobatics
+    bonusType: BONUS_TYPE_ITEM
+    value:
+      constant: 1

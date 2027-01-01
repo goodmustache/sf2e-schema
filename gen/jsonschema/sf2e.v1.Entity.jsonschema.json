@@ -4,6 +4,9 @@
   "additionalProperties": false,
   "description": "A piece of game content.",
   "patternProperties": {
+    "^(armor_group)$": {
+      "$ref": "sf2e.v1.ArmorGroupBody.jsonschema.json"
+    },
     "^(class_feature)$": {
       "$ref": "sf2e.v1.ClassFeatureBody.jsonschema.json"
     },
@@ -17,6 +20,9 @@
   "properties": {
     "ancestry": {
       "$ref": "sf2e.v1.AncestryBody.jsonschema.json"
+    },
+    "armorGroup": {
+      "$ref": "sf2e.v1.ArmorGroupBody.jsonschema.json"
     },
     "automation": {
       "anyOf": [

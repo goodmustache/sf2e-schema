@@ -9,7 +9,7 @@ import type { Message } from "@bufbuild/protobuf";
 import type { Provenance, Rarity, Trait } from "./common_pb.js";
 import type { TextBlock } from "./text_pb.js";
 import type { Effect } from "./effect_pb.js";
-import type { AncestryBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, DeityBody, FeatBody, HeritageBody, LanguageBody, MovementBody, PhilosophyBody, ProgressionBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
+import type { AncestryBody, ArmorGroupBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, DeityBody, FeatBody, HeritageBody, LanguageBody, MovementBody, PhilosophyBody, ProgressionBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
 import type { ItemBody } from "./item_pb.js";
 
 /**
@@ -215,6 +215,12 @@ export declare type Entity = Message<"sf2e.v1.Entity"> & {
      */
     value: PhilosophyBody;
     case: "philosophy";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.ArmorGroupBody armor_group = 42;
+     */
+    value: ArmorGroupBody;
+    case: "armorGroup";
   } | { case: undefined; value?: undefined };
 };
 

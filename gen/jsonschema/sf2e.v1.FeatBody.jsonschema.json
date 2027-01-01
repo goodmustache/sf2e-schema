@@ -7,6 +7,20 @@
     "^(action_cost)$": {
       "$ref": "sf2e.v1.ActionCost.jsonschema.json"
     },
+    "^(max_times)$": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 4294967296,
+          "minimum": 2,
+          "type": "integer"
+        },
+        {
+          "pattern": "^[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The most permanent copies of the feat a character can have, picked or granted,\n when the feat prints a limit. A temporary copy doesn't count against a permanent\n one. Unset means the data states no limit: the feat prints none, or prints one\n without a fixed number, which only its text states. Valid only with `repeatable`."
+    },
     "^(prerequisites_text)$": {
       "$ref": "sf2e.v1.TextBlock.jsonschema.json",
       "description": "The prerequisites as printed."
@@ -52,6 +66,20 @@
           "type": "string"
         }
       ]
+    },
+    "maxTimes": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 4294967296,
+          "minimum": 2,
+          "type": "integer"
+        },
+        {
+          "pattern": "^[0-9]+$",
+          "type": "string"
+        }
+      ],
+      "description": "The most permanent copies of the feat a character can have, picked or granted,\n when the feat prints a limit. A temporary copy doesn't count against a permanent\n one. Unset means the data states no limit: the feat prints none, or prints one\n without a fixed number, which only its text states. Valid only with `repeatable`."
     },
     "prerequisites": {
       "$ref": "sf2e.v1.Predicate.jsonschema.json"

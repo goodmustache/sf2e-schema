@@ -33,7 +33,8 @@
         "ENTITY_KIND_TRADITION",
         "ENTITY_KIND_ITEM",
         "ENTITY_KIND_DEITY",
-        "ENTITY_KIND_PHILOSOPHY"
+        "ENTITY_KIND_PHILOSOPHY",
+        "ENTITY_KIND_ARMOR_GROUP"
       ],
       "title": "Entity Kind",
       "type": "string"
@@ -63,6 +64,11 @@
         "TERM_KIND_SIZE"
       ],
       "title": "Term Kind",
+      "type": "string"
+    },
+    "loreTopic": {
+      "description": "The Lore topic that must have the rank: a bare topic (no \" Lore\" suffix),\n compared as telescope compares Lore topics (NFC, then lowercase). Valid only\n for TERM_KIND_PROFICIENCY_AT_LEAST with a SELECTOR_TARGET_SKILL selector, whose\n key must be the Lore template skill (an S2 validator check). Without it, a term\n on the Lore template holds when any Lore topic has the rank, also in an entity\n with a `ChoiceSet` that allows Lore topics.",
+      "minLength": 1,
       "type": "string"
     },
     "rank": {

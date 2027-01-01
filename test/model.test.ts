@@ -358,6 +358,10 @@ describe("entity", () => {
       "BuiltIn.itemId",
       "ItemBody.baseItemId",
       "ProgressionBody.unarmedAttackIds",
+      "ArmorStats.groupId",
+      "ChoiceFilter.prerequisiteSkillId",
+      "Reprint.id",
+      "Provenance.printedIn",
     ])
       expect(checked, want).toContain(want);
   });
@@ -550,6 +554,7 @@ const CLOSURE_KEYS = [
   "itemId",
   "baseItemId",
   "unarmedAttackIds",
+  "prerequisiteSkillId",
 ];
 const CLOSURE_KEY_SET = new Set(CLOSURE_KEYS);
 // Id-shaped keys that name something local to an entity (or a source), not an entity.
@@ -1177,7 +1182,7 @@ describe("starting wealth and progression (MODEL-016)", () => {
     };
     expect(prog.startingWealth).toEqual({ credits: 150 });
     const expected = (l: number) =>
-      l <= 2 ? "TRAINED" : l <= 6 ? "EXPERT" : l <= 14 ? "MASTER" : "LEGENDARY";
+      l <= 6 ? "EXPERT" : l <= 14 ? "MASTER" : "LEGENDARY";
     for (const m of prog.maxRankByLevel)
       expect(m.rank, `level ${m.level}`).toBe(
         `PROFICIENCY_RANK_${expected(m.level)}`,
@@ -1588,6 +1593,18 @@ describe("gear references in the closure (MODEL-018)", () => {
         const p = b.entities.find((e) => e.id === "progression.standard")!;
         (p.progression as Obj).unarmedAttackIds = ["item.missing"];
       },
+    ],
+    [
+      "ArmorStats.groupId",
+      "armor-group.missing",
+      withItem({ armor: { groupId: "armor-group.missing" } }),
+    ],
+    [
+      "ChoiceFilter.prerequisiteSkillId",
+      "skill.missing",
+      withEffect({
+        choiceSet: { filter: { prerequisiteSkillId: "skill.missing" } },
+      }),
     ],
   ];
   it.each(ids)(
@@ -2000,7 +2017,7 @@ describe("option lists, budgets and lore topics (MODEL-034, MODEL-035, MODEL-036
     ).toEqual([]);
   });
 
-  it("[MODEL-034] [MODEL-039] [MODEL-064] [MODEL-065] the invalid effect fixtures are exactly these, each failing the named layer with exactly one error", async () => {
+  it("[MODEL-034] [MODEL-039] [MODEL-064] [MODEL-065] [MODEL-001] [MODEL-068] [MODEL-069] [MODEL-074] the invalid effect fixtures are exactly these, each failing the named layer with exactly one error", async () => {
     const names = [
       "grant-spells-bad-entry-id",
       "grant-spells-class-entry-false",
@@ -2011,6 +2028,10 @@ describe("option lists, budgets and lore topics (MODEL-034, MODEL-035, MODEL-036
       "option-list-with-explicit",
       "preset-without-choice-id",
       "preset-bad-entity-id",
+      "temporary-unspecified",
+      "grant-access-without-items",
+      "filter-prerequisite-skill-bad-id",
+      "barred-boost-unspecified",
     ];
     expect(
       fixtureFiles("invalid", "effect")
@@ -2699,6 +2720,13 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
       "armor-strength",
       "toggled",
       "weakness",
+      "attribute-boosts-barred",
+      "choice-set-prerequisite-skill",
+      "choice-set-remade-daily",
+      "grant-access",
+      "grant-entity-temporary",
+      "grant-feat-slot-temporary",
+      "grant-proficiency-temporary",
     ];
     expect(
       fixtureFiles("valid", "effect")
@@ -3478,6 +3506,17 @@ describe("spellcasting id scope (MODEL-028)", () => {
       );
     }
   });
+
+  it("[MODEL-068] the S2 duties leave temporary unset on an item's own effects", () => {
+    const duties = docSection(
+      readDoc("migration", "s2-sf2e-data.md"),
+      "## S2 validator duties",
+    );
+    expectLine(duties, [
+      "an item's own effects",
+      "leave `Effect.temporary` unset",
+    ]);
+  });
 });
 
 describe("model.md conventions (MODEL-024)", () => {
@@ -3995,6 +4034,7 @@ const PLUMBING = [
   "SourceKind",
   "License",
   "Source",
+  "Reprint",
   "SourceRelease",
   "ReleaseRef",
   "TextOrigin",
@@ -4435,6 +4475,11 @@ const MATCH_RULES: Record<string, string[]> = {
   GrantHands: [
     "Player Core › Ancestries & Backgrounds › Skittermander › Six-Armed",
   ],
+  "FeatBody.max_times": [
+    "Player Core › Ancestries & Backgrounds › Borai › Borai Ancestry Feats › 1st Level › Death-Touched Caster",
+    "Player Core › Ancestries & Backgrounds › Borai › Borai Ancestry Feats › 9th Level › Unleash Pneuma",
+    "Player Core › Ancestries & Backgrounds › Vesk › Vesk Ancestry Feats › 1st Level › Brutal Anatomy",
+  ],
   "GrantHands.add": [
     "Player Core › Ancestries & Backgrounds › Barathu › Barathu Ancestry Feats › 1st Level › Grasping Tendrils",
   ],
@@ -4537,6 +4582,12 @@ const REQUIREMENT_RULINGS: Record<string, string[]> = {
   "MODEL-059": ["041", "042"],
   "MODEL-060": ["032", "036", "038", "047", "052", "053"],
   "MODEL-062": ["021", "042", "057", "060"],
+  "MODEL-068": ["085", "086"],
+  "MODEL-069": ["012"],
+  "MODEL-070": ["021"],
+  "MODEL-072": ["072", "081"],
+  "MODEL-073": ["087"],
+  "MODEL-074": ["082"],
 };
 
 describe("rules citations (MODEL-033)", async () => {
@@ -4783,6 +4834,25 @@ describe("rules citations (MODEL-033)", async () => {
       ],
       ["Invest an Item"],
     ],
+    [
+      "MODEL-077",
+      "FeatBody.max_times",
+      "013",
+      [
+        "the character can have at most this many permanent copies of the feat, picked or granted",
+      ],
+      ["Death-Touched Caster", "Unleash Pneuma", "Brutal Anatomy"],
+    ],
+    [
+      "MODEL-073",
+      "ChoiceFilter.prerequisite_skill_id",
+      "087",
+      [
+        "a skill feat for a skill is one whose prerequisites name that skill and no other skill",
+        "a feat that names several skills, or is for any skill, counts for none of them",
+      ],
+      ["Operative’s Specialization"],
+    ],
   ])(
     "[%s] the annotations of %s say where it departs from the book",
     (_id, name, ruling, tokens, cited) => {
@@ -4826,6 +4896,14 @@ describe("rules citations (MODEL-033)", async () => {
       "effect_pb.d.ts",
       "grade",
       ["The effect is passive or toggled."],
+    ],
+    [
+      "MODEL-073",
+      "effect_pb.d.ts",
+      "prerequisiteSkillId",
+      [
+        "Keeps only feats whose prerequisites name this skill and no other skill.",
+      ],
     ],
   ])(
     "[%s] the comment in %s of %s says when it applies",
@@ -4950,12 +5028,18 @@ describe("rules citations (MODEL-033)", async () => {
       ["ArmorStrength.penalty_alternatives", "038"],
       ["ArmorStrength.reduce_worn_bulk", "038"],
       ["ArmorStrength.reduce_worn_bulk", "053"],
+      ["AttributeBoosts.barred_ancestry_boosts", "082"],
       ["BonusType.BONUS_TYPE_UNTYPED", "004"],
       ["ChoiceFilter.item", "012"],
+      ["ChoiceFilter.prerequisite_skill_id", "087"],
       ["ChoiceOption.when", "007"],
       ["ConditionBody.max_value", "022"],
       ["DeityBody.divine_skill_ids", "023"],
+      ["Effect.temporary", "086"],
+      ["Effect.while_stowed", "021"],
+      ["FeatBody.max_times", "013"],
       ["FeatBody.repeatable", "013"],
+      ["GrantAccess", "012"],
       ["GrantEntity.charge", "056"],
       ["GrantEntity.ignore_prerequisites", "066"],
       ["GrantEntity.invested", "021"],
@@ -4976,6 +5060,8 @@ describe("rules citations (MODEL-033)", async () => {
       ["OnRedundant.ON_REDUNDANT_CHOOSE_SKILL", "001"],
       ["OnRedundant.ON_REDUNDANT_NONE", "019"],
       ["PhilosophyBody", "024"],
+      ["Provenance.printed_in", "072"],
+      ["Provenance.printed_in", "081"],
       ["RefKind.REF_KIND_FREE_HANDS", "060"],
       ["SelectorTarget.SELECTOR_TARGET_ATTRIBUTE_CHECK", "018"],
       ["SelectorTarget.SELECTOR_TARGET_INITIATIVE", "017"],
@@ -4987,6 +5073,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["Slot.bulk_included", "054"],
       ["Slot.capacity_bulk", "046"],
       ["Slot.capacity_bulk", "050"],
+      ["Slot.contents_work", "021"],
       ["Slot.ignored_bulk", "046"],
       ["Slot.ignored_bulk", "050"],
       ["Slot.ignored_bulk", "050"],
@@ -4995,6 +5082,7 @@ describe("rules citations (MODEL-033)", async () => {
       ["SpellBody.cantrip", "073"],
       ["SpellBody.traditions", "074"],
       ["SpellGrant", "072"],
+      ["TemporaryLimit.TEMPORARY_LIMIT_PERMANENT_OPTIONS", "085"],
       ["TermKind.TERM_KIND_ARMOR_CATEGORY", "060"],
       ["TermKind.TERM_KIND_GEAR", "060"],
       ["WeaponFamiliarity", "032"],
@@ -5534,6 +5622,7 @@ describe("items (MODEL-053, MODEL-054, MODEL-055)", () => {
     ["MODEL-055", "briefcase-mount"],
     ["MODEL-055", "shield-built-in-weapon"],
     ["MODEL-055", "item-fields"],
+    ["MODEL-071", "armor-group"],
   ];
   const itemBody = (name: string) =>
     loadYaml(`valid/item/${name}.yaml`) as { message: string; value: Obj };
@@ -5607,6 +5696,7 @@ describe("items (MODEL-053, MODEL-054, MODEL-055)", () => {
     expect(await numbers("ArmorStats", 9)).toEqual([
       "allowed_beside = 9",
       "exclusive = 10",
+      "group_id = 11",
     ]);
     expect(await numbers("ShieldStats", 5)).toEqual([
       "speed_penalty = 5",
@@ -6004,6 +6094,8 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
     ["MODEL-062", "while-held"],
     ["MODEL-062", "weapon-dice-damage"],
     ["MODEL-062", "resilience"],
+    ["MODEL-069", "access-to-chosen-weapon"],
+    ["MODEL-070", "while-stowed"],
   ];
   /** The messages these effects use: each field is set in some fixture. */
   const GEAR_MESSAGES = [
@@ -6040,6 +6132,22 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       .filter((v) => v.number >= from)
       .map((v) => `${v.name} = ${v.number}`);
   const items = { itemIds: ["item.example"] };
+
+  it("[MODEL-070] the while-stowed fixture has a gear term that a stowed item meets", () => {
+    expect(gear("while-stowed").value).toMatchObject({
+      whileStowed: true,
+      when: {
+        term: {
+          kind: "TERM_KIND_GEAR",
+          states: [
+            "ITEM_STATE_HELD",
+            "ITEM_STATE_WIELDED",
+            "ITEM_STATE_CARRIED",
+          ],
+        },
+      },
+    });
+  });
 
   it.each(GEAR_FIXTURES)("[%s] %s is valid", async (_id, name) => {
     const f = `valid/gear/${name}.yaml`;
@@ -6126,6 +6234,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "spell = 12",
       "any_of = 13",
       "not_tradition_of = 14",
+      "prerequisite_skill_id = 15",
     ]);
     expect(await numbers("ChoiceOption", 5)).toEqual(["trait = 5"]);
     expect(await values("ItemState")).toEqual([
@@ -6156,6 +6265,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "armor_strength = 34",
       "grant_spells = 35",
       "modify_spellcasting = 36",
+      "grant_access = 37",
     ]);
     const published: Record<string, string[]> = {
       GrantSlot: ["slot = 1", "body = 2", "worn_armor = 3", "items = 4"],
@@ -6229,6 +6339,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "items = 7",
       "states = 8",
       "size = 9",
+      "lore_topic = 10",
     ]);
     expect(await values("TermKind", 16)).toEqual([
       "TERM_KIND_GEAR = 16",
@@ -6573,6 +6684,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
     ]);
     expectTokens(
       docSubsection(doc, "### Item choices") +
+        docSubsection(doc, "### Choices and spellcasting") +
         docSubsection(doc, "### Spell and tradition choices"),
       await jsonNames("ChoiceFilter", 9),
     );
@@ -6794,6 +6906,7 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
         "Telescope skips any other that has one ([T BUILD-037](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md)), except a choice on an item the character buys or finds, which opens anyway ([T BUILD-035](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md))",
         "Skipping a `ModifyItem` with `grade` is [T BUILD-048](https://github.com/goodmustache/telescope/blob/main/docs/specs/builder.md) instead",
         "On an item the character buys or finds, Telescope also skips a `GrantEntity`, a `GrantFeatSlot`, a `GrantFeatPool`, `AttributeBoosts`, a `GrantSanctification`, a `MirrorProficiency`, a `SetSize`, a `WeaponFamiliarity` and an `ArmorFamiliarity`, whatever their activation",
+        "an item's `GrantEntity`, `GrantFeatSlot` or `ChoiceSet` whose text calls what it gives temporary is text only until Telescope supports it",
       ],
     ],
     [
@@ -7147,6 +7260,8 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "### Activations",
       [
         "whose printed usage is worn or held has a [gear term](#gear-terms) for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in an [effect whose `when` can't read gear](#effects-that-cant-read-gear), of which only a `GrantSlot` or a `GrantHands` can have an `ACTIVATION_WHILE_*` value",
+        "For a printed usage of held in 1 hand, or of held without a number of hands, the term lists `ITEM_STATE_HELD` and `ITEM_STATE_WIELDED`",
+        "For held in 2 hands, it lists `ITEM_STATE_WIELDED` alone",
         "the player judges",
         "the manipulate trait",
       ],
@@ -7355,8 +7470,17 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       "[MODEL-062]",
       "### Activations",
       [
-        "one whose own text says it can't",
+        "one whose own text says it can't be used to meet a prerequisite, or calls what it gives temporary",
+        "which is entered with `ACTIVATION_WHILE_EQUIPPED`, not `ACTIVATION_PASSIVE`, and without `temporary`, when its kind [can have that value](#effects-that-cant-read-gear)",
         "No `ACTIVATION_WHILE_*` effect meets a prerequisite",
+      ],
+    ],
+    [
+      "[MODEL-062]",
+      "### Activations",
+      [
+        "An effect of anything but an item can have [`temporary`](#temporary-gains-and-daily-choices), and then meets a prerequisite only as its limit allows",
+        "What an item gives meets one only as that limit allows too when a temporary gain grants the item",
       ],
     ],
     [
@@ -7530,11 +7654,28 @@ describe("gear effects (MODEL-057 to MODEL-062)", () => {
       ],
     ],
     [
+      "[MODEL-070]",
+      [
+        "The effect has the `TERM_KIND_GEAR` term for its item's printed usage like any other (MODEL-062), and the term's `states` include `ITEM_STATE_CARRIED`",
+      ],
+    ],
+    [
+      "[MODEL-072]",
+      [
+        "No open language pick, and no choice with a `filter`, whatever its kind, offers or accepts a language with `printedIn`",
+      ],
+    ],
+    [
       "[MODEL-062]",
       [
         "`ACTIVATION_TOGGLED` effects apply while the toggle is on, but an item's not while it is stowed or at `ITEM_STATE_ELSEWHERE`",
         "Those of an item with the invested trait also need it invested and worn, held, wielded or implanted",
         "whose printed usage is worn or held has a `TERM_KIND_GEAR` term for that usage in the `when` of its `ACTIVATION_WHILE_INVESTED` and `ACTIVATION_TOGGLED` effects, except in an effect whose `when` can't read gear (MODEL-060)",
+        "For held in 1 hand, or held without a number, the term lists `ITEM_STATE_HELD` and `ITEM_STATE_WIELDED`",
+        "For held in 2 hands, it lists `ITEM_STATE_WIELDED` alone",
+        "What a bought or found item gives meets no prerequisite",
+        "an effect whose own text says it can't, or calls what it gives temporary: `ACTIVATION_WHILE_EQUIPPED` without `temporary`, if its kind can have that value (MODEL-060)",
+        "What a temporary gain gives, a granted item's effects included, meets a prerequisite only as its limit allows (MODEL-068)",
         "the book's general rule says only worn",
         "Each benefit that needs the item invested is `ACTIVATION_WHILE_INVESTED`, or `ACTIVATION_TOGGLED` when it has a toggle",
         "`TERM_KIND_TOGGLE_ACTIVE` holds while the toggle it names is on, whether or not the toggled effect applies",
@@ -7827,11 +7968,13 @@ describe("spell grants, spellcasting changes and spell filters (MODEL-023, MODEL
     expect(await fields("Effect", 35)).toEqual([
       "grant_spells = 35",
       "modify_spellcasting = 36",
+      "grant_access = 37",
     ]);
     expect(await fields("ChoiceFilter", 12)).toEqual([
       "spell = 12",
       "any_of = 13",
       "not_tradition_of = 14",
+      "prerequisite_skill_id = 15",
     ]);
   });
 
@@ -8084,4 +8227,537 @@ describe("spell grants, spellcasting changes and spell filters (MODEL-023, MODEL
       ).toEqual([]);
     },
   );
+});
+
+describe("temporary gains, access, stowed exceptions, armor groups, reprints, daily choices and repeatable feats (MODEL-068 to MODEL-077)", () => {
+  const kinds: Record<string, Obj> = {
+    grantEntity: { entityId: "feat.example-knack" },
+    grantProficiency: {
+      selector: {
+        target: "SELECTOR_TARGET_SKILL",
+        key: "skill.example-acrobatics",
+      },
+      rank: "PROFICIENCY_RANK_TRAINED",
+    },
+    choiceSet: {
+      id: "example-choice",
+      count: { constant: 1 },
+      filter: { kind: "ENTITY_KIND_FEAT" },
+    },
+    grantFeatSlot: { level: 1, category: "FEAT_CATEGORY_SKILL" },
+    grantLanguage: { choiceCount: { constant: 1 } },
+    modifier: {
+      selector: { target: "SELECTOR_TARGET_AC" },
+      bonusType: "BONUS_TYPE_STATUS",
+      value: { constant: 1 },
+    },
+    grantAccess: { items: [{ itemIds: ["item.example-blaster"] }] },
+  };
+  const effect = (kind: string, extra: Obj) => ({
+    activation: "ACTIVATION_PASSIVE",
+    ...extra,
+    [kind]: kinds[kind],
+  });
+  const violations = async (message: string, value: unknown) =>
+    protovalidateViolations(await messageSchema(message), value);
+  const numbers = async (name: string) =>
+    Object.fromEntries(
+      (await enumSchema(name)).values.map((v) => [v.name, v.number]),
+    );
+  const fieldNumber = async (message: string, name: string) =>
+    (await messageSchema(message)).fields.find((f) => f.name === name)?.number;
+
+  it.each([
+    ["MODEL-068", "Effect", "temporary", 6],
+    ["MODEL-069", "Effect", "grant_access", 37],
+    ["MODEL-069", "GrantAccess", "items", 1],
+    ["MODEL-070", "Effect", "while_stowed", 7],
+    ["MODEL-070", "Slot", "contents_work", 12],
+    ["MODEL-071", "Entity", "armor_group", 42],
+    ["MODEL-071", "ArmorStats", "group_id", 11],
+    ["MODEL-072", "Source", "reprints", 15],
+    ["MODEL-072", "Provenance", "printed_in", 4],
+    ["MODEL-073", "ChoiceFilter", "prerequisite_skill_id", 15],
+    ["MODEL-074", "AttributeBoosts", "barred_ancestry_boosts", 5],
+    ["MODEL-075", "Term", "lore_topic", 10],
+    ["MODEL-076", "Effect", "remade_daily", 8],
+    ["MODEL-077", "FeatBody", "max_times", 14],
+  ] as const)("[%s] %s.%s is field %i", async (_id, message, name, number) => {
+    expect(await fieldNumber(message, name)).toBe(number);
+  });
+
+  it("[MODEL-068] [MODEL-070] the two enums have exactly these values", async () => {
+    expect(await numbers("TemporaryLimit")).toEqual({
+      TEMPORARY_LIMIT_UNSPECIFIED: 0,
+      TEMPORARY_LIMIT_PERMANENT_OPTIONS: 1,
+      TEMPORARY_LIMIT_ANY_OPTION: 2,
+    });
+    expect(await numbers("SlotContents")).toEqual({
+      SLOT_CONTENTS_UNSPECIFIED: 0,
+      SLOT_CONTENTS_NOTHING: 1,
+      SLOT_CONTENTS_CONSTANT_EFFECTS: 2,
+      SLOT_CONTENTS_EVERYTHING: 3,
+    });
+  });
+
+  it.each([
+    [
+      "MODEL-068",
+      { temporary: "TEMPORARY_LIMIT_PERMANENT_OPTIONS" },
+      "effect.temporary_kind",
+      ["grantEntity", "grantProficiency", "choiceSet", "grantFeatSlot"],
+    ],
+    [
+      "MODEL-076",
+      { remadeDaily: true },
+      "effect.remade_daily_kind",
+      ["choiceSet", "grantFeatSlot", "grantLanguage"],
+    ],
+  ] as [string, Obj, string, string[]][])(
+    "[%s] %j is allowed only on its kinds of effect",
+    async (_id, extra, rule, allowed) => {
+      for (const kind of Object.keys(kinds)) {
+        expect(await violations("Effect", effect(kind, {})), kind).toEqual([]);
+        if (allowed.includes(kind))
+          expect(await violations("Effect", effect(kind, extra)), kind).toEqual(
+            [],
+          );
+        else await expectOneViolation("Effect", effect(kind, extra), rule);
+      }
+    },
+  );
+
+  it("[MODEL-069] an access effect needs at least one item match", async () => {
+    const grant = (items: Obj[]) => ({ items });
+    expect(
+      await violations("GrantAccess", kinds.grantAccess),
+      "one match",
+    ).toEqual([]);
+    await expectOneViolation("GrantAccess", grant([]), "items");
+  });
+
+  it("[MODEL-077] a feat's limit is 2 or more and needs repeatable", async () => {
+    const rule = "feat_body.max_times_needs_repeatable";
+    for (const valid of [
+      {},
+      { repeatable: true },
+      { repeatable: true, maxTimes: 2 },
+      { repeatable: true, maxTimes: 4 },
+    ])
+      expect(
+        await violations("FeatBody", valid),
+        JSON.stringify(valid),
+      ).toEqual([]);
+    for (const maxTimes of [0, 1])
+      await expectOneViolation(
+        "FeatBody",
+        { repeatable: true, maxTimes },
+        "max_times",
+      );
+    await expectOneViolation("FeatBody", { maxTimes: 2 }, rule);
+    await expectOneViolation(
+      "FeatBody",
+      { repeatable: false, maxTimes: 2 },
+      rule,
+    );
+  });
+
+  it("[MODEL-076] a choice made again daily can also be temporary", async () => {
+    for (const kind of ["choiceSet", "grantFeatSlot"])
+      expect(
+        await violations(
+          "Effect",
+          effect(kind, {
+            remadeDaily: true,
+            temporary: "TEMPORARY_LIMIT_ANY_OPTION",
+          }),
+        ),
+        kind,
+      ).toEqual([]);
+  });
+
+  it.each([
+    [
+      "MODEL-068",
+      "Effect",
+      effect("grantEntity", { temporary: "TEMPORARY_LIMIT_UNSPECIFIED" }),
+      "temporary",
+    ],
+    [
+      "MODEL-070",
+      "Slot",
+      {
+        id: "example-slot",
+        kind: "SLOT_KIND_STORAGE",
+        contentsWork: "SLOT_CONTENTS_UNSPECIFIED",
+      },
+      "contents_work",
+    ],
+    [
+      "MODEL-074",
+      "AttributeBoosts",
+      { barredAncestryBoosts: ["ATTRIBUTE_UNSPECIFIED"] },
+      "barred_ancestry_boosts",
+    ],
+  ] as [string, string, Obj, string][])(
+    "[%s] %s: protovalidate rejects the zero value %j",
+    async (_id, message, value, field) => {
+      await expectOneViolation(message, value, field);
+    },
+  );
+
+  it("[MODEL-074] an attribute is barred once and is a defined value", async () => {
+    const barred = (list: (string | number)[]) => ({
+      barredAncestryBoosts: list,
+    });
+    await expectOneViolation(
+      "AttributeBoosts",
+      barred([99]),
+      "barred_ancestry_boosts",
+    );
+    expect(
+      await violations(
+        "AttributeBoosts",
+        barred(["ATTRIBUTE_CHARISMA", "ATTRIBUTE_WISDOM"]),
+      ),
+    ).toEqual([]);
+    await expectOneViolation(
+      "AttributeBoosts",
+      barred(["ATTRIBUTE_CHARISMA", "ATTRIBUTE_CHARISMA"]),
+      "barred_ancestry_boosts",
+    );
+  });
+
+  it.each([
+    ["MODEL-070", "match", "slot-contents-work-unspecified"],
+    ["MODEL-071", "common", "armor-group-bad-id"],
+    ["MODEL-072", "common", "provenance-printed-in-bad-id"],
+    ["MODEL-072", "common", "reprint-bad-id"],
+    ["MODEL-077", "entity", "feat-max-times-one"],
+  ])(
+    "[%s] invalid/%s/%s fails the schema and protovalidate once each",
+    async (_id, dir, name) => {
+      const f = `invalid/${dir}/${name}.yaml`;
+      const r = await runFixture(f);
+      expect(r.schemaOk).toBe(false);
+      expect(r.schemaErrors.split(", ").length, r.schemaErrors).toBe(1);
+      const { value } = loadYaml(f) as { value: unknown };
+      expect(await violations(r.message, value)).toHaveLength(1);
+    },
+  );
+
+  const entity = {
+    id: "armor-group.example",
+    name: "Example",
+    text: [{ origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Made-up text." }],
+    provenance: { sourceId: "example", releaseDate: "2026-01-01" },
+  };
+  const bundle = (e: Obj) => ({
+    schemaVersion: "0.13.0",
+    source: {
+      id: "example",
+      title: "Example",
+      kind: "SOURCE_KIND_RULEBOOK",
+      publisher: "Example Press",
+      license: "LICENSE_ORIGINAL",
+      attribution: "Example attribution.",
+    },
+    release: entity.provenance,
+    entities: [e],
+  });
+  const replace = (e: Obj) => ({
+    targetId: e.id,
+    op: "OVERRIDE_OP_REPLACE",
+    entity: e,
+  });
+
+  it("[MODEL-071] an armor group is the kind after philosophy and a whole entity in a bundle and a REPLACE override", async () => {
+    const group = { ...entity, armorGroup: {} };
+    expect((await numbers("EntityKind")).ENTITY_KIND_ARMOR_GROUP).toBe(23);
+    expect((await messageSchema("ArmorGroupBody")).fields).toEqual([]);
+    expect(await violations("ReleaseBundle", bundle(group))).toEqual([]);
+    expect(await violations("Override", replace(group))).toEqual([]);
+    await expectOneViolation(
+      "ReleaseBundle",
+      bundle(entity),
+      "release_bundle.entity_body",
+    );
+    await expectOneViolation(
+      "Override",
+      replace(entity),
+      "override.replace_entity_body",
+    );
+  });
+
+  it("[MODEL-072] a source lists each reprint once", async () => {
+    const { value } = loadYaml("valid/common/source-reprints.yaml") as {
+      value: Obj;
+    };
+    const [first, second] = value.reprints as Obj[];
+    expect(await violations("Source", value)).toEqual([]);
+    await expectOneViolation(
+      "Source",
+      { ...value, reprints: [first, { ...second, id: first.id }] },
+      "source.reprint_ids_unique",
+    );
+  });
+
+  it("[MODEL-073] a prerequisite skill needs the feat kind, in any_of too", async () => {
+    const id = "choice_filter.prerequisite_skill_needs_feat_kind";
+    const skill = { prerequisiteSkillId: "skill.example-acrobatics" };
+    const feat = { kind: "ENTITY_KIND_FEAT", ...skill };
+    const spell = { kind: "ENTITY_KIND_SPELL", ...skill };
+    expect(await violations("ChoiceFilter", feat)).toEqual([]);
+    expect(await violations("ChoiceFilter", { anyOf: [feat] })).toEqual([]);
+    await expectOneViolation("ChoiceFilter", spell, id);
+    await expectOneViolation("ChoiceFilter", skill, id);
+    await expectOneViolation("ChoiceFilter", { anyOf: [skill] }, id);
+  });
+
+  it("[MODEL-075] a Lore topic is not empty and needs a skill proficiency term", async () => {
+    const id = "term.lore_topic_needs_skill_proficiency";
+    const { value } = loadYaml("valid/common/term-lore-topic.yaml") as {
+      value: Obj;
+    };
+    expect(await violations("Term", value)).toEqual([]);
+    await expectOneViolation("Term", { ...value, loreTopic: "" }, "lore_topic");
+    await expectOneViolation(
+      "Term",
+      { ...value, selector: { target: "SELECTOR_TARGET_PERCEPTION" } },
+      id,
+    );
+    await expectOneViolation(
+      "Term",
+      { ...value, kind: "TERM_KIND_HAS_ENTITY", value: "feat.example-knack" },
+      id,
+    );
+    const bare: Obj = { ...value };
+    delete bare.selector;
+    await expectOneViolation("Term", bare, id);
+  });
+
+  it.each([
+    [
+      "MODEL-068",
+      "### Temporary gains and daily choices",
+      [
+        "`temporary`",
+        "`TEMPORARY_LIMIT_PERMANENT_OPTIONS`",
+        "`TEMPORARY_LIMIT_ANY_OPTION`",
+        "An item's own effects don't set it",
+        "A prerequisite of a permanent option, or anything else permanent, a skill increase included",
+        "It can support another temporary option",
+        "Any option, temporary ones included",
+        "An entry whose text gives no limit has the first",
+        "Everything a granted or picked entity gives is temporary too, and so is the feat in a temporary slot",
+        "the stricter of the two holds",
+        "never blocks or replaces the same permanent one",
+        "a feat held both ways applies once, as the permanent one",
+      ],
+    ],
+    [
+      "MODEL-076",
+      "### Temporary gains and daily choices",
+      ["`remadeDaily`", "daily preparations", "`grantLanguage`"],
+    ],
+    [
+      "MODEL-069",
+      "### Item choices",
+      [
+        "`grantAccess`",
+        "bought or found",
+        "rare or unique one stays unverified",
+        "unless the option that gives the access is itself unverified",
+        "a weapon match with `fromChoice` gives access to the weapon picked in that choice of the same entity",
+      ],
+    ],
+    [
+      "MODEL-070",
+      "### Activations",
+      [
+        "`whileStowed`",
+        "extradimensional space",
+        "`contentsWork`",
+        "has the gear term for its item's printed usage like any other",
+        "`states` include `ITEM_STATE_CARRIED`, which is how a stowed item reads",
+        "An item used while held in 1 hand or stowed has `ITEM_STATE_HELD`, `ITEM_STATE_WIELDED` and `ITEM_STATE_CARRIED`",
+        "one that needs 2 hands has `ITEM_STATE_WIELDED` and `ITEM_STATE_CARRIED`",
+        "applies while its item is stowed or only carried too, whatever state its activation asks for",
+        "still needs the item invested when its activation does",
+        "at any depth, it has no effect, unless that slot's `contentsWork` says otherwise",
+        "within reach",
+      ],
+    ],
+    [
+      "MODEL-070",
+      "### Slots",
+      [
+        "`SLOT_CONTENTS_NOTHING`",
+        "`SLOT_CONTENTS_CONSTANT_EFFECTS`",
+        "`SLOT_CONTENTS_EVERYTHING`",
+        "only passive effects and those with `whileStowed` in a storage slot, and none in an extradimensional space",
+        "None, passive effects and those with `whileStowed` included",
+        "Those of an item that is invested or an augmentation, without its toggled ones, which aren't constant. No other item has an effect",
+        "All, also while the item with the slot is itself stowed or only carried. An item that must be invested still must be",
+        "judged first by the slot it is in. Each slot further out only takes effects away, at any depth",
+        "an extradimensional space of an item with `contentsWork` unset, take all of them",
+        "`SLOT_CONTENTS_CONSTANT_EFFECTS` takes all but those it keeps",
+        "any other slot with `contentsWork` unset, take none",
+        "counts as used the way its activation asks, and a gear term that matches the item itself is met whichever state it lists",
+        "Any other effect's gear term still reads the item's state",
+      ],
+    ],
+    [
+      "MODEL-071",
+      "### Armor and shields",
+      [
+        "`ENTITY_KIND_ARMOR_GROUP`",
+        "`ArmorGroupBody`",
+        "`ArmorStats.groupId`",
+        "Hardness",
+      ],
+    ],
+    [
+      "MODEL-072",
+      "### Entries another book prints",
+      [
+        "`reprints`",
+        "`printedIn`",
+        "`trademarkNotice`",
+        "ENTITY_KIND_LANGUAGE",
+        "`explicit`",
+        "is granted by the effects that name it, and a choice whose `explicit` list names it offers it",
+        "No open language pick, and no choice with a `filter`, offers or accepts it",
+      ],
+    ],
+    [
+      "MODEL-073",
+      "### Choices and spellcasting",
+      [
+        "`prerequisiteSkillId` keeps only the feats whose prerequisites name that skill and no other skill",
+        "A feat that names several skills, or is for any skill, counts for none of them",
+        "`ENTITY_KIND_FEAT`",
+      ],
+    ],
+    [
+      "MODEL-077",
+      "### Repeatable feats",
+      [
+        "`repeatable`",
+        "at most `maxTimes` permanent copies of the feat, picked or granted",
+        "A temporary copy doesn't count against a permanent one",
+        "Unset means the data states no limit",
+        "the feat prints none, or prints one without a fixed number",
+        "2 or more",
+        "a PATCH that sets it sets `repeatable` too",
+      ],
+    ],
+    [
+      "MODEL-067",
+      "### Choices and spellcasting",
+      [
+        "has its printed traditions only when a Starfinder book makes the spell generally available",
+        "it has none, and its text keeps the printed line",
+      ],
+    ],
+    [
+      "MODEL-074",
+      "### `attributeBoosts` (attribute-boosts-barred)",
+      ["`barredAncestryBoosts`", "both free boosts"],
+    ],
+    [
+      "MODEL-075",
+      "### `Term.value`",
+      ["`loreTopic`", "any Lore topic", "bare topic"],
+    ],
+  ] as [string, string, string[]][])(
+    "[%s] docs/model.md explains it under %s",
+    (_id, heading, tokens) => {
+      expectTokens(docSubsection(readDoc("model.md"), heading), tokens);
+    },
+  );
+
+  it.each([
+    [
+      "MODEL-049",
+      [
+        "`homepageUrl` is the publisher's product page, or the document's own page",
+      ],
+    ],
+    [
+      "MODEL-067",
+      [
+        "has its printed traditions only when a Starfinder book makes the spell generally available",
+        "it has none, and its text keeps the printed line",
+      ],
+    ],
+    [
+      "MODEL-068",
+      [
+        "can't meet a prerequisite of a permanent option or support anything else permanent, a skill increase included",
+        "It can support another temporary option",
+        "An entry whose text gives no limit has this one",
+        "can't support any option, temporary ones included",
+        "An item's own effects don't set it",
+        "An item that a temporary gain grants is temporary, and so is what it gives",
+        "everything that entity gives is temporary too",
+        "The same holds for the picks of a temporary choice and for the feat in a temporary slot",
+        "the stricter of the two holds",
+        "never blocks or replaces the same permanent one",
+        "a feat held both ways applies once, as the permanent one",
+      ],
+    ],
+    [
+      "MODEL-069",
+      [
+        "An uncommon item it covers is verified, whether picked, bought or found, unless the option that gives the access is itself unverified",
+        "a weapon match with `fromChoice` covers the weapon picked in that choice of the same entity",
+      ],
+    ],
+    [
+      "MODEL-070",
+      [
+        "also applies while its item is stowed or only carried, whatever state its activation asks for",
+        "Where it needs the item invested, it still does",
+        "at any depth, it has no effect, unless that slot's `contentsWork` says otherwise",
+        "the item counts as used the way its activation asks, and a `TERM_KIND_GEAR` term that matches the item itself is met whichever state it lists",
+        "Any other effect's gear term still reads the item's state",
+        "none, `ACTIVATION_PASSIVE` effects and those with `whileStowed` included",
+        "the effects of an item that is invested or an augmentation, without its `ACTIVATION_TOGGLED` ones",
+        "No other item in the slot has an effect",
+        "also while the item with the slot is itself stowed or only carried",
+        "Unset: the rules for stowed items and extradimensional spaces apply",
+        "Each slot further out only takes effects away, at any depth",
+        "an extradimensional space of an item with the field unset, take all of them",
+        "`SLOT_CONTENTS_CONSTANT_EFFECTS` takes all but those it keeps",
+        "any other slot with the field unset, take none",
+      ],
+    ],
+    [
+      "MODEL-072",
+      [
+        "An effect that names the language still grants it, and a choice whose `explicit` list names it offers it",
+      ],
+    ],
+    [
+      "MODEL-073",
+      [
+        "keeps only feats whose prerequisites name that skill and no other skill",
+      ],
+    ],
+    [
+      "MODEL-077",
+      [
+        "the character can have at most this many permanent copies of the feat, picked or granted",
+        "A temporary copy doesn't count against a permanent one",
+        "Unset means the data states no limit",
+        "the feat prints none, or prints one without a fixed number",
+        "allowed only with `repeatable` (`feat_body.max_times_needs_repeatable`)",
+        "at least 2",
+        "a PATCH partial that sets it sets `repeatable` too",
+      ],
+    ],
+  ] as [string, string[]][])("[%s] the requirement says it", (id, tokens) => {
+    expectTokens(requirement(id), tokens);
+  });
 });

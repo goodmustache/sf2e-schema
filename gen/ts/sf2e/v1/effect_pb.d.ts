@@ -62,6 +62,45 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
   toggleId: string;
 
   /**
+   * Set when what the effect gives is held only for a time: what it can't support
+   * meanwhile. Unset means the effect itself sets no limit; what a bought or found
+   * item gives is still limited (RULING-057). An item's own effects don't set it: one
+   * whose text calls what it gives temporary is ACTIVATION_WHILE_EQUIPPED instead, if
+   * its kind can have that value.
+   * Everything a granted entity or a picked one gives is temporary too, an item
+   * included, with the stricter limit where an effect among them sets its own. The
+   * activation still says when the effect applies. Valid only with `grant_entity`,
+   * `grant_proficiency`, `choice_set` and `grant_feat_slot`.
+   *
+   * @generated from field: sf2e.v1.TemporaryLimit temporary = 6;
+   */
+  temporary: TemporaryLimit;
+
+  /**
+   * The effect also applies while its item is stowed or only carried, whatever
+   * state its activation asks for. Where the activation needs the item invested, it
+   * still does. In an extradimensional space of an item, at any depth, the effect
+   * is off, unless that slot's `contents_work` says otherwise. Such an effect has
+   * the gear term for its item's printed usage like any other, and the term's
+   * `states` include ITEM_STATE_CARRIED, which is how a stowed item reads. An item
+   * that is merely within reach isn't covered: it is at ITEM_STATE_ELSEWHERE, where
+   * no effect applies.
+   *
+   * @generated from field: bool while_stowed = 7;
+   */
+  whileStowed: boolean;
+
+  /**
+   * The player makes the effect's choice again during each daily preparations. This
+   * doesn't make the gain temporary. Not set for prepared spells, invested items
+   * and resources that return daily, which other fields describe. Valid only with
+   * `choice_set`, `grant_feat_slot` and `grant_language`.
+   *
+   * @generated from field: bool remade_daily = 8;
+   */
+  remadeDaily: boolean;
+
+  /**
    * @generated from oneof sf2e.v1.Effect.kind
    */
   kind: {
@@ -226,6 +265,12 @@ export declare type Effect = Message<"sf2e.v1.Effect"> & {
      */
     value: ModifySpellcasting;
     case: "modifySpellcasting";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.GrantAccess grant_access = 37;
+     */
+    value: GrantAccess;
+    case: "grantAccess";
   } | { case: undefined; value?: undefined };
 };
 
@@ -874,6 +919,14 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
    * @generated from field: sf2e.v1.SpellcastingRef not_tradition_of = 14;
    */
   notTraditionOf?: SpellcastingRef | undefined;
+
+  /**
+   * Keeps only feats whose prerequisites name this skill and no other skill.
+   * Valid only when `kind` is ENTITY_KIND_FEAT.
+   *
+   * @generated from field: string prerequisite_skill_id = 15;
+   */
+  prerequisiteSkillId: string;
 };
 
 /**
@@ -1053,6 +1106,14 @@ export declare type AttributeBoosts = Message<"sf2e.v1.AttributeBoosts"> & {
    * @generated from field: repeated sf2e.v1.Attribute flaws = 4;
    */
   flaws: Attribute[];
+
+  /**
+   * Attributes that the ancestry's free boosts can't raise. Fixed boosts and boosts from
+   * other sources aren't affected.
+   *
+   * @generated from field: repeated sf2e.v1.Attribute barred_ancestry_boosts = 5;
+   */
+  barredAncestryBoosts: Attribute[];
 };
 
 /**
@@ -1375,7 +1436,7 @@ export declare const SpellcastingRefSchema: GenMessage<SpellcastingRef>;
 export declare type SpellGrant = Message<"sf2e.v1.SpellGrant"> & {
   /**
    * Unset only when no source prints the spell; `note` then names it and `rank` is
-   * set. A spell that Pathfinder Player Core prints is referred to by its id.
+   * set. A spell that only a Pathfinder book prints is referred to by its id.
    *
    * @generated from field: string spell_id = 1;
    */
@@ -2181,11 +2242,35 @@ export declare type ArmorStrength = Message<"sf2e.v1.ArmorStrength"> & {
 export declare const ArmorStrengthSchema: GenMessage<ArmorStrength>;
 
 /**
+ * Gives access to uncommon items: an uncommon item that matches is verified,
+ * whether picked, bought or found, unless the option that gives the access is
+ * itself unverified. Languages and feats aren't covered.
+ *
+ * @generated from message sf2e.v1.GrantAccess
+ */
+export declare type GrantAccess = Message<"sf2e.v1.GrantAccess"> & {
+  /**
+   * An item is covered when it satisfies any of these. A weapon match with
+   * `from_choice` covers the weapon picked in that choice of the same entity.
+   *
+   * @generated from field: repeated sf2e.v1.ItemMatch items = 1;
+   */
+  items: ItemMatch[];
+};
+
+/**
+ * Describes the message sf2e.v1.GrantAccess.
+ * Use `create(GrantAccessSchema)` to create a new message.
+ */
+export declare const GrantAccessSchema: GenMessage<GrantAccess>;
+
+/**
  * When an effect is in force.
  *
  * An item is stowed when it is in a slot of kind SLOT_KIND_STORAGE, of an item or of the body, or in, installed in or
  * built into a stowed item. Its state stays ITEM_STATE_CARRIED. What is in, installed in or built into an item at
  * ITEM_STATE_ELSEWHERE is elsewhere too and not stowed, so none of its effects apply.
+ * `Effect.while_stowed` and `Slot.contents_work` change which effects apply to a stowed item.
  *
  * @generated from enum sf2e.v1.Activation
  */
@@ -2397,6 +2482,39 @@ export enum SpellcastingKind {
  * Describes the enum sf2e.v1.SpellcastingKind.
  */
 export declare const SpellcastingKindSchema: GenEnum<SpellcastingKind>;
+
+/**
+ * What a gain that is held only for a time can't support while it is held.
+ *
+ * @generated from enum sf2e.v1.TemporaryLimit
+ */
+export enum TemporaryLimit {
+  /**
+   * @generated from enum value: TEMPORARY_LIMIT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The gain can't meet a prerequisite of a permanent option or support anything
+   * else permanent, a skill increase included. It can support another temporary
+   * option.
+   *
+   * @generated from enum value: TEMPORARY_LIMIT_PERMANENT_OPTIONS = 1;
+   */
+  PERMANENT_OPTIONS = 1,
+
+  /**
+   * The gain can't support any option, temporary ones included.
+   *
+   * @generated from enum value: TEMPORARY_LIMIT_ANY_OPTION = 2;
+   */
+  ANY_OPTION = 2,
+}
+
+/**
+ * Describes the enum sf2e.v1.TemporaryLimit.
+ */
+export declare const TemporaryLimitSchema: GenEnum<TemporaryLimit>;
 
 /**
  * What a granted item costs the character.

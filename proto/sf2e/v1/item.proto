@@ -539,6 +539,20 @@ message ArmorStats {
       }
     }
   ];
+  // The armor group's entity id.
+  string group_id = 11 [
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Equipment",
+          "Armor",
+          "Armor Specialization Effects"
+        ]
+      }
+    },
+    (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+  ];
 
   option (buf.validate.message).cel = {
     id: "armor_stats.allowed_beside_needs_exclusive"

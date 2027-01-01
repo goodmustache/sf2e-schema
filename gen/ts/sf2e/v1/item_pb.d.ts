@@ -293,6 +293,13 @@ export declare type ArmorStats = Message<"sf2e.v1.ArmorStats"> & {
    * @generated from field: bool exclusive = 10;
    */
   exclusive: boolean;
+
+  /**
+   * The armor group's entity id.
+   *
+   * @generated from field: string group_id = 11;
+   */
+  groupId: string;
 };
 
 /**
