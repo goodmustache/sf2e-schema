@@ -145,6 +145,147 @@ philosophy:
       markdown: Made-up anathema, snuff a lamp in anger.
 ```
 
+## Rituals, actions and materials
+
+These three bodies are entries the player reads. Nothing is computed from them.
+
+### Rituals
+
+A ritual is an entity of kind `ENTITY_KIND_RITUAL` with a `RitualBody`. Of its fields, `rank` and `primaryCheck` are required on a whole entity, because some rituals print no other line.
+
+| Field              | Value                                                                       |
+| ------------------ | --------------------------------------------------------------------------- |
+| `rank`             | The lowest rank the ritual can be cast at, 1 to 10.                         |
+| `cast`             | The printed casting time, an `ACTION_KIND_ACTIVITY` with an `activityText`. |
+| `cost`             | The printed line, a `TextBlock` like the four below.                        |
+| `requirements`     | The printed line.                                                           |
+| `secondaryCasters` | The printed line. It can be more than a number.                             |
+| `primaryCheck`     | The printed line: the skills, and the rank the check needs.                 |
+| `secondaryChecks`  | The printed line.                                                           |
+
+The lines are those of the base version. What heightening changes stays in the entity's text. A ritual has no traditions: the skill of its primary check decides which one it uses.
+
+From `test/fixtures/valid/entity/ritual.yaml`, a made-up ritual:
+
+```yaml
+id: ritual.example
+name: Example
+rarity: RARITY_COMMON
+automation: AUTOMATION_NONE
+traits:
+  - name: example
+text:
+  - origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up example text.
+ritual:
+  rank: 2
+  cast:
+    kind: ACTION_KIND_ACTIVITY
+    activityText: 1 day
+  cost:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up cost, 50 credits of lamp oil.
+  requirements:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up requirement, every lamp is lit.
+  secondaryCasters:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: "2"
+  primaryCheck:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Arcana (expert)
+  secondaryChecks:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Crafting, Society
+```
+
+### Actions
+
+An action is an entity of kind `ENTITY_KIND_ACTION` with an `ActionBody`: a basic or specialty basic action, a skill action, or an exploration or downtime activity. The traits `exploration` and `downtime` tell the last two apart.
+
+| Field               | Value                                                                                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `actionCost`        | The printed icon. Unset when the entry prints no icon, although its text may say how long it takes.                                                                                                   |
+| `skillIds`          | The skills that the heading or the printed Skills line names, each once. It is never a complete list of the skills that can be used. Empty: none is named there, though the text may ask for a check. |
+| `trainedOnly`       | The action needs training in the skill. Allowed only with at least one of `skillIds`, in an override too, so a PATCH that sets it sets `skillIds` too.                                                |
+| `prerequisitesText` | The printed line, a `TextBlock` like the two below.                                                                                                                                                   |
+| `trigger`           | The printed line.                                                                                                                                                                                     |
+| `requirements`      | The printed line.                                                                                                                                                                                     |
+
+From `test/fixtures/valid/entity/action.yaml`, a made-up action:
+
+```yaml
+id: action.example
+name: Example
+rarity: RARITY_COMMON
+automation: AUTOMATION_NONE
+traits:
+  - name: example
+text:
+  - origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up example text.
+action:
+  actionCost:
+    kind: ACTION_KIND_ACTIONS
+    actions: 1
+  skillIds:
+    - skill.example-acrobatics
+  trainedOnly: true
+  prerequisitesText:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up prerequisite, a lamp licence.
+  trigger:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up trigger, a lamp goes out.
+  requirements:
+    origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up requirement, you hold a lamp.
+```
+
+### Precious materials
+
+A precious material for weapons and ammunition is an entity of kind `ENTITY_KIND_MATERIAL` with a `MaterialBody`. Its `grades` has one `MaterialStats` for each printed grade, at least one on a whole entity and each grade once.
+
+| Field                | Value                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `grade`              | The `MaterialGrade`: low, standard or high. It is not an `ItemGrade`. Required.                                 |
+| `level`              | The printed level, 1 or more.                                                                                   |
+| `ammunitionPrice`    | The printed price. Player Core calls it the price of one projectile, and Tech Core reads it as the price of 10. |
+| `weaponPrice`        | The printed price of a weapon, without the part for Bulk.                                                       |
+| `weaponPricePerBulk` | The printed price added for each Bulk of the weapon.                                                            |
+
+A price that isn't printed is unset. Hardness and Hit Points are not stored. A material's id and name leave out "Ammunition".
+
+From `test/fixtures/valid/entity/material.yaml`, a made-up material:
+
+```yaml
+id: material.example
+name: Example
+rarity: RARITY_COMMON
+automation: AUTOMATION_NONE
+traits:
+  - name: example
+text:
+  - origin: TEXT_ORIGIN_ORIGINAL
+    markdown: Made-up example text.
+material:
+  grades:
+    - grade: MATERIAL_GRADE_LOW
+      level: 2
+      ammunitionPrice:
+        credits: 3
+      weaponPrice:
+        credits: 70
+      weaponPricePerBulk:
+        credits: 7
+    - grade: MATERIAL_GRADE_STANDARD
+      level: 11
+      weaponPrice:
+        credits: 9000
+      weaponPricePerBulk:
+        credits: 900
+```
+
 ## Ancestry feat pools
 
 An ancestry feat is a feat entity carrying a trait, and the character may pick ancestry feats from a pool of traits. `AncestryBody.featTraits` lists the traits of the ancestry feats the ancestry offers (the pool starts with them). A versatile heritage (a `HeritageBody` with no `ancestryId`) adds its own `HeritageBody.featTraits`: the character may pick ancestry feats from the ancestry and from the heritage. A `GrantFeatPool` effect adds more: its `traits` name the traits to add, or its `fromChoice` names a `ChoiceSet` of the same entity that picks an ancestry, whose `featTraits` join the pool (Adopted Ancestry). Exactly one of `traits` and `fromChoice` is set.
@@ -632,15 +773,15 @@ A feat that makes an item of its own, such as a shield built from scrap, has its
 
 ### Item choices
 
-A `ChoiceFilter` with `kind` `ENTITY_KIND_ITEM` offers items:
+A `ChoiceFilter` with `kind` `ENTITY_KIND_ITEM` offers items. `minRank` also works with `ENTITY_KIND_SKILL`, and the other two only with items:
 
-| Field     | Offers                                                                          |
-| --------- | ------------------------------------------------------------------------------- |
-| `item`    | Items this `ItemMatch` matches. A weapon match in it has no `fromChoice`.       |
-| `owned`   | The items the character owns, not entries of the rules.                         |
-| `minRank` | Weapons and armor in which the character already has this rank or a higher one. |
+| Field     | Offers                                                                                                                                                                     |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`    | Items this `ItemMatch` matches. A weapon match in it has no `fromChoice`.                                                                                                  |
+| `owned`   | The items the character owns, not entries of the rules.                                                                                                                    |
+| `minRank` | Weapons and armor in which the character already has this rank or a higher one. With skills, the skills it already has at that rank or a higher one, Lore topics included. |
 
-Access to uncommon and rare items isn't checked: a pick of one stands and is flagged as unverified. The exception is `grantAccess`: an uncommon item that one of its `items` matches is verified, whether picked, bought or found, unless the option that gives the access is itself unverified. A rare or unique one stays unverified. Any one of the `items` is enough, and a weapon match with `fromChoice` gives access to the weapon picked in that choice of the same entity. It covers items only, not languages or feats. A filter that names a `rarity` still limits the picks to it ([RULING-012](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-012)).
+Access to uncommon and rare items isn't checked: a pick of one stands and is flagged as unverified. The exception is `grantAccess`: an uncommon item that one of its `items` matches is verified, whether picked, bought or found, unless the option that gives the access is itself unverified. A rare or unique one stays unverified. Any one of the `items` is enough, and a weapon match with `fromChoice` gives access to the weapon picked in that choice of the same entity. It covers items only, not feats or languages. For the languages that an effect lets the player choose, `GrantLanguage.allowsUncommon` does the same. A filter that names a `rarity` still limits the picks to it ([RULING-012](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-012)).
 
 ### Spell and tradition choices
 
@@ -840,11 +981,11 @@ Rules for consumers:
 - **Required oneofs are enforced only by protovalidate.** `buf.validate.oneof.required` (on `Expr.value`, `Predicate.test`, `Effect.kind`, `GrantEntity.source`, `ChoicePreset.value`, `PresetPick.kind`, `ChoiceSet.options`, `Immunity.target`, `GrantPlace.host`, `GrantSlot.target`, `GrantHands.amount` and `SetSize.to`) is reflected in neither the strict JSON Schema nor `fromJson`, so both accept an empty oneof.
 - **Required fields are enforced at one of two levels.** Under explicit presence an unset scalar or enum has no value, so pattern and enum rules never check presence ([MODEL-031 and MODEL-032](specs/data-model.md)).
   - **Field-level** (`buf.validate.field.required`): the fields listed in MODEL-031. protovalidate rejects them unset and the strict JSON Schema lists them under `required`; `fromJson` accepts them missing. Strings without a pattern also carry `min_len: 1`, so an explicit `""` fails.
-  - **Container-only** (protovalidate CEL, not in the JSON Schema's `required`): a whole entity's `name`, `text`, `provenance` (with `sourceId` and `releaseDate`), body, and body fields `ancestry.size`, `class.keyAttributes`, `class.classTrait`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`, `deity.divineAttributes` and `deity.divineSkillIds`. One rule per field checks every item of `ReleaseBundle.entities` (`release_bundle.entity_<field>`) and `Override.entity` when `op` is `OVERRIDE_OP_REPLACE` (`override.replace_entity_<field>`, next to `override.replace_entity_body`). They are not field rules because a PATCH override carries a partial entity with only what its `fieldMask` names: `feat: {level: 2}` under `feat.level`, or `provenance: {page: 3}` under `provenance.page`, is valid.
+  - **Container-only** (protovalidate CEL, not in the JSON Schema's `required`): a whole entity's `name`, `text`, `provenance` (with `sourceId` and `releaseDate`), body, and body fields `ancestry.size`, `class.keyAttributes`, `class.classTrait`, `subclass.classId`, `subclass.subclassKind`, `feat.category`, `skill.attribute`, `deity.divineAttributes`, `deity.divineSkillIds`, `ritual.rank`, `ritual.primaryCheck` and `material.grades`. One rule per field checks every item of `ReleaseBundle.entities` (`release_bundle.entity_<field>`) and `Override.entity` when `op` is `OVERRIDE_OP_REPLACE` (`override.replace_entity_<field>`, next to `override.replace_entity_body`). They are not field rules because a PATCH override carries a partial entity with only what its `fieldMask` names: `feat: {level: 2}` under `feat.level`, or `provenance: {page: 3}` under `provenance.page`, is valid.
   - **PATCH convention.** A PATCH partial needs only `id`. Deeper messages keep their field rules, so a PATCH that sets one (an `ActionCost`, `Bulk`, `WeaponStats`, `ArmorStats`, or a predicate, expr or selector message) carries it complete: under the mask `feat.actionCost.actions` the partial still sets `actionCost.kind`.
 - **`FieldMask` is a plain string** in JSON, with no path check.
 
-The sf2e-data validator (S2) must also check what no generated layer does; the checklist is [S2 validator duties](migration/s2-sf2e-data.md#s2-validator-duties). Seven of the duties shape authored data:
+The sf2e-data validator (S2) must also check what no generated layer does; the checklist is [S2 validator duties](migration/s2-sf2e-data.md#s2-validator-duties). Nine of the duties shape authored data:
 
 - `fieldMask` paths exist on `Entity` and are lowerCamelCase in JSON; a PATCH `fieldMask` path that names a body member (such as `feat.level`) names the target's body member, the same oneof case as the target, otherwise the patch clears the target's body and switches its kind.
 - `Effect.id`, `ChoiceSet.id` and `Effect.toggleId` are each unique within an `effects` list, an entity's or an `ItemVariant`'s. The same toggle id in two of an item's and its variants' lists is the same toggle. So `Ref.choiceId`, `Term.choiceId` and the other choice references are unambiguous (`GrantSpellcasting.id` is scoped differently: see "Reference conventions").
@@ -853,12 +994,14 @@ The sf2e-data validator (S2) must also check what no generated layer does; the c
 - A `GrantSlot` adds no `SLOT_KIND_UPGRADE` slot to a shield (protovalidate checks only the shield's own slots).
 - `GrantPlace.itemId` names an item the character is granted.
 - `GrantPlace.slot` names a slot of that item.
+- `RitualBody.cast` has the kind `ACTION_KIND_ACTIVITY`.
+- Each id in `ActionBody.skillIds` names a skill.
 
 ### Reference closure
 
 The closure is every entity id an entity or override refers to. The tests of the two level-1 bundles (Authoring examples) check exactly this list, and every item must resolve to an entity:
 
-Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellId`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`, `unarmedAttackIds`, `prerequisiteSkillId`
+Entity-id keys: `entityId`, `targetId`, `ancestryId`, `classId`, `conditionId`, `featureIds`, `spellId`, `spellIds`, `traditions`, `traditionId`, `movementId`, `senseId`, `damageTypeId`, `groupId`, `divineSkillIds`, `overrides`, `explicit.ids`, `grantLanguage.fixed`, `groupIds`, `damageTypeIds`, `itemIds`, `hasInstalledIds`, `itemId`, `baseItemId`, `unarmedAttackIds`, `prerequisiteSkillId`, `skillIds`
 
 (`parent.key` means `key` directly inside `parent`; `overrides` is `ConditionBody.overrides`.) In addition:
 
@@ -1089,6 +1232,20 @@ choiceSet:
     matchesChoice: other-choice
 ```
 
+### `choiceSet` (choice-set-skill-min-rank)
+
+From `test/fixtures/valid/effect/choice-set-skill-min-rank.yaml`. It offers only skills in which the character is already trained or better.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+choiceSet:
+  id: example-skill
+  prompt: Choose a skill
+  filter:
+    kind: ENTITY_KIND_SKILL
+    minRank: PROFICIENCY_RANK_TRAINED
+```
+
 ### `grantAccess` (grant-access)
 
 From `test/fixtures/valid/effect/grant-access.yaml`. A pick of an uncommon item that any of these matches is verified ([Item choices](#item-choices)).
@@ -1217,6 +1374,18 @@ grantLanguage:
     - language.example-tongue
   choiceCount:
     constant: 1
+```
+
+### `grantLanguage` (grant-language-uncommon)
+
+From `test/fixtures/valid/effect/grant-language-uncommon.yaml`. With `allowsUncommon`, the chosen languages can be uncommon, and such a pick is allowed and verified, unless the option that gives the languages is itself unverified. Without it, an uncommon pick is flagged as unverified. The field says nothing about rare languages.
+
+```yaml
+activation: ACTIVATION_PASSIVE
+grantLanguage:
+  choiceCount:
+    constant: 2
+  allowsUncommon: true
 ```
 
 ### `grantProficiency` (grant-proficiency)

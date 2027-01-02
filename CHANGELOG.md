@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.0
+
+MINOR: rituals, actions and precious materials as entities, and two gaps in choices. Every new field, enum and message is additive, and existing data stays valid with the same meaning.
+
+- `RitualBody` is a new body, with the member `Entity.ritual` and the kind `ENTITY_KIND_RITUAL`. A whole ritual sets `rank` and `primaryCheck` (MODEL-078).
+- `ActionBody` is a new body, with the member `Entity.action` and the kind `ENTITY_KIND_ACTION`, for basic actions, skill actions, and exploration and downtime activities (MODEL-079).
+- `MaterialBody` is a new body, with the member `Entity.material` and the kind `ENTITY_KIND_MATERIAL`. Its `grades` are `MaterialStats`, each with a `MaterialGrade`, a level and the printed prices, and a whole material has at least one (MODEL-080).
+- `GrantLanguage.allowsUncommon` says that the chosen languages can be uncommon, and such a pick is verified, unless the option that gives the languages is itself unverified (MODEL-081, [RULING-012](https://github.com/goodmustache/telescope/blob/main/docs/rulings.md#ruling-012)).
+- `ChoiceFilter.minRank` also works with `ENTITY_KIND_SKILL`, where it offers only skills the character already has at that rank or a higher one (MODEL-057).
+- The reference closure (MODEL-018) has the key `skillIds`.
+
 ## 0.13.0
 
 MINOR: what the remaining entries of Starfinder Player Core need. Every new field, enum and message is additive, and existing data stays valid with the same meaning.

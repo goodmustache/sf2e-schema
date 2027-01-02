@@ -4,6 +4,9 @@
   "additionalProperties": false,
   "description": "A piece of game content.",
   "properties": {
+    "action": {
+      "$ref": "sf2e.v1.ActionBody.jsonschema.strict.json"
+    },
     "ancestry": {
       "$ref": "sf2e.v1.AncestryBody.jsonschema.strict.json"
     },
@@ -62,6 +65,9 @@
     "language": {
       "$ref": "sf2e.v1.LanguageBody.jsonschema.strict.json"
     },
+    "material": {
+      "$ref": "sf2e.v1.MaterialBody.jsonschema.strict.json"
+    },
     "movement": {
       "$ref": "sf2e.v1.MovementBody.jsonschema.strict.json"
     },
@@ -87,6 +93,9 @@
       ],
       "title": "Rarity",
       "type": "string"
+    },
+    "ritual": {
+      "$ref": "sf2e.v1.RitualBody.jsonschema.strict.json"
     },
     "sense": {
       "$ref": "sf2e.v1.SenseBody.jsonschema.strict.json"

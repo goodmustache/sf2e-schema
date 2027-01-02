@@ -1,0 +1,39 @@
+{
+  "$id": "sf2e.v1.MaterialStats.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What one grade of a precious material costs. Each price is as printed, and\n unset when none is.",
+  "properties": {
+    "ammunitionPrice": {
+      "$ref": "sf2e.v1.Price.jsonschema.strict.json",
+      "description": "As printed. Player Core calls it the price of one projectile, while Tech\n Core reads the same prices as being for 10."
+    },
+    "grade": {
+      "enum": [
+        "MATERIAL_GRADE_LOW",
+        "MATERIAL_GRADE_STANDARD",
+        "MATERIAL_GRADE_HIGH"
+      ],
+      "title": "Material Grade",
+      "type": "string"
+    },
+    "level": {
+      "exclusiveMaximum": 2147483648,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "weaponPrice": {
+      "$ref": "sf2e.v1.Price.jsonschema.strict.json",
+      "description": "Without the part for Bulk."
+    },
+    "weaponPricePerBulk": {
+      "$ref": "sf2e.v1.Price.jsonschema.strict.json",
+      "description": "Added for each Bulk of the weapon."
+    }
+  },
+  "required": [
+    "grade"
+  ],
+  "title": "Material Stats",
+  "type": "object"
+}

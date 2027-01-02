@@ -18,6 +18,9 @@
     }
   },
   "properties": {
+    "action": {
+      "$ref": "sf2e.v1.ActionBody.jsonschema.json"
+    },
     "ancestry": {
       "$ref": "sf2e.v1.AncestryBody.jsonschema.json"
     },
@@ -85,6 +88,9 @@
     "language": {
       "$ref": "sf2e.v1.LanguageBody.jsonschema.json"
     },
+    "material": {
+      "$ref": "sf2e.v1.MaterialBody.jsonschema.json"
+    },
     "movement": {
       "$ref": "sf2e.v1.MovementBody.jsonschema.json"
     },
@@ -119,6 +125,9 @@
         }
       ],
       "title": "Rarity"
+    },
+    "ritual": {
+      "$ref": "sf2e.v1.RitualBody.jsonschema.json"
     },
     "sense": {
       "$ref": "sf2e.v1.SenseBody.jsonschema.json"

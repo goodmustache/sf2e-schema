@@ -50,8 +50,9 @@ message Entity {
   // `release_date`) and the body's required fields (`ancestry.size`,
   // `class.key_attributes`, `class.class_trait`, `subclass.class_id`,
   // `subclass.subclass_kind`, `deity.divine_attributes`,
-  // `deity.divine_skill_ids`, `feat.category`, `skill.attribute`): CEL rules
-  // in bundle.proto and override.proto, so a PATCH partial may set only the
+  // `deity.divine_skill_ids`, `feat.category`, `skill.attribute`,
+  // `ritual.rank`, `ritual.primary_check`, `material.grades`): CEL rules in
+  // bundle.proto and override.proto, so a PATCH partial may set only the
   // fields its mask names.
   oneof body {
     AncestryBody ancestry = 20;
@@ -78,5 +79,8 @@ message Entity {
     DeityBody deity = 40;
     PhilosophyBody philosophy = 41;
     ArmorGroupBody armor_group = 42;
+    RitualBody ritual = 43;
+    ActionBody action = 44;
+    MaterialBody material = 45;
   }
 }

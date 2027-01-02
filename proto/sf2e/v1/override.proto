@@ -23,7 +23,7 @@ message Override {
   option (buf.validate.message).cel = {
     id: "override.replace_entity_body"
     message: "a REPLACE override's entity must set a body"
-    expression: "this.op != 1 || (has(this.entity) && (has(this.entity.ancestry) || has(this.entity.heritage) || has(this.entity.background) || has(this.entity.class) || has(this.entity.subclass) || has(this.entity.class_feature) || has(this.entity.feat) || has(this.entity.skill) || has(this.entity.condition) || has(this.entity.trait) || has(this.entity.progression) || has(this.entity.variant) || has(this.entity.spell) || has(this.entity.language) || has(this.entity.sense) || has(this.entity.movement) || has(this.entity.damage_type) || has(this.entity.weapon_group) || has(this.entity.tradition) || has(this.entity.item) || has(this.entity.deity) || has(this.entity.philosophy) || has(this.entity.armor_group)))"
+    expression: "this.op != 1 || (has(this.entity) && (has(this.entity.ancestry) || has(this.entity.heritage) || has(this.entity.background) || has(this.entity.class) || has(this.entity.subclass) || has(this.entity.class_feature) || has(this.entity.feat) || has(this.entity.skill) || has(this.entity.condition) || has(this.entity.trait) || has(this.entity.progression) || has(this.entity.variant) || has(this.entity.spell) || has(this.entity.language) || has(this.entity.sense) || has(this.entity.movement) || has(this.entity.damage_type) || has(this.entity.weapon_group) || has(this.entity.tradition) || has(this.entity.item) || has(this.entity.deity) || has(this.entity.philosophy) || has(this.entity.armor_group) || has(this.entity.ritual) || has(this.entity.action) || has(this.entity.material)))"
   };
   option (buf.validate.message).cel = {
     id: "override.replace_entity_name"
@@ -94,6 +94,21 @@ message Override {
     id: "override.replace_entity_deity_divine_skill_ids"
     message: "a REPLACE override's entity must set deity.divineSkillIds to at least one skill"
     expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.deity) || size(this.entity.deity.divine_skill_ids) >= 1)"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_ritual_rank"
+    message: "a REPLACE override's entity must set ritual.rank"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.ritual) || has(this.entity.ritual.rank))"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_ritual_primary_check"
+    message: "a REPLACE override's entity must set ritual.primaryCheck"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.ritual) || has(this.entity.ritual.primary_check))"
+  };
+  option (buf.validate.message).cel = {
+    id: "override.replace_entity_material_grades"
+    message: "a REPLACE override's entity must set material.grades to at least one grade"
+    expression: "this.op != 1 || !has(this.entity) || (!has(this.entity.material) || size(this.entity.material.grades) >= 1)"
   };
 
   // The `Entity.id` being changed.

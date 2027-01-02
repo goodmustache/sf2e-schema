@@ -867,7 +867,8 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
   /**
    * Matches spells whose `traditions` contain this tradition id.
    *
-   * `item`, `owned` and `min_rank` are valid only when `kind` is ENTITY_KIND_ITEM.
+   * `item` and `owned` are valid only when `kind` is ENTITY_KIND_ITEM, and
+   * `min_rank` only when it is ENTITY_KIND_ITEM or ENTITY_KIND_SKILL.
    *
    * @generated from field: string tradition_id = 8;
    */
@@ -888,8 +889,8 @@ export declare type ChoiceFilter = Message<"sf2e.v1.ChoiceFilter"> & {
   owned: boolean;
 
   /**
-   * Offers only weapons and armor in which the character already has this rank
-   * or a higher one.
+   * Offers only weapons and armor, or skills (Lore topics included), in which
+   * the character already has this rank or a higher one.
    *
    * @generated from field: sf2e.v1.ProficiencyRank min_rank = 11;
    */
@@ -1185,6 +1186,15 @@ export declare type GrantLanguage = Message<"sf2e.v1.GrantLanguage"> & {
    * @generated from field: sf2e.v1.Expr choice_count = 2;
    */
   choiceCount?: Expr | undefined;
+
+  /**
+   * The chosen languages can be uncommon: such a pick is allowed and verified,
+   * unless the option that gives the languages is itself unverified. Without
+   * allows_uncommon, an uncommon pick is flagged as unverified.
+   *
+   * @generated from field: bool allows_uncommon = 3;
+   */
+  allowsUncommon: boolean;
 };
 
 /**

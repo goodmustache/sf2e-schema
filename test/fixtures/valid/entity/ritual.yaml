@@ -1,0 +1,31 @@
+message: Entity
+value:
+  id: ritual.example
+  name: Example
+  rarity: RARITY_COMMON
+  automation: AUTOMATION_NONE
+  traits:
+    - name: example
+  text:
+    - origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up example text.
+  ritual:
+    rank: 2
+    cast:
+      kind: ACTION_KIND_ACTIVITY
+      activityText: 1 day
+    cost:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up cost, 50 credits of lamp oil.
+    requirements:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Made-up requirement, every lamp is lit.
+    secondaryCasters:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: "2"
+    primaryCheck:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Arcana (expert)
+    secondaryChecks:
+      origin: TEXT_ORIGIN_ORIGINAL
+      markdown: Crafting, Society

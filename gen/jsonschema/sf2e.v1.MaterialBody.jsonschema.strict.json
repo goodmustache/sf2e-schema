@@ -1,0 +1,17 @@
+{
+  "$id": "sf2e.v1.MaterialBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A precious material for weapons and ammunition. Its Hardness and Hit Points\n are not modelled.",
+  "properties": {
+    "grades": {
+      "description": "One for each printed grade. Required on a whole entity (a container rule; see\n Entity.body).",
+      "items": {
+        "$ref": "sf2e.v1.MaterialStats.jsonschema.strict.json"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Material Body",
+  "type": "object"
+}

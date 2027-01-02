@@ -1459,7 +1459,8 @@ message ChoiceFilter {
     },
     (buf.validate.field).string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
   ];
-  // `item`, `owned` and `min_rank` are valid only when `kind` is ENTITY_KIND_ITEM.
+  // `item` and `owned` are valid only when `kind` is ENTITY_KIND_ITEM, and
+  // `min_rank` only when it is ENTITY_KIND_ITEM or ENTITY_KIND_SKILL.
 
   // The items the choice offers.
   ItemMatch item = 9 [
@@ -1489,8 +1490,8 @@ message ChoiceFilter {
       ]
     }
   }];
-  // Offers only weapons and armor in which the character already has this rank
-  // or a higher one.
+  // Offers only weapons and armor, or skills (Lore topics included), in which
+  // the character already has this rank or a higher one.
   ProficiencyRank min_rank = 11 [
     (field_annotations) = {
       rules: {
@@ -1500,6 +1501,26 @@ message ChoiceFilter {
           "Stewards",
           "Peacekeeper",
           "Peacekeeper’s Armory"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Feats",
+          "Assurance"
+        ]
+      }
+    },
+    (field_annotations) = {
+      rules: {
+        book: "Starfinder Player Core"
+        headings: [
+          "Classes",
+          "Witchwarper",
+          "Anchors",
+          "Core Memories"
         ]
       }
     },
@@ -1561,8 +1582,8 @@ message ChoiceFilter {
 
   option (buf.validate.message).cel = {
     id: "choice_filter.item_fields_need_item_kind"
-    message: "item, owned and min_rank are valid only when kind is ENTITY_KIND_ITEM"
-    expression: "!(has(this.item) || this.owned || has(this.min_rank)) || this.kind == 20"
+    message: "item and owned are valid only when kind is ENTITY_KIND_ITEM, and min_rank only when it is ENTITY_KIND_ITEM or ENTITY_KIND_SKILL"
+    expression: "(!(has(this.item) || this.owned) || this.kind == 20) && (!has(this.min_rank) || this.kind in [8, 20])"
   };
   option (buf.validate.message).cel = {
     id: "choice_filter.item_from_choice"
@@ -2038,6 +2059,18 @@ message GrantLanguage {
   };
   repeated string fixed = 1 [(buf.validate.field).repeated.items.string.pattern = "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"];
   Expr choice_count = 2;
+  // The chosen languages can be uncommon: such a pick is allowed and verified,
+  // unless the option that gives the languages is itself unverified. Without
+  // allows_uncommon, an uncommon pick is flagged as unverified.
+  bool allows_uncommon = 3 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Feats",
+        "Multilingual"
+      ]
+    }
+  }];
 }
 
 // A tracked resource.

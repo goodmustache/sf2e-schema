@@ -1,0 +1,36 @@
+{
+  "$id": "sf2e.v1.RitualBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A ritual. The lines below are those of the base version; what heightening\n changes is in the entity's text. A ritual has no traditions: the skill of its\n primary check decides which one it uses.",
+  "properties": {
+    "cast": {
+      "$ref": "sf2e.v1.ActionCost.jsonschema.strict.json",
+      "description": "The printed casting time, an ACTION_KIND_ACTIVITY such as \"1 day\"."
+    },
+    "cost": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+    },
+    "primaryCheck": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json",
+      "description": "Required on a whole entity (a container rule; see Entity.body)."
+    },
+    "rank": {
+      "description": "The lowest rank the ritual can be cast at. Required on a whole entity (a\n container rule; see Entity.body).",
+      "maximum": 10,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "requirements": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+    },
+    "secondaryCasters": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+    },
+    "secondaryChecks": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+    }
+  },
+  "title": "Ritual Body",
+  "type": "object"
+}

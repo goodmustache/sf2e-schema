@@ -34,7 +34,10 @@
         "ENTITY_KIND_ITEM",
         "ENTITY_KIND_DEITY",
         "ENTITY_KIND_PHILOSOPHY",
-        "ENTITY_KIND_ARMOR_GROUP"
+        "ENTITY_KIND_ARMOR_GROUP",
+        "ENTITY_KIND_RITUAL",
+        "ENTITY_KIND_ACTION",
+        "ENTITY_KIND_MATERIAL"
       ],
       "title": "Entity Kind",
       "type": "string"

@@ -571,6 +571,21 @@ export enum EntityKind {
    * @generated from enum value: ENTITY_KIND_ARMOR_GROUP = 23;
    */
   ARMOR_GROUP = 23,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_RITUAL = 24;
+   */
+  RITUAL = 24,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_ACTION = 25;
+   */
+  ACTION = 25,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_MATERIAL = 26;
+   */
+  MATERIAL = 26,
 }
 
 /**
@@ -704,6 +719,38 @@ export enum ItemGrade {
  * Describes the enum sf2e.v1.ItemGrade.
  */
 export declare const ItemGradeSchema: GenEnum<ItemGrade>;
+
+/**
+ * The grade of a precious material. A separate scale from `ItemGrade`.
+ *
+ * @generated from enum sf2e.v1.MaterialGrade
+ */
+export enum MaterialGrade {
+  /**
+   * @generated from enum value: MATERIAL_GRADE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: MATERIAL_GRADE_LOW = 1;
+   */
+  LOW = 1,
+
+  /**
+   * @generated from enum value: MATERIAL_GRADE_STANDARD = 2;
+   */
+  STANDARD = 2,
+
+  /**
+   * @generated from enum value: MATERIAL_GRADE_HIGH = 3;
+   */
+  HIGH = 3,
+}
+
+/**
+ * Describes the enum sf2e.v1.MaterialGrade.
+ */
+export declare const MaterialGradeSchema: GenEnum<MaterialGrade>;
 
 /**
  * What an action costs to use.

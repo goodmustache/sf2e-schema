@@ -1,0 +1,70 @@
+{
+  "$id": "sf2e.v1.MaterialStats.jsonschema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What one grade of a precious material costs. Each price is as printed, and\n unset when none is.",
+  "patternProperties": {
+    "^(ammunition_price)$": {
+      "$ref": "sf2e.v1.Price.jsonschema.json",
+      "description": "As printed. Player Core calls it the price of one projectile, while Tech\n Core reads the same prices as being for 10."
+    },
+    "^(weapon_price)$": {
+      "$ref": "sf2e.v1.Price.jsonschema.json",
+      "description": "Without the part for Bulk."
+    },
+    "^(weapon_price_per_bulk)$": {
+      "$ref": "sf2e.v1.Price.jsonschema.json",
+      "description": "Added for each Bulk of the weapon."
+    }
+  },
+  "properties": {
+    "ammunitionPrice": {
+      "$ref": "sf2e.v1.Price.jsonschema.json",
+      "description": "As printed. Player Core calls it the price of one projectile, while Tech\n Core reads the same prices as being for 10."
+    },
+    "grade": {
+      "anyOf": [
+        {
+          "enum": [
+            "MATERIAL_GRADE_LOW",
+            "MATERIAL_GRADE_STANDARD",
+            "MATERIAL_GRADE_HIGH"
+          ],
+          "type": "string"
+        },
+        {
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "title": "Material Grade"
+    },
+    "level": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "pattern": "^-?[0-9]+$",
+          "type": "string"
+        }
+      ]
+    },
+    "weaponPrice": {
+      "$ref": "sf2e.v1.Price.jsonschema.json",
+      "description": "Without the part for Bulk."
+    },
+    "weaponPricePerBulk": {
+      "$ref": "sf2e.v1.Price.jsonschema.json",
+      "description": "Added for each Bulk of the weapon."
+    }
+  },
+  "required": [
+    "grade"
+  ],
+  "title": "Material Stats",
+  "type": "object"
+}

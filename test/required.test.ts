@@ -93,6 +93,10 @@ const TABLE = [
   "SkillBody.attribute",
   "DeityBody.divineAttributes",
   "DeityBody.divineSkillIds",
+  "RitualBody.rank",
+  "RitualBody.primaryCheck",
+  "MaterialBody.grades",
+  "MaterialStats.grade",
   "FeatSlot.category",
   "MaxRankAtLevel.rank",
   "ActionCost.kind",
@@ -156,6 +160,11 @@ const BODIES: Record<string, Obj> = {
     divineAttributes: ["ATTRIBUTE_CONSTITUTION", "ATTRIBUTE_CHARISMA"],
     divineSkillIds: ["skill.example"],
   },
+  ritual: {
+    rank: 2,
+    primaryCheck: { origin: "TEXT_ORIGIN_ORIGINAL", markdown: "Arcana" },
+  },
+  material: { grades: [{ grade: "MATERIAL_GRADE_LOW" }] },
 };
 const CONTAINER: Record<
   string,
@@ -189,7 +198,7 @@ const CONTAINER: Record<
   ...Object.fromEntries(
     Object.entries(BODIES).flatMap(([body, fields]) =>
       Object.keys(fields).map((k) => [
-        `${{ ancestry: "AncestryBody", class: "ClassBody", subclass: "SubclassBody", feat: "FeatBody", skill: "SkillBody", deity: "DeityBody" }[body]}.${k}`,
+        `${{ ancestry: "AncestryBody", class: "ClassBody", subclass: "SubclassBody", feat: "FeatBody", skill: "SkillBody", deity: "DeityBody", ritual: "RitualBody", material: "MaterialBody" }[body]}.${k}`,
         {
           rule: `${body}_${k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
           body,
@@ -364,6 +373,10 @@ const REQUIRED: Record<string, { sample: Obj; required: string[] }> = {
   ArmorStats: {
     sample: { category: "ARMOR_CATEGORY_LIGHT" },
     required: ["category"],
+  },
+  MaterialStats: {
+    sample: { grade: "MATERIAL_GRADE_LOW" },
+    required: ["grade"],
   },
   ItemVariant: {
     sample: { grade: "ITEM_GRADE_COMMERCIAL" },

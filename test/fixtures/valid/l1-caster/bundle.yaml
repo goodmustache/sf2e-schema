@@ -1,6 +1,6 @@
 message: ReleaseBundle
 value:
-  schemaVersion: 0.13.0
+  schemaVersion: 0.14.0
   source:
     id: example-source
     title: Example Source

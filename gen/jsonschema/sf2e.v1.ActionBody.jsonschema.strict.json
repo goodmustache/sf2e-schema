@@ -1,0 +1,36 @@
+{
+  "$id": "sf2e.v1.ActionBody.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An action or activity with its own entry: a basic action, a skill action, or an\n exploration or downtime activity, which its traits tell apart.",
+  "properties": {
+    "actionCost": {
+      "$ref": "sf2e.v1.ActionCost.jsonschema.strict.json",
+      "description": "Unset: the entry prints no icon; its text may say how long it takes."
+    },
+    "prerequisitesText": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json",
+      "description": "The prerequisites as printed."
+    },
+    "requirements": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+    },
+    "skillIds": {
+      "description": "The skills that the heading or the \"Skills\" line names; the text says when\n each applies. Never a complete list. Empty: none is named there, though the\n text may ask for a check.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "trainedOnly": {
+      "description": "The action needs training in the skill. Valid only with `skill_ids`.",
+      "type": "boolean"
+    },
+    "trigger": {
+      "$ref": "sf2e.v1.TextBlock.jsonschema.strict.json"
+    }
+  },
+  "title": "Action Body",
+  "type": "object"
+}
