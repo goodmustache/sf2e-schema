@@ -9,7 +9,7 @@ import type { Message } from "@bufbuild/protobuf";
 import type { Provenance, Rarity, Trait } from "./common_pb.js";
 import type { TextBlock } from "./text_pb.js";
 import type { Effect } from "./effect_pb.js";
-import type { AncestryBody, ArmorGroupBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, DeityBody, FeatBody, HeritageBody, LanguageBody, MovementBody, PhilosophyBody, ProgressionBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
+import type { ActionBody, AncestryBody, ArmorGroupBody, BackgroundBody, ClassBody, ClassFeatureBody, ConditionBody, DamageTypeBody, DeityBody, FeatBody, HeritageBody, LanguageBody, MaterialBody, MovementBody, PhilosophyBody, ProgressionBody, RitualBody, SenseBody, SkillBody, SpellBody, SubclassBody, TraditionBody, TraitBody, VariantBody, WeaponGroupBody } from "./bodies_pb.js";
 import type { ItemBody } from "./item_pb.js";
 
 /**
@@ -75,8 +75,9 @@ export declare type Entity = Message<"sf2e.v1.Entity"> & {
    * `release_date`) and the body's required fields (`ancestry.size`,
    * `class.key_attributes`, `class.class_trait`, `subclass.class_id`,
    * `subclass.subclass_kind`, `deity.divine_attributes`,
-   * `deity.divine_skill_ids`, `feat.category`, `skill.attribute`): CEL rules
-   * in bundle.proto and override.proto, so a PATCH partial may set only the
+   * `deity.divine_skill_ids`, `feat.category`, `skill.attribute`,
+   * `ritual.rank`, `ritual.primary_check`, `material.grades`): CEL rules in
+   * bundle.proto and override.proto, so a PATCH partial may set only the
    * fields its mask names.
    *
    * @generated from oneof sf2e.v1.Entity.body
@@ -221,6 +222,24 @@ export declare type Entity = Message<"sf2e.v1.Entity"> & {
      */
     value: ArmorGroupBody;
     case: "armorGroup";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.RitualBody ritual = 43;
+     */
+    value: RitualBody;
+    case: "ritual";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.ActionBody action = 44;
+     */
+    value: ActionBody;
+    case: "action";
+  } | {
+    /**
+     * @generated from field: sf2e.v1.MaterialBody material = 45;
+     */
+    value: MaterialBody;
+    case: "material";
   } | { case: undefined; value?: undefined };
 };
 

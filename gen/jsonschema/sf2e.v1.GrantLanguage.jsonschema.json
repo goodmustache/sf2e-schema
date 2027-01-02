@@ -4,11 +4,19 @@
   "additionalProperties": false,
   "description": "Grants languages.\n The number of additional languages can depend on the Intelligence modifier.",
   "patternProperties": {
+    "^(allows_uncommon)$": {
+      "description": "The chosen languages can be uncommon: such a pick is allowed and verified,\n unless the option that gives the languages is itself unverified. Without\n allows_uncommon, an uncommon pick is flagged as unverified.",
+      "type": "boolean"
+    },
     "^(choice_count)$": {
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     }
   },
   "properties": {
+    "allowsUncommon": {
+      "description": "The chosen languages can be uncommon: such a pick is allowed and verified,\n unless the option that gives the languages is itself unverified. Without\n allows_uncommon, an uncommon pick is flagged as unverified.",
+      "type": "boolean"
+    },
     "choiceCount": {
       "$ref": "sf2e.v1.Expr.jsonschema.json"
     },

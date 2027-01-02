@@ -249,6 +249,9 @@ enum EntityKind {
   ENTITY_KIND_DEITY = 21;
   ENTITY_KIND_PHILOSOPHY = 22;
   ENTITY_KIND_ARMOR_GROUP = 23;
+  ENTITY_KIND_RITUAL = 24;
+  ENTITY_KIND_ACTION = 25;
+  ENTITY_KIND_MATERIAL = 26;
 }
 
 // The proficiency category of a weapon.
@@ -322,6 +325,23 @@ enum ItemGrade {
   ITEM_GRADE_ELITE = 5;
   ITEM_GRADE_ULTIMATE = 6;
   ITEM_GRADE_PARAGON = 7;
+}
+
+// The grade of a precious material. A separate scale from `ItemGrade`.
+enum MaterialGrade {
+  option (enum_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Precious Ammunition & Weapons"
+      ]
+    }
+  };
+  MATERIAL_GRADE_UNSPECIFIED = 0;
+  MATERIAL_GRADE_LOW = 1;
+  MATERIAL_GRADE_STANDARD = 2;
+  MATERIAL_GRADE_HIGH = 3;
 }
 
 // What an action costs to use.

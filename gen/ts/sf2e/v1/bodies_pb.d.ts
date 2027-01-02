@@ -6,7 +6,7 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { ActionCost, Attribute, FeatCategory, Price, ProficiencyRank, Size } from "./common_pb.js";
+import type { ActionCost, Attribute, FeatCategory, MaterialGrade, Price, ProficiencyRank, Size } from "./common_pb.js";
 import type { Expr } from "./expr_pb.js";
 import type { Predicate } from "./predicate_pb.js";
 import type { TextBlock } from "./text_pb.js";
@@ -801,6 +801,185 @@ export declare type PhilosophyBody = Message<"sf2e.v1.PhilosophyBody"> & {
  * Use `create(PhilosophyBodySchema)` to create a new message.
  */
 export declare const PhilosophyBodySchema: GenMessage<PhilosophyBody>;
+
+/**
+ * A ritual. The lines below are those of the base version; what heightening
+ * changes is in the entity's text. A ritual has no traditions: the skill of its
+ * primary check decides which one it uses.
+ *
+ * @generated from message sf2e.v1.RitualBody
+ */
+export declare type RitualBody = Message<"sf2e.v1.RitualBody"> & {
+  /**
+   * The lowest rank the ritual can be cast at. Required on a whole entity (a
+   * container rule; see Entity.body).
+   *
+   * @generated from field: int32 rank = 1;
+   */
+  rank: number;
+
+  /**
+   * The printed casting time, an ACTION_KIND_ACTIVITY such as "1 day".
+   *
+   * @generated from field: sf2e.v1.ActionCost cast = 2;
+   */
+  cast?: ActionCost | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.TextBlock cost = 3;
+   */
+  cost?: TextBlock | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.TextBlock requirements = 4;
+   */
+  requirements?: TextBlock | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.TextBlock secondary_casters = 5;
+   */
+  secondaryCasters?: TextBlock | undefined;
+
+  /**
+   * Required on a whole entity (a container rule; see Entity.body).
+   *
+   * @generated from field: sf2e.v1.TextBlock primary_check = 6;
+   */
+  primaryCheck?: TextBlock | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.TextBlock secondary_checks = 7;
+   */
+  secondaryChecks?: TextBlock | undefined;
+};
+
+/**
+ * Describes the message sf2e.v1.RitualBody.
+ * Use `create(RitualBodySchema)` to create a new message.
+ */
+export declare const RitualBodySchema: GenMessage<RitualBody>;
+
+/**
+ * An action or activity with its own entry: a basic action, a skill action, or an
+ * exploration or downtime activity, which its traits tell apart.
+ *
+ * @generated from message sf2e.v1.ActionBody
+ */
+export declare type ActionBody = Message<"sf2e.v1.ActionBody"> & {
+  /**
+   * Unset: the entry prints no icon; its text may say how long it takes.
+   *
+   * @generated from field: sf2e.v1.ActionCost action_cost = 1;
+   */
+  actionCost?: ActionCost | undefined;
+
+  /**
+   * The skills that the heading or the "Skills" line names; the text says when
+   * each applies. Never a complete list. Empty: none is named there, though the
+   * text may ask for a check.
+   *
+   * @generated from field: repeated string skill_ids = 2;
+   */
+  skillIds: string[];
+
+  /**
+   * The action needs training in the skill. Valid only with `skill_ids`.
+   *
+   * @generated from field: bool trained_only = 3;
+   */
+  trainedOnly: boolean;
+
+  /**
+   * The prerequisites as printed.
+   *
+   * @generated from field: sf2e.v1.TextBlock prerequisites_text = 4;
+   */
+  prerequisitesText?: TextBlock | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.TextBlock trigger = 5;
+   */
+  trigger?: TextBlock | undefined;
+
+  /**
+   * @generated from field: sf2e.v1.TextBlock requirements = 6;
+   */
+  requirements?: TextBlock | undefined;
+};
+
+/**
+ * Describes the message sf2e.v1.ActionBody.
+ * Use `create(ActionBodySchema)` to create a new message.
+ */
+export declare const ActionBodySchema: GenMessage<ActionBody>;
+
+/**
+ * What one grade of a precious material costs. Each price is as printed, and
+ * unset when none is.
+ *
+ * @generated from message sf2e.v1.MaterialStats
+ */
+export declare type MaterialStats = Message<"sf2e.v1.MaterialStats"> & {
+  /**
+   * @generated from field: sf2e.v1.MaterialGrade grade = 1;
+   */
+  grade: MaterialGrade;
+
+  /**
+   * @generated from field: int32 level = 2;
+   */
+  level: number;
+
+  /**
+   * As printed. Player Core calls it the price of one projectile, while Tech
+   * Core reads the same prices as being for 10.
+   *
+   * @generated from field: sf2e.v1.Price ammunition_price = 3;
+   */
+  ammunitionPrice?: Price | undefined;
+
+  /**
+   * Without the part for Bulk.
+   *
+   * @generated from field: sf2e.v1.Price weapon_price = 4;
+   */
+  weaponPrice?: Price | undefined;
+
+  /**
+   * Added for each Bulk of the weapon.
+   *
+   * @generated from field: sf2e.v1.Price weapon_price_per_bulk = 5;
+   */
+  weaponPricePerBulk?: Price | undefined;
+};
+
+/**
+ * Describes the message sf2e.v1.MaterialStats.
+ * Use `create(MaterialStatsSchema)` to create a new message.
+ */
+export declare const MaterialStatsSchema: GenMessage<MaterialStats>;
+
+/**
+ * A precious material for weapons and ammunition. Its Hardness and Hit Points
+ * are not modelled.
+ *
+ * @generated from message sf2e.v1.MaterialBody
+ */
+export declare type MaterialBody = Message<"sf2e.v1.MaterialBody"> & {
+  /**
+   * One for each printed grade. Required on a whole entity (a container rule; see
+   * Entity.body).
+   *
+   * @generated from field: repeated sf2e.v1.MaterialStats grades = 1;
+   */
+  grades: MaterialStats[];
+};
+
+/**
+ * Describes the message sf2e.v1.MaterialBody.
+ * Use `create(MaterialBodySchema)` to create a new message.
+ */
+export declare const MaterialBodySchema: GenMessage<MaterialBody>;
 
 /**
  * How a deity sanctifies its devotees.

@@ -1178,3 +1178,208 @@ message PhilosophyBody {
     }
   }];
 }
+
+// A ritual. The lines below are those of the base version; what heightening
+// changes is in the entity's text. A ritual has no traditions: the skill of its
+// primary check decides which one it uses.
+message RitualBody {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Rituals"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Rituals",
+        "Casting Rituals"
+      ]
+    }
+  };
+  // The lowest rank the ritual can be cast at. Required on a whole entity (a
+  // container rule; see Entity.body).
+  int32 rank = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 10
+  }];
+  // The printed casting time, an ACTION_KIND_ACTIVITY such as "1 day".
+  ActionCost cast = 2;
+  TextBlock cost = 3 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Rituals",
+        "Casting Rituals",
+        "Cost"
+      ]
+    }
+  }];
+  TextBlock requirements = 4;
+  TextBlock secondary_casters = 5 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Rituals",
+        "Casting Rituals",
+        "Secondary Casters"
+      ]
+    }
+  }];
+  // Required on a whole entity (a container rule; see Entity.body).
+  TextBlock primary_check = 6 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Rituals",
+        "Casting Rituals",
+        "Checks"
+      ]
+    }
+  }];
+  TextBlock secondary_checks = 7 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Spells",
+        "Rituals",
+        "Casting Rituals",
+        "Checks",
+        "Secondary Checks"
+      ]
+    }
+  }];
+}
+
+// An action or activity with its own entry: a basic action, a skill action, or an
+// exploration or downtime activity, which its traits tell apart.
+message ActionBody {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Actions",
+        "Basic Actions"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Skills",
+        "Skill Actions"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Exploration Mode",
+        "Exploration Activities"
+      ]
+    }
+  };
+  option (buf.validate.message).cel = {
+    id: "action_body.trained_only_needs_skill"
+    message: "trained_only needs at least one entry in skill_ids"
+    expression: "!this.trained_only || size(this.skill_ids) > 0"
+  };
+  // Unset: the entry prints no icon; its text may say how long it takes.
+  ActionCost action_cost = 1;
+  // The skills that the heading or the "Skills" line names; the text says when
+  // each applies. Never a complete list. Empty: none is named there, though the
+  // text may ask for a check.
+  repeated string skill_ids = 2 [(buf.validate.field).repeated = {
+    unique: true
+    items: {
+      string: {pattern: "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"}
+    }
+  }];
+  // The action needs training in the skill. Valid only with `skill_ids`.
+  bool trained_only = 3 [(field_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Skills",
+        "Skill Actions"
+      ]
+    }
+  }];
+  // The prerequisites as printed.
+  TextBlock prerequisites_text = 4;
+  TextBlock trigger = 5;
+  TextBlock requirements = 6;
+}
+
+// What one grade of a precious material costs. Each price is as printed, and
+// unset when none is.
+message MaterialStats {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Precious Ammunition & Weapons"
+      ]
+    }
+  };
+  MaterialGrade grade = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  int32 level = 2 [(buf.validate.field).int32.gte = 1];
+  // As printed. Player Core calls it the price of one projectile, while Tech
+  // Core reads the same prices as being for 10.
+  Price ammunition_price = 3;
+  // Without the part for Bulk.
+  Price weapon_price = 4;
+  // Added for each Bulk of the weapon.
+  Price weapon_price_per_bulk = 5;
+}
+
+// A precious material for weapons and ammunition. Its Hardness and Hit Points
+// are not modelled.
+message MaterialBody {
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Equipment",
+        "Precious Ammunition & Weapons"
+      ]
+    }
+  };
+  option (message_annotations) = {
+    rules: {
+      book: "Starfinder Player Core"
+      headings: [
+        "Playing the Game",
+        "Damage Types",
+        "Precious Materials"
+      ]
+    }
+  };
+  option (buf.validate.message).cel = {
+    id: "material_body.grades_unique"
+    message: "a material lists each grade once"
+    expression: "this.grades.map(g, g.grade).unique()"
+  };
+  // One for each printed grade. Required on a whole entity (a container rule; see
+  // Entity.body).
+  repeated MaterialStats grades = 1;
+}

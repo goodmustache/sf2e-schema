@@ -53,4 +53,6 @@ The generated layers do not check these, so the sf2e-data validator must:
 - check a `GrantSlot` adds no `SLOT_KIND_UPGRADE` slot to a shield (protovalidate checks only the shield's own slots, with `item_body.shield_upgrade_slot`);
 - check `GrantPlace.itemId` names an item the character is granted;
 - check `GrantPlace.slot` names a slot of that item;
+- check that `RitualBody.cast` has the kind `ACTION_KIND_ACTIVITY`;
+- check that each id in `ActionBody.skillIds` names a skill;
 - check every referenced entity id resolves (see "Validation layers" in [../model.md](../model.md)), and that `provenance.sourceId` equals the bundle's `source.id`.

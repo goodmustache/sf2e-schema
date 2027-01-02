@@ -37,7 +37,7 @@
           "type": "integer"
         }
       ],
-      "description": "Offers only weapons and armor in which the character already has this rank\n or a higher one.",
+      "description": "Offers only weapons and armor, or skills (Lore topics included), in which\n the character already has this rank or a higher one.",
       "title": "Proficiency Rank"
     },
     "^(not_tradition_of)$": {
@@ -110,12 +110,15 @@
             "ENTITY_KIND_ITEM",
             "ENTITY_KIND_DEITY",
             "ENTITY_KIND_PHILOSOPHY",
-            "ENTITY_KIND_ARMOR_GROUP"
+            "ENTITY_KIND_ARMOR_GROUP",
+            "ENTITY_KIND_RITUAL",
+            "ENTITY_KIND_ACTION",
+            "ENTITY_KIND_MATERIAL"
           ],
           "type": "string"
         },
         {
-          "maximum": 23,
+          "maximum": 26,
           "minimum": 1,
           "type": "integer"
         }
@@ -149,7 +152,7 @@
           "type": "integer"
         }
       ],
-      "description": "Offers only weapons and armor in which the character already has this rank\n or a higher one.",
+      "description": "Offers only weapons and armor, or skills (Lore topics included), in which\n the character already has this rank or a higher one.",
       "title": "Proficiency Rank"
     },
     "notTraditionOf": {

@@ -360,6 +360,7 @@ describe("entity", () => {
       "ProgressionBody.unarmedAttackIds",
       "ArmorStats.groupId",
       "ChoiceFilter.prerequisiteSkillId",
+      "ActionBody.skillIds",
       "Reprint.id",
       "Provenance.printedIn",
     ])
@@ -555,6 +556,7 @@ const CLOSURE_KEYS = [
   "baseItemId",
   "unarmedAttackIds",
   "prerequisiteSkillId",
+  "skillIds",
 ];
 const CLOSURE_KEY_SET = new Set(CLOSURE_KEYS);
 // Id-shaped keys that name something local to an entity (or a source), not an entity.
@@ -1605,6 +1607,16 @@ describe("gear references in the closure (MODEL-018)", () => {
       withEffect({
         choiceSet: { filter: { prerequisiteSkillId: "skill.missing" } },
       }),
+    ],
+    [
+      "ActionBody.skillIds",
+      "skill.missing",
+      (b) => {
+        b.entities.push({
+          id: "action.example",
+          action: { skillIds: ["skill.missing"] },
+        });
+      },
     ],
   ];
   it.each(ids)(
@@ -2723,6 +2735,8 @@ describe("deities, sanctification and has-kind terms (MODEL-040, MODEL-041, MODE
       "attribute-boosts-barred",
       "choice-set-prerequisite-skill",
       "choice-set-remade-daily",
+      "choice-set-skill-min-rank",
+      "grant-language-uncommon",
       "grant-access",
       "grant-entity-temporary",
       "grant-feat-slot-temporary",
@@ -4351,6 +4365,37 @@ const MATCH_RULES: Record<string, string[]> = {
   ],
   "ChoiceFilter.min_rank": [
     "Absalom Station: Center of the Galaxy › Factions › Stewards › Peacekeeper › Peacekeeper’s Armory",
+    "Player Core › Feats › Assurance",
+    "Player Core › Classes › Witchwarper › Anchors › Core Memories",
+  ],
+  "GrantLanguage.allows_uncommon": ["Player Core › Feats › Multilingual"],
+  RitualBody: [
+    "Player Core › Spells › Rituals",
+    "Player Core › Spells › Rituals › Casting Rituals",
+  ],
+  "RitualBody.cost": [
+    "Player Core › Spells › Rituals › Casting Rituals › Cost",
+  ],
+  "RitualBody.secondary_casters": [
+    "Player Core › Spells › Rituals › Casting Rituals › Secondary Casters",
+  ],
+  "RitualBody.primary_check": [
+    "Player Core › Spells › Rituals › Casting Rituals › Checks",
+  ],
+  "RitualBody.secondary_checks": [
+    "Player Core › Spells › Rituals › Casting Rituals › Checks › Secondary Checks",
+  ],
+  ActionBody: [
+    "Player Core › Playing the Game › Actions › Basic Actions",
+    "Player Core › Skills › Skill Actions",
+    "Player Core › Playing the Game › Exploration Mode › Exploration Activities",
+  ],
+  "ActionBody.trained_only": ["Player Core › Skills › Skill Actions"],
+  MaterialGrade: ["Player Core › Equipment › Precious Ammunition & Weapons"],
+  MaterialStats: ["Player Core › Equipment › Precious Ammunition & Weapons"],
+  MaterialBody: [
+    "Player Core › Equipment › Precious Ammunition & Weapons",
+    "Player Core › Playing the Game › Damage Types › Precious Materials",
   ],
   GrantSlot: [
     "GM Core › Building Games › Variant Rules › Automatic Bonus Progression › Special Class Features › Upgrade Slots",
@@ -4588,6 +4633,7 @@ const REQUIREMENT_RULINGS: Record<string, string[]> = {
   "MODEL-072": ["072", "081"],
   "MODEL-073": ["087"],
   "MODEL-074": ["082"],
+  "MODEL-081": ["012"],
 };
 
 describe("rules citations (MODEL-033)", async () => {
@@ -5255,6 +5301,32 @@ describe("book text carries its origin (MODEL-050)", () => {
       );
     }
   });
+
+  it.each([
+    ["RitualBody", "cost", "cost"],
+    ["RitualBody", "requirements", "requirements"],
+    ["RitualBody", "secondaryCasters", "secondary_casters"],
+    ["RitualBody", "primaryCheck", "primary_check"],
+    ["RitualBody", "secondaryChecks", "secondary_checks"],
+    ["ActionBody", "prerequisitesText", "prerequisites_text"],
+    ["ActionBody", "trigger", "trigger"],
+    ["ActionBody", "requirements", "requirements"],
+  ])(
+    "[MODEL-050] %s.%s is a TextBlock that needs an origin",
+    async (message, field, proto) => {
+      const text = { origin: "TEXT_ORIGIN_ORIGINAL", markdown: "x" };
+      expect(
+        protovalidateViolations(await messageSchema(message), {
+          [field]: text,
+        }),
+      ).toEqual([]);
+      await expectOneViolation(
+        message,
+        { [field]: { markdown: "x" } },
+        `${proto}.origin`,
+      );
+    },
+  );
 
   it("[MODEL-050] Note.text is a TextBlock that needs an origin", async () => {
     const ok = { origin: "TEXT_ORIGIN_ORIGINAL", markdown: "x" };
@@ -8453,7 +8525,7 @@ describe("temporary gains, access, stowed exceptions, armor groups, reprints, da
     provenance: { sourceId: "example", releaseDate: "2026-01-01" },
   };
   const bundle = (e: Obj) => ({
-    schemaVersion: "0.13.0",
+    schemaVersion: "0.14.0",
     source: {
       id: "example",
       title: "Example",
@@ -8759,5 +8831,230 @@ describe("temporary gains, access, stowed exceptions, armor groups, reprints, da
     ],
   ] as [string, string[]][])("[%s] the requirement says it", (id, tokens) => {
     expectTokens(requirement(id), tokens);
+  });
+});
+
+describe("rituals [MODEL-078], actions [MODEL-079], precious materials [MODEL-080] and uncommon languages [MODEL-081]", () => {
+  const violations = async (message: string, value: unknown) =>
+    protovalidateViolations(await messageSchema(message), value);
+  const values = async (name: string) =>
+    Object.fromEntries(
+      (await enumSchema(name)).values.map((v) => [v.name, v.number]),
+    );
+
+  it.each([
+    [
+      "MODEL-078",
+      "RitualBody",
+      {
+        rank: 1,
+        cast: 2,
+        cost: 3,
+        requirements: 4,
+        secondary_casters: 5,
+        primary_check: 6,
+        secondary_checks: 7,
+      },
+    ],
+    [
+      "MODEL-079",
+      "ActionBody",
+      {
+        action_cost: 1,
+        skill_ids: 2,
+        trained_only: 3,
+        prerequisites_text: 4,
+        trigger: 5,
+        requirements: 6,
+      },
+    ],
+    [
+      "MODEL-080",
+      "MaterialStats",
+      {
+        grade: 1,
+        level: 2,
+        ammunition_price: 3,
+        weapon_price: 4,
+        weapon_price_per_bulk: 5,
+      },
+    ],
+    ["MODEL-080", "MaterialBody", { grades: 1 }],
+    [
+      "MODEL-081",
+      "GrantLanguage",
+      { fixed: 1, choice_count: 2, allows_uncommon: 3 },
+    ],
+  ] as [string, string, Record<string, number>][])(
+    "[%s] %s has exactly its published fields",
+    async (_id, message, want) => {
+      const { fields } = await messageSchema(message);
+      expect(Object.fromEntries(fields.map((f) => [f.name, f.number]))).toEqual(
+        want,
+      );
+    },
+  );
+
+  it.each([
+    ["MODEL-078", "ritual", 43, "ENTITY_KIND_RITUAL", 24],
+    ["MODEL-079", "action", 44, "ENTITY_KIND_ACTION", 25],
+    ["MODEL-080", "material", 45, "ENTITY_KIND_MATERIAL", 26],
+  ] as const)(
+    "[%s] Entity.%s is field %i and %s is %i",
+    async (_id, field, number, kind, value) => {
+      const { fields } = await messageSchema("Entity");
+      const member = fields.find((f) => f.name === field);
+      expect([member?.number, member?.oneof?.name]).toEqual([number, "body"]);
+      expect((await values("EntityKind"))[kind]).toBe(value);
+    },
+  );
+
+  it("[MODEL-080] MaterialGrade has exactly these values", async () => {
+    expect(await values("MaterialGrade")).toEqual({
+      MATERIAL_GRADE_UNSPECIFIED: 0,
+      MATERIAL_GRADE_LOW: 1,
+      MATERIAL_GRADE_STANDARD: 2,
+      MATERIAL_GRADE_HIGH: 3,
+    });
+  });
+
+  const low = { grade: "MATERIAL_GRADE_LOW" };
+  const skill = "skill.example-acrobatics";
+  it.each([
+    ["MODEL-078", "RitualBody", { rank: 1 }],
+    ["MODEL-078", "RitualBody", { rank: 10 }],
+    ["MODEL-079", "ActionBody", {}],
+    ["MODEL-079", "ActionBody", { trainedOnly: false }],
+    ["MODEL-079", "ActionBody", { skillIds: [skill] }],
+    ["MODEL-079", "ActionBody", { skillIds: [skill], trainedOnly: true }],
+    ["MODEL-080", "MaterialStats", { ...low, level: 1 }],
+    [
+      "MODEL-080",
+      "MaterialBody",
+      { grades: [low, { grade: "MATERIAL_GRADE_HIGH" }] },
+    ],
+  ] as [string, string, Obj][])(
+    "[%s] %s %j is valid",
+    async (_id, message, value) => {
+      expect(await violations(message, value)).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["MODEL-078", "RitualBody", { rank: 0 }, "rank"],
+    ["MODEL-078", "RitualBody", { rank: 11 }, "rank"],
+    [
+      "MODEL-079",
+      "ActionBody",
+      { trainedOnly: true },
+      "action_body.trained_only_needs_skill",
+    ],
+    ["MODEL-079", "ActionBody", { skillIds: [skill, skill] }, "skill_ids"],
+    ["MODEL-079", "ActionBody", { skillIds: ["Acrobatics"] }, "skill_ids"],
+    ["MODEL-080", "MaterialStats", { ...low, level: 0 }, "level"],
+    [
+      "MODEL-080",
+      "MaterialStats",
+      { grade: "MATERIAL_GRADE_UNSPECIFIED" },
+      "grade",
+    ],
+    ["MODEL-080", "MaterialStats", { grade: 99 }, "grade"],
+    [
+      "MODEL-080",
+      "MaterialBody",
+      {
+        grades: [
+          { ...low, level: 1 },
+          { ...low, level: 2 },
+        ],
+      },
+      "material_body.grades_unique",
+    ],
+  ] as [string, string, Obj, string][])(
+    "[%s] %s %j breaks one rule",
+    async (_id, message, value, rule) => {
+      await expectOneViolation(message, value, rule);
+    },
+  );
+
+  it("[MODEL-057] minRank works with the skill kind, item and owned don't", async () => {
+    const id = "choice_filter.item_fields_need_item_kind";
+    const kind = "ENTITY_KIND_SKILL";
+    const minRank = "PROFICIENCY_RANK_TRAINED";
+    expect(await violations("ChoiceFilter", { kind, minRank })).toEqual([]);
+    for (const extra of [{ owned: true }, { item: {} }])
+      for (const rank of [{}, { minRank }])
+        await expectOneViolation(
+          "ChoiceFilter",
+          { kind, ...extra, ...rank },
+          id,
+        );
+  });
+
+  it.each([
+    [
+      "MODEL-078",
+      "### Rituals",
+      [
+        "`ENTITY_KIND_RITUAL`",
+        "`RitualBody`",
+        "`rank` and `primaryCheck` are required",
+        "no traditions",
+      ],
+    ],
+    [
+      "MODEL-079",
+      "### Actions",
+      [
+        "`ENTITY_KIND_ACTION`",
+        "`ActionBody`",
+        "Unset when the entry prints no icon",
+        "never a complete list",
+        "`trainedOnly`",
+        "a PATCH that sets it sets `skillIds` too",
+      ],
+    ],
+    [
+      "MODEL-080",
+      "### Precious materials",
+      [
+        "`ENTITY_KIND_MATERIAL`",
+        "`MaterialBody`",
+        "`weaponPricePerBulk`",
+        "not an `ItemGrade`",
+        "each grade once",
+      ],
+    ],
+    [
+      "MODEL-081",
+      "### `grantLanguage` (grant-language-uncommon)",
+      [
+        "`allowsUncommon`",
+        "allowed and verified, unless the option that gives the languages is itself unverified",
+        "flagged as unverified",
+        "says nothing about rare languages",
+      ],
+    ],
+    [
+      "MODEL-057",
+      "### Item choices",
+      ["`ENTITY_KIND_SKILL`", "Lore topics included"],
+    ],
+  ] as [string, string, string[]][])(
+    "[%s] docs/model.md explains it under %s",
+    (_id, heading, tokens) => {
+      expectTokens(docSubsection(readDoc("model.md"), heading), tokens);
+    },
+  );
+
+  it.each([
+    ["MODEL-078", "`RitualBody.cast` has the kind `ACTION_KIND_ACTIVITY`"],
+    ["MODEL-079", "id in `ActionBody.skillIds` names a skill"],
+  ])("[%s] the validator duties say that %s", (_id, duty) => {
+    const migration = readDoc("migration", "s2-sf2e-data.md");
+    expectTokens(docSection(migration, "## S2 validator duties"), [duty]);
+    expectTokens(docSection(readDoc("model.md"), "## Validation layers"), [
+      duty,
+    ]);
   });
 });
